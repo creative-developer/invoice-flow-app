@@ -2,8 +2,12 @@
 
 Monorepo. This file holds repo-wide rules only. Each project carries its own `AGENTS.md` / `CLAUDE.md`: before working inside a project, read the pair in that project's folder.
 
-- `frontend/`: Next.js app (pnpm). See `frontend/AGENTS.md`.
-- `backend/`: planned; it gets its own `AGENTS.md` / `CLAUDE.md` when created.
+- `apps/web/`: Next.js app (pnpm, Node 22). See `apps/web/AGENTS.md`.
+- `apps/api/`: FastAPI app (Python 3.14, uv). See `apps/api/AGENTS.md`.
+
+The apps share no package manager and no code. Their contract is `apps/api/openapi.json`, from which `make openapi` generates the web app's TypeScript SDK. Run commands through the root `Makefile` (`make help`) or the app's own tool inside its folder.
+
+Root files: `Makefile`, `compose.yml` (PostgreSQL, Mailpit, Adminer, api), `.env.example` (copy to `.env`; read by compose and the API), `.nvmrc`.
 
 ## Agent skills
 
