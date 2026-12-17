@@ -1,0 +1,57 @@
+# ---------- Secrets and environment ----------
+.env
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.jks
+*.keystore
+secrets/
+credentials.json
+service-account*.json
+.netrc
+
+# ---------- OS ----------
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# ---------- Editors and IDEs ----------
+.idea/
+*.iml
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/launch.json
+*.swp
+*.swo
+*~
+.history/
+
+# ---------- AI assistants (local settings) ----------
+.claude/settings.local.json
+CLAUDE.local.md
+.aider*
+.cursor/*.local*
+
+# ---------- Logs ----------
+logs/
+*.log
+
+# ---------- Local overrides ----------
+docker-compose.override.yml
+
+# ---------- Temporary files ----------
+tmp/
+temp/
+*.tmp
+*.bak
