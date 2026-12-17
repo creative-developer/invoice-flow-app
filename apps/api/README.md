@@ -33,7 +33,7 @@ The repo-root `Makefile` wraps these. From `apps/api/`:
 | Lint (mypy, ty, ruff) | `uv run bash scripts/lint.sh` |
 | Format | `uv run bash scripts/format.sh` |
 
-Settings come from the repo-root `.env` (copy `.env.example`). Tests and migrations need PostgreSQL: `make services` from the root.
+Settings come from the repo-root `.env` (copy `.env.example`). Tests and migrations need PostgreSQL: `make services` from the root. Tests never touch the configured database: they recreate a sibling `<name>_test` database on every run (`tests/conftest.py`).
 
 ## Migrations
 
