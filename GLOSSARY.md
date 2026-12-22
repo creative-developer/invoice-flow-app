@@ -22,6 +22,10 @@ _Avoid_: Teammate, collaborator
 An offer, sent by an **Owner** to an email address, to join one specific **Workspace**.
 _Avoid_: Invite link, magic link
 
+**Confirmed email**:
+An email address whose holder has proved they receive its mail by using a link sent to it. Uploading a **Source file** and sending an **Invitation** require one.
+_Avoid_: Verified email, activated account
+
 ### Invoices
 
 **Invoice**:
