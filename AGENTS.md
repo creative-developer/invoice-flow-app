@@ -9,6 +9,11 @@ The apps share no package manager and no code. Their contract is `apps/api/opena
 
 Root files: `Makefile`, `compose.yml` (PostgreSQL, Mailpit, Adminer, api), `.env.example` (copy to `.env`; read by compose and the API), `.nvmrc`.
 
+## Commits and pull requests
+
+- Commit subject: `<type>: <summary> (#<ticket>)`, for example `feat: add sign-up with a workspace (#31)`. GitHub then shows the commit on that ticket. Work without a ticket leaves the number out.
+- `Closes #<ticket>` goes in the pull request body, so the ticket closes on merge.
+
 ## Agent skills
 
 Matt Pocock's skills (github.com/mattpocock/skills) are installed project-level in `.claude/skills/`, pinned by `skills-lock.json`. Update them with `npx skills@latest update` under Node 22+ (the `skills` CLI rejects the default Node 20: `nvm use 22` first). An update overwrites local edits to skill files.
