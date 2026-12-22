@@ -5,7 +5,7 @@ Invoicing app. A monorepo with two apps:
 | App | Stack |
 | --- | --- |
 | [`apps/web`](apps/web) | Next.js, React, TypeScript, Tailwind CSS, shadcn/ui; pnpm |
-| [`apps/api`](apps/api) | FastAPI, SQLModel, PostgreSQL, Alembic; uv |
+| [`apps/api`](apps/api) | FastAPI, SQLAlchemy 2 Async, PostgreSQL, Alembic; uv |
 
 FastAPI's OpenAPI schema is the contract between them: `make openapi` exports it to `apps/api/openapi.json` and generates a typed TypeScript SDK in `apps/web/lib/api/generated/`. A breaking API change shows up as a type error in the web app.
 
