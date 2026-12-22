@@ -1,5 +1,7 @@
 # InvoiceFlow: App Spec for AI Builders
 
+> **Original product idea, no longer updated.** Before using anything here, check `docs/adr/`, `GLOSSARY.md` and the GitHub issues (closed map tickets and feature specs). Where they differ from this file, they win, including over passages marked **Agreed for MVP**. Use this file only for what they do not cover.
+
 Nov 18, 2026 · updated Dec 22, 2026 with the MVP decisions · @Serik
 
 ## How to use this spec
@@ -127,10 +129,27 @@ apps/
       core/      config, database session, auth, errors
       modules/   auth, workspaces, invoices, files, extraction,
                  vendors, exports, chat, billing, usage
+      use_cases/ actions that involve several modules, such as sign-up
       worker/    optional background process within the monolith
     migrations/  Alembic
     tests/       pytest
 ```
+
+**Module rules for the API** (Agreed for MVP)
+
+The API is one application with one database, split into modules. Create a module when a feature first needs it; the sign-up slice needs only `auth` and `workspaces`.
+
+1. **Each module has a public API.** Other code imports a module only through its `public.py`. Models, queries and services stay internal. Public functions describe a specific action or question (`create_workspace_for_owner`), and return plain data objects, never database models. Expose a function only when another module needs it.
+2. **Each table belongs to one module.** Only that module reads or writes it. Other modules store the row's id and ask the owner for the data. Foreign keys between modules' tables are allowed; SQLAlchemy relationships between them are not.
+3. **No circular dependencies.** If `workspaces` uses `auth`, then `auth` does not use `workspaces`, directly or through other modules.
+4. **Use cases connect modules.** A module may call another module's public API for a simple one-way need, such as `workspaces` asking `auth` for the current user. When an action changes data in several modules, or a direct call would create a cycle, it becomes a use case in `app/use_cases/`. A use case calls public APIs in order and holds no rules of its own. Its API route lives beside it, because modules never import use cases.
+5. **One action, one transaction.** Public functions receive the database session and do not commit. The code that starts the action, a use case or a single-module route, commits once, so everything is saved or nothing is. Emails and other external calls happen after the commit.
+6. **`core/` knows nothing about modules.** Dependencies point one way: use cases → modules → core.
+7. **CI enforces the boundaries.** Import Linter fails the build on an import of another module's internals, a cycle between modules, or an upward import. It cannot see raw SQL against another module's table, so review covers that.
+
+Example: sign-up is a use case. It calls `auth` to create the user, then `workspaces` to create the workspace, commits, and sends the confirmation email. If creating the workspace fails, no user is left behind.
+
+Events between modules are not used for now. Add them when one action needs several independent reactions.
 
 ## Design system
 

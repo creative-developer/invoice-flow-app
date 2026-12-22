@@ -24,3 +24,5 @@ The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready
 ### Domain docs
 
 Single-context: one `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+`docs/spec/product-spec.md` is the original product idea and is no longer updated. ADRs, the glossary and GitHub issues win over it; use it only for what they do not cover.
