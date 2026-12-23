@@ -28,7 +28,7 @@ class UserSession(Base):
     __tablename__ = "user_session"
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
-    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("user.id"), index=True)
+    person_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("user.id"), index=True)
     # The token itself is only in the person's cookie
     refresh_token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

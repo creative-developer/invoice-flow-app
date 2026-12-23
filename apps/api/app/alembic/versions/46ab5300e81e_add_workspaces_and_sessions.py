@@ -36,15 +36,15 @@ def upgrade():
     op.create_index(op.f('ix_membership_workspace_id'), 'membership', ['workspace_id'], unique=False)
     op.create_table('user_session',
     sa.Column('id', sa.Uuid(), nullable=False),
-    sa.Column('user_id', sa.Uuid(), nullable=False),
+    sa.Column('person_id', sa.Uuid(), nullable=False),
     sa.Column('refresh_token_hash', sa.String(length=64), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
     sa.Column('expires_at', sa.DateTime(timezone=True), nullable=False),
-    sa.ForeignKeyConstraint(['user_id'], ['user.id'], ),
+    sa.ForeignKeyConstraint(['person_id'], ['user.id'], ),
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('refresh_token_hash')
     )
-    op.create_index(op.f('ix_user_session_user_id'), 'user_session', ['user_id'], unique=False)
+    op.create_index(op.f('ix_user_session_person_id'), 'user_session', ['person_id'], unique=False)
     op.add_column('user', sa.Column('email_confirmed_at', sa.DateTime(timezone=True), nullable=True))
     # The template let people sign up without a name
     op.execute("UPDATE \"user\" SET full_name = split_part(email, '@', 1) WHERE full_name IS NULL")
@@ -64,7 +64,7 @@ def downgrade():
                existing_type=sa.VARCHAR(length=255),
                nullable=True)
     op.drop_column('user', 'email_confirmed_at')
-    op.drop_index(op.f('ix_user_session_user_id'), table_name='user_session')
+    op.drop_index(op.f('ix_user_session_person_id'), table_name='user_session')
     op.drop_table('user_session')
     op.drop_index(op.f('ix_membership_workspace_id'), table_name='membership')
     op.drop_table('membership')

@@ -20,7 +20,7 @@ from app.modules.auth.schemas import (
     UserPublic,
 )
 
-# Every route here changes data and has a form
+# Shared by the template's routes until later tickets replace them
 REFUSALS = describe_refusals(ForeignOrigin, InvalidRequest)
 
 login_router = APIRouter(tags=["login"], responses=REFUSALS)

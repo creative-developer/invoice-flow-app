@@ -1,7 +1,42 @@
 import uuid
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    StringConstraints,
+)
+
+# Control characters have no place in a name, and PostgreSQL cannot store NUL
+PersonName = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        min_length=1,
+        max_length=255,
+        pattern=r"^[^\x00-\x1f\x7f]*$",
+    ),
+]
+
+
+def _check_encodable(value: str) -> str:
+    # JSON can carry half of a surrogate pair, which cannot be hashed.
+    # UnicodeEncodeError is a ValueError, so Pydantic reports the field.
+    value.encode()
+    return value
+
+
+# The length and the common passwords are checked by check_new_password(),
+# because each has its own error code
+NewPasswordText = Annotated[
+    str,
+    AfterValidator(_check_encodable),
+    Field(description="8 to 128 characters, and not one of the most common passwords"),
+]
 
 
 class UpdatePassword(BaseModel):

@@ -88,7 +88,7 @@ async def start_session(
     refresh_token = create_refresh_token()
     session.add(
         UserSession(
-            user_id=person_id,
+            person_id=person_id,
             refresh_token_hash=hash_refresh_token(refresh_token),
             created_at=now,
             expires_at=now + REFRESH_TOKEN_LIFETIME,

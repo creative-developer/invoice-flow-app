@@ -113,6 +113,21 @@ async def test_invalid_form_names_the_wrong_field(
     assert "a-long-password" not in r.text
 
 
+async def test_password_with_a_broken_character_is_refused(
+    client: AsyncClient,
+) -> None:
+    # Half of a surrogate pair is valid JSON but cannot be encoded for hashing
+    r = await client.post(
+        f"{settings.API_V1_STR}/auth/sign-up",
+        content=r'{"name": "Anna", "email": "anna@example.com", "password": "\ud800-long-password"}',
+        headers={"Content-Type": "application/json"},
+    )
+
+    assert r.status_code == 422
+    assert r.json()["code"] == "invalid_request"
+    assert r.json()["fields"] == ["password"]
+
+
 async def test_spaces_around_the_name_are_dropped(client: AsyncClient) -> None:
     r = await send_sign_up(client, email=random_email(), name="  Anna  ")
 
