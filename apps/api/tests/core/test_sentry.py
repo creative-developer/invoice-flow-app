@@ -49,13 +49,13 @@ def test_password_change_does_not_send_passwords(
     monitored_client: TestClient, sent_to_sentry: list[str]
 ) -> None:
     # Sentry reads the body before sign-in is checked, so no token is needed
-    monitored_client.patch(
-        f"{settings.API_V1_STR}/users/me/password",
+    monitored_client.post(
+        f"{settings.API_V1_STR}/auth/change-password",
         json={"current_password": OLD_PASSWORD, "new_password": NEW_PASSWORD},
     )
 
     sent = "".join(sent_to_sentry)
-    assert "/users/me/password" in sent
+    assert "/auth/change-password" in sent
     assert OLD_PASSWORD not in sent
     assert NEW_PASSWORD not in sent
 

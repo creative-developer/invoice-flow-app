@@ -69,3 +69,23 @@ async def refresh(client: AsyncClient, *, token: str | None = None) -> Response:
     # Not taken from the client's cookies, where the two would be sent together
     headers = {"Cookie": f"refresh_token={token}"} if token else None
     return await client.post(f"{settings.API_V1_STR}/auth/refresh", headers=headers)
+
+
+async def sign_out(client: AsyncClient) -> Response:
+    return await client.post(f"{settings.API_V1_STR}/auth/sign-out")
+
+
+def assert_not_signed_in(r: Response) -> None:
+    assert r.status_code == 401
+    assert r.json()["code"] == "not_signed_in"
+
+
+async def sign_out_on_all_devices(client: AsyncClient) -> Response:
+    return await client.post(f"{settings.API_V1_STR}/auth/sign-out-on-all-devices")
+
+
+async def change_password(client: AsyncClient, *, current: str, new: str) -> Response:
+    return await client.post(
+        f"{settings.API_V1_STR}/auth/change-password",
+        json={"current_password": current, "new_password": new},
+    )

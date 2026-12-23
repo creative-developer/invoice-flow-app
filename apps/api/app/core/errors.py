@@ -22,6 +22,7 @@ class ErrorCode(StrEnum):
     PASSWORD_TOO_LONG = "password_too_long"
     PASSWORD_TOO_SHORT = "password_too_short"
     TOO_MANY_ATTEMPTS = "too_many_attempts"
+    WRONG_CURRENT_PASSWORD = "wrong_current_password"
     WRONG_EMAIL_OR_PASSWORD = "wrong_email_or_password"
 
 
