@@ -1,17 +1,16 @@
 from collections.abc import AsyncGenerator
+from dataclasses import dataclass
+from typing import Any
 
 import pytest
+from emails.message import Message as OutgoingEmail
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import make_url, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
-from app.api.deps import get_db
 from app.core.config import settings
-from app.core.db import init_db
+from app.core.db import Base, get_db
 from app.main import app
-from app.models import Base
-from tests.utils.user import authentication_token_from_email
-from tests.utils.utils import get_superuser_token_headers
 
 # Tests never touch the database the app is configured with: they run against
 # a sibling database named "<name>_test", recreated from scratch on every run.
@@ -57,7 +56,6 @@ async def db(engine: AsyncEngine) -> AsyncGenerator[AsyncSession]:
 
     app.dependency_overrides[get_db] = get_test_db
     async with AsyncSession(engine, expire_on_commit=False) as session:
-        await init_db(session)
         yield session
     app.dependency_overrides.clear()
 
@@ -72,15 +70,19 @@ async def client() -> AsyncGenerator[AsyncClient]:
         yield c
 
 
-@pytest.fixture(scope="module")
-async def superuser_token_headers(client: AsyncClient) -> dict[str, str]:
-    return await get_superuser_token_headers(client)
+@dataclass
+class SentEmail:
+    to: str
+    html: str
 
 
-@pytest.fixture(scope="module")
-async def normal_user_token_headers(
-    client: AsyncClient, db: AsyncSession
-) -> dict[str, str]:
-    return await authentication_token_from_email(
-        client=client, email=settings.EMAIL_TEST_USER, db=db
-    )
+@pytest.fixture
+def outbox(monkeypatch: pytest.MonkeyPatch) -> list[SentEmail]:
+    """Every email the app sends during the test, kept here instead of going out."""
+    sent: list[SentEmail] = []
+
+    def capture(self: OutgoingEmail, to: str, **_: Any) -> None:
+        sent.append(SentEmail(to=to, html=self.html))
+
+    monkeypatch.setattr(OutgoingEmail, "send", capture)
+    return sent

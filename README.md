@@ -50,6 +50,6 @@ make web
 | Mailpit (caught emails) | http://localhost:8025 |
 | Adminer (DB UI, `docker compose up -d adminer`) | http://localhost:8080 |
 
-Sign in with `FIRST_SUPERUSER` / `FIRST_SUPERUSER_PASSWORD` from `.env`. Before deploying, replace every `changethis`.
+To get a user, call `POST /api/v1/users/signup` in the API docs. Before deploying, replace every `changethis`.
 
 The API can also run in Docker: `docker compose run --rm api bash scripts/prestart.sh`, then `docker compose watch`.

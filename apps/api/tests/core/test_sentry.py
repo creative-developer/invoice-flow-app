@@ -76,7 +76,7 @@ def test_unhandled_error_does_not_send_password(
 ) -> None:
     with (
         patch(
-            "app.api.routes.users.crud.get_user_by_email",
+            "app.modules.auth.service.get_user_by_email",
             side_effect=RuntimeError("boom"),
         ),
         pytest.raises(RuntimeError, match="boom"),

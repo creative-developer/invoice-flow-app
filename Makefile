@@ -16,7 +16,7 @@ install: ## Install API and web dependencies
 services: ## Start PostgreSQL and Mailpit in Docker
 	docker compose up -d --wait db mailpit
 
-migrate: ## Apply migrations and create the first superuser
+migrate: ## Apply migrations
 	cd $(API) && uv run bash scripts/prestart.sh
 
 api: ## Run the API with reload on http://localhost:8000

@@ -27,6 +27,7 @@ dev = [
     "ty>=0.0.25",
     "ruff<1.0.0,>=0.16.0",
     "coverage<8.0.0,>=7.4.3",
+    "import-linter>=2.18",
 ]
 
 [build-system]
@@ -59,6 +60,7 @@ select = [
     "UP",  # pyupgrade
     "ARG001", # unused arguments in functions
     "T201",   # print statements are not allowed
+    "INP001", # a folder without __init__.py is invisible to Import Linter
 ]
 ignore = [
     "E501",  # line too long, handled by black
@@ -70,6 +72,31 @@ ignore = [
 [tool.ruff.lint.pyupgrade]
 # Preserve types, even if a file imports `from __future__ import annotations`.
 keep-runtime-typing = true
+
+# The module rules of docs/adr/0001-modular-monolith.md
+[tool.importlinter]
+root_package = "app"
+
+[[tool.importlinter.contracts]]
+name = "Rule 1: a module is imported only through its public.py"
+type = "protected"
+protected_modules = ["app.modules.*"]
+allowed_importers = []
+ignored_imports = ["app.** -> app.modules.*.public"]
+
+[[tool.importlinter.contracts]]
+name = "Rule 3: no circular dependencies between modules"
+type = "acyclic_siblings"
+ancestors = ["app.modules"]
+depth = 0
+
+[[tool.importlinter.contracts]]
+name = "Rule 6: use cases -> modules -> core"
+type = "layers"
+containers = ["app"]
+layers = ["main", "api", "(use_cases)", "modules", "core"]
+# Anything new directly under app/ must be given a layer here
+exhaustive = true
 
 [tool.coverage.run]
 source = ["app"]

@@ -1,196 +1,121 @@
-from unittest.mock import patch
+import re
 
 from httpx import AsyncClient
 from pwdlib.hashers.bcrypt import BcryptHasher
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.security import get_password_hash, verify_password
-from app.crud import create_user
-from app.models import User
-from app.schemas import UserCreate
-from app.utils import generate_password_reset_token
-from tests.utils.user import user_authentication_headers
+from tests.conftest import SentEmail
+from tests.utils.user import auth_headers, sign_in, sign_up
 from tests.utils.utils import random_email, random_lower_string
+
+RECOVERY_ANSWER = {
+    "message": "If that email is registered, we sent a password recovery link"
+}
 
 
 async def test_get_access_token(client: AsyncClient) -> None:
-    login_data = {
-        "username": settings.FIRST_SUPERUSER,
-        "password": settings.FIRST_SUPERUSER_PASSWORD,
-    }
-    r = await client.post(f"{settings.API_V1_STR}/login/access-token", data=login_data)
-    tokens = r.json()
+    person = await sign_up(client)
+
+    r = await sign_in(client, email=person.email, password=person.password)
+
     assert r.status_code == 200
-    assert "access_token" in tokens
-    assert tokens["access_token"]
+    assert r.json()["access_token"]
 
 
-async def test_get_access_token_incorrect_password(client: AsyncClient) -> None:
-    login_data = {
-        "username": settings.FIRST_SUPERUSER,
-        "password": "incorrect",
-    }
-    r = await client.post(f"{settings.API_V1_STR}/login/access-token", data=login_data)
-    assert r.status_code == 400
-
-
-async def test_use_access_token(
-    client: AsyncClient, superuser_token_headers: dict[str, str]
+async def test_wrong_password_and_unknown_email_get_the_same_answer(
+    client: AsyncClient,
 ) -> None:
+    person = await sign_up(client)
+
+    wrong_password = await sign_in(client, email=person.email, password="incorrect")
+    unknown_email = await sign_in(client, email=random_email(), password="incorrect")
+
+    assert wrong_password.status_code == unknown_email.status_code == 400
+    assert wrong_password.json() == unknown_email.json()
+
+
+async def test_use_access_token(client: AsyncClient) -> None:
+    person = await sign_up(client)
+
     r = await client.post(
         f"{settings.API_V1_STR}/login/test-token",
-        headers=superuser_token_headers,
+        headers=await auth_headers(client, person),
     )
-    result = r.json()
+
     assert r.status_code == 200
-    assert "email" in result
+    assert r.json()["email"] == person.email
 
 
-async def test_recovery_password(
-    client: AsyncClient, normal_user_token_headers: dict[str, str]
+async def test_recover_and_reset_password(
+    client: AsyncClient, outbox: list[SentEmail]
 ) -> None:
-    with (
-        patch("app.core.config.settings.SMTP_HOST", "smtp.example.com"),
-        patch("app.core.config.settings.SMTP_USER", "admin@example.com"),
-    ):
-        email = "test@example.com"
-        r = await client.post(
-            f"{settings.API_V1_STR}/password-recovery/{email}",
-            headers=normal_user_token_headers,
-        )
-        assert r.status_code == 200
-        assert r.json() == {
-            "message": "If that email is registered, we sent a password recovery link"
-        }
-
-
-async def test_recovery_password_user_not_exits(
-    client: AsyncClient, normal_user_token_headers: dict[str, str]
-) -> None:
-    email = "jVgQr@example.com"
-    r = await client.post(
-        f"{settings.API_V1_STR}/password-recovery/{email}",
-        headers=normal_user_token_headers,
-    )
-    # Should return 200 with generic message to prevent email enumeration attacks
-    assert r.status_code == 200
-    assert r.json() == {
-        "message": "If that email is registered, we sent a password recovery link"
-    }
-
-
-async def test_reset_password(client: AsyncClient, db: AsyncSession) -> None:
-    email = random_email()
-    password = random_lower_string()
+    person = await sign_up(client)
     new_password = random_lower_string()
 
-    user_create = UserCreate(
-        email=email,
-        full_name="Test User",
-        password=password,
-        is_active=True,
-        is_superuser=False,
-    )
-    user = await create_user(session=db, user_create=user_create)
-    token = generate_password_reset_token(email=email)
-    headers = await user_authentication_headers(
-        client=client, email=email, password=password
-    )
-    data = {"new_password": new_password, "token": token}
+    r = await client.post(f"{settings.API_V1_STR}/password-recovery/{person.email}")
+    assert r.status_code == 200
+    assert r.json() == RECOVERY_ANSWER
+
+    [email] = outbox
+    assert email.to == person.email
+    link = re.search(r"/reset-password\?token=([\w.-]+)", email.html)
+    assert link
 
     r = await client.post(
         f"{settings.API_V1_STR}/reset-password/",
-        headers=headers,
-        json=data,
+        json={"token": link[1], "new_password": new_password},
     )
-
     assert r.status_code == 200
     assert r.json() == {"message": "Password updated successfully"}
 
-    await db.refresh(user)
-    verified, _ = verify_password(new_password, user.hashed_password)
-    assert verified
+    old = await sign_in(client, email=person.email, password=person.password)
+    assert old.status_code == 400
+    new = await sign_in(client, email=person.email, password=new_password)
+    assert new.status_code == 200
 
 
-async def test_reset_password_invalid_token(
-    client: AsyncClient, superuser_token_headers: dict[str, str]
+async def test_recover_password_unknown_email(
+    client: AsyncClient, outbox: list[SentEmail]
 ) -> None:
-    data = {"new_password": "changethis", "token": "invalid"}
+    r = await client.post(f"{settings.API_V1_STR}/password-recovery/{random_email()}")
+
+    # The same answer as for a known email, so it does not reveal who signed up
+    assert r.status_code == 200
+    assert r.json() == RECOVERY_ANSWER
+    assert outbox == []
+
+
+async def test_reset_password_invalid_token(client: AsyncClient) -> None:
     r = await client.post(
         f"{settings.API_V1_STR}/reset-password/",
-        headers=superuser_token_headers,
-        json=data,
+        json={"new_password": "a-long-password", "token": "invalid"},
     )
-    response = r.json()
 
-    assert "detail" in response
     assert r.status_code == 400
-    assert response["detail"] == "Invalid token"
+    assert r.json()["detail"] == "Invalid token"
 
 
-async def test_login_with_bcrypt_password_upgrades_to_argon2(
+async def test_sign_in_replaces_bcrypt_hash(
     client: AsyncClient, db: AsyncSession
 ) -> None:
-    """Test that logging in with a bcrypt password hash upgrades it to argon2."""
-    email = random_email()
-    password = random_lower_string()
-
-    # Create a bcrypt hash directly (simulating legacy password)
-    bcrypt_hasher = BcryptHasher()
-    bcrypt_hash = bcrypt_hasher.hash(password)
-    assert bcrypt_hash.startswith("$2")  # bcrypt hashes start with $2
-
-    user = User(email=email, hashed_password=bcrypt_hash, is_active=True)
-    db.add(user)
+    person = await sign_up(client)
+    # The API only creates argon2 hashes, so an old one has to be put in place here
+    await db.execute(
+        text('UPDATE "user" SET hashed_password = :hash WHERE email = :email'),
+        {"hash": BcryptHasher().hash(person.password), "email": person.email},
+    )
     await db.commit()
-    await db.refresh(user)
 
-    assert user.hashed_password.startswith("$2")
-
-    login_data = {"username": email, "password": password}
-    r = await client.post(f"{settings.API_V1_STR}/login/access-token", data=login_data)
+    r = await sign_in(client, email=person.email, password=person.password)
     assert r.status_code == 200
-    tokens = r.json()
-    assert "access_token" in tokens
 
-    await db.refresh(user)
-
-    # Verify the hash was upgraded to argon2
-    assert user.hashed_password.startswith("$argon2")
-
-    verified, updated_hash = verify_password(password, user.hashed_password)
-    assert verified
-    # Should not need another update since it's already argon2
-    assert updated_hash is None
-
-
-async def test_login_with_argon2_password_keeps_hash(
-    client: AsyncClient, db: AsyncSession
-) -> None:
-    """Test that logging in with an argon2 password hash does not update it."""
-    email = random_email()
-    password = random_lower_string()
-
-    # Create an argon2 hash (current default)
-    argon2_hash = get_password_hash(password)
-    assert argon2_hash.startswith("$argon2")
-
-    # Create user with argon2 hash
-    user = User(email=email, hashed_password=argon2_hash, is_active=True)
-    db.add(user)
-    await db.commit()
-    await db.refresh(user)
-
-    original_hash = user.hashed_password
-
-    login_data = {"username": email, "password": password}
-    r = await client.post(f"{settings.API_V1_STR}/login/access-token", data=login_data)
+    # No response shows which hash is stored, so this one check reads the table
+    stored_hash = await db.scalar(
+        text('SELECT hashed_password FROM "user" WHERE email = :email'),
+        {"email": person.email},
+    )
+    assert stored_hash.startswith("$argon2")
+    r = await sign_in(client, email=person.email, password=person.password)
     assert r.status_code == 200
-    tokens = r.json()
-    assert "access_token" in tokens
-
-    await db.refresh(user)
-
-    assert user.hashed_password == original_hash
-    assert user.hashed_password.startswith("$argon2")
