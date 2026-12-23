@@ -23,6 +23,7 @@ app/
       schemas.py  Pydantic models (requests and responses)
       security.py password hashing and tokens
       passwords.py rules for a new password
+      email_domains.py refuses temporary addresses; holds the exceptions list
       cookies.py  the two session cookies
       emails.py   messages, with their templates in email_templates/
   core/           settings, DB engine and session, clock, error shape, origin check,
@@ -71,6 +72,10 @@ After changing an endpoint or schema, run `make openapi` from the root. It rewri
 - The access token lives 10 minutes. After a `not_signed_in` answer the web app calls `POST /api/v1/auth/refresh`, which replaces both cookies, and repeats the request. If the refresh gets the same answer, the person has to sign in again.
 - A request that changes data needs an `Origin` header equal to `FRONTEND_HOST`. The "Try it out" button in `/docs` sends the API's own address, so it works only for reading. With curl, add `-H "Origin: http://localhost:3000"`.
 - An expected refusal is answered with `{"code", "message", "fields"}` (`app/core/errors.py`). The web app relies on `code`.
+
+## Temporary email addresses
+
+Sign-up refuses the domains in the `disposable-email-domains` package, and their subdomains. Dependabot (`../../.github/dependabot.yml`) opens a pull request each week when the package has a new version; merge it once CI passes. If a domain was listed by mistake, add it to `EXCEPTIONS` in `app/modules/auth/email_domains.py`.
 
 ## Emails
 

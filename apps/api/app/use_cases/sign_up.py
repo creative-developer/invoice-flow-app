@@ -24,7 +24,11 @@ class SignUpForm(BaseModel):
     "/sign-up",
     status_code=status.HTTP_201_CREATED,
     responses=describe_refusals(
-        ForeignOrigin, auth.EmailTaken, InvalidRequest, *auth.PASSWORD_REFUSALS
+        ForeignOrigin,
+        auth.EmailTaken,
+        InvalidRequest,
+        *auth.PASSWORD_REFUSALS,
+        auth.DisposableEmail,
     ),
 )
 async def sign_up(

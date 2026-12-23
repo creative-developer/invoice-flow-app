@@ -12,6 +12,7 @@ from pydantic import BaseModel
 class ErrorCode(StrEnum):
     """Stable: the web app turns these into text. Never rename one."""
 
+    DISPOSABLE_EMAIL = "disposable_email"
     EMAIL_TAKEN = "email_taken"
     FOREIGN_ORIGIN = "foreign_origin"
     INVALID_REQUEST = "invalid_request"
