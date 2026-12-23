@@ -7,3 +7,4 @@ mypy app
 ty check app
 ruff check app
 ruff format app --check
+lint-imports
