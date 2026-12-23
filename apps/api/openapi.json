@@ -209,6 +209,166 @@
         ]
       }
     },
+    "/api/v1/auth/sign-out": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Sign Out",
+        "description": "End the current session and clear its cookies.\n\nOnly the refresh token is needed. Without one, or if the session has already\nended, the cookies are cleared all the same.",
+        "operationId": "sign_out",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "`foreign_origin`: The Origin header must be the address of the web app",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`invalid_request`: Some fields are missing or wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "RefreshCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/sign-out-on-all-devices": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Sign Out On All Devices",
+        "description": "End every session of the person and clear this device's cookies.\n\nAnother device can keep working until its access token expires, up to 10 minutes.",
+        "operationId": "sign_out_on_all_devices",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "`foreign_origin`: The Origin header must be the address of the web app",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`invalid_request`: Some fields are missing or wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`not_signed_in`: Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AccessCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/change-password": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Change Password",
+        "description": "Change the password and end every other session. This one goes on.\n\nAnother device can keep working until its access token expires, up to 10 minutes.",
+        "operationId": "change_password",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "`foreign_origin`: The Origin header must be the address of the web app",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`invalid_request`: Some fields are missing or wrong\n\n`password_too_short`: The password must have at least 8 characters\n\n`password_too_long`: The password must have at most 128 characters\n\n`password_too_common`: The password is one of the most common ones",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`not_signed_in`: Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`wrong_current_password`: The current password is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AccessCookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/password-recovery/{email}": {
       "post": {
         "tags": [
@@ -314,73 +474,6 @@
         }
       }
     },
-    "/api/v1/users/me/password": {
-      "patch": {
-        "tags": [
-          "users"
-        ],
-        "summary": "Update Password Me",
-        "description": "Update own password.",
-        "operationId": "update_password_me",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdatePassword"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Message"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "`foreign_origin`: The Origin header must be the address of the web app",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "`invalid_request`: Some fields are missing or wrong",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "`not_signed_in`: Sign in first",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "AccessCookie": []
-          }
-        ]
-      }
-    },
     "/api/v1/utils/health-check/": {
       "get": {
         "tags": [
@@ -406,6 +499,25 @@
   },
   "components": {
     "schemas": {
+      "ChangePasswordForm": {
+        "properties": {
+          "current_password": {
+            "type": "string",
+            "title": "Current Password"
+          },
+          "new_password": {
+            "type": "string",
+            "title": "New Password",
+            "description": "8 to 128 characters, and not one of the most common passwords"
+          }
+        },
+        "type": "object",
+        "required": [
+          "current_password",
+          "new_password"
+        ],
+        "title": "ChangePasswordForm"
+      },
       "CurrentPerson": {
         "properties": {
           "id": {
@@ -477,6 +589,7 @@
           "password_too_common",
           "password_too_long",
           "password_too_short",
+          "wrong_current_password",
           "wrong_email_or_password"
         ],
         "title": "ErrorCode",
@@ -600,28 +713,6 @@
           "password"
         ],
         "title": "SignUpForm"
-      },
-      "UpdatePassword": {
-        "properties": {
-          "current_password": {
-            "type": "string",
-            "maxLength": 128,
-            "minLength": 8,
-            "title": "Current Password"
-          },
-          "new_password": {
-            "type": "string",
-            "maxLength": 128,
-            "minLength": 8,
-            "title": "New Password"
-          }
-        },
-        "type": "object",
-        "required": [
-          "current_password",
-          "new_password"
-        ],
-        "title": "UpdatePassword"
       }
     },
     "securitySchemes": {

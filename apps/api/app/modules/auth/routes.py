@@ -1,5 +1,3 @@
-from typing import Any
-
 from fastapi import APIRouter, HTTPException, Response, status
 from fastapi.concurrency import run_in_threadpool
 
@@ -9,14 +7,20 @@ from app.core.email import send_email
 from app.core.errors import InvalidRequest, NotSignedIn, describe_refusals
 from app.core.origin import ForeignOrigin
 from app.modules.auth import security, service
-from app.modules.auth.cookies import set_session_cookies
-from app.modules.auth.deps import CurrentUser, RefreshTokenCookie
+from app.modules.auth.cookies import clear_session_cookies, set_session_cookies
+from app.modules.auth.deps import (
+    CurrentSignIn,
+    CurrentUser,
+    RefreshTokenCookie,
+    SignedInPersonId,
+)
 from app.modules.auth.emails import generate_reset_password_email
+from app.modules.auth.passwords import PASSWORD_REFUSALS
 from app.modules.auth.schemas import (
+    ChangePasswordForm,
     Message,
     NewPassword,
     SignInForm,
-    UpdatePassword,
 )
 
 REFUSALS = describe_refusals(ForeignOrigin, InvalidRequest)
@@ -24,11 +28,6 @@ REFUSALS = describe_refusals(ForeignOrigin, InvalidRequest)
 session_router = APIRouter(prefix="/auth", tags=["auth"], responses=REFUSALS)
 # The template's routes, until later tickets replace them
 login_router = APIRouter(tags=["login"], responses=REFUSALS)
-users_router = APIRouter(
-    prefix="/users",
-    tags=["users"],
-    responses=REFUSALS | describe_refusals(NotSignedIn),
-)
 
 
 @session_router.post(
@@ -82,6 +81,68 @@ async def refresh_session(
     set_session_cookies(response, tokens)
 
 
+@session_router.post("/sign-out", status_code=status.HTTP_204_NO_CONTENT)
+async def sign_out(
+    session: SessionDep, refresh_token: RefreshTokenCookie, response: Response
+) -> None:
+    """
+    End the current session and clear its cookies.
+
+    Only the refresh token is needed. Without one, or if the session has already
+    ended, the cookies are cleared all the same.
+    """
+    if refresh_token:
+        await service.end_session(session, refresh_token=refresh_token)
+        await session.commit()
+    clear_session_cookies(response)
+
+
+@session_router.post(
+    "/sign-out-on-all-devices",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=describe_refusals(NotSignedIn),
+)
+async def sign_out_on_all_devices(
+    session: SessionDep, person_id: SignedInPersonId, response: Response
+) -> None:
+    """
+    End every session of the person and clear this device's cookies.
+
+    Another device can keep working until its access token expires, up to 10 minutes.
+    """
+    await service.end_all_sessions(session, person_id=person_id)
+    await session.commit()
+    clear_session_cookies(response)
+
+
+@session_router.post(
+    "/change-password",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=describe_refusals(
+        NotSignedIn, service.WrongCurrentPassword, InvalidRequest, *PASSWORD_REFUSALS
+    ),
+)
+async def change_password(
+    session: SessionDep,
+    form: ChangePasswordForm,
+    signed_in: CurrentSignIn,
+    user: CurrentUser,
+) -> None:
+    """
+    Change the password and end every other session. This one goes on.
+
+    Another device can keep working until its access token expires, up to 10 minutes.
+    """
+    await service.change_password(
+        session,
+        user=user,
+        session_id=signed_in.session_id,
+        current_password=form.current_password,
+        new_password=form.new_password,
+    )
+    await session.commit()
+
+
 @login_router.post("/password-recovery/{email}")
 async def recover_password(email: str, session: SessionDep) -> Message:
     """
@@ -124,28 +185,6 @@ async def reset_password(session: SessionDep, body: NewPassword) -> Message:
     return Message(message="Password updated successfully")
 
 
-@users_router.patch("/me/password", response_model=Message)
-async def update_password_me(
-    *, session: SessionDep, body: UpdatePassword, current_user: CurrentUser
-) -> Any:
-    """
-    Update own password.
-    """
-    verified, _ = await run_in_threadpool(
-        security.verify_password, body.current_password, current_user.hashed_password
-    )
-    if not verified:
-        raise HTTPException(status_code=400, detail="Incorrect password")
-    if body.current_password == body.new_password:
-        raise HTTPException(
-            status_code=400, detail="New password cannot be the same as the current one"
-        )
-    await service.set_password(user=current_user, password=body.new_password)
-    await session.commit()
-    return Message(message="Password updated successfully")
-
-
 router = APIRouter()
 router.include_router(session_router)
 router.include_router(login_router)
-router.include_router(users_router)

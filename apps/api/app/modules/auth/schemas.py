@@ -45,9 +45,9 @@ class SignInForm(BaseModel):
     )
 
 
-class UpdatePassword(BaseModel):
-    current_password: str = Field(min_length=8, max_length=128)
-    new_password: str = Field(min_length=8, max_length=128)
+class ChangePasswordForm(BaseModel):
+    current_password: PasswordText
+    new_password: NewPasswordText
 
 
 # Generic message

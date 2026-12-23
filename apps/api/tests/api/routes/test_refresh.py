@@ -2,15 +2,17 @@ import asyncio
 from datetime import timedelta
 
 import pytest
-from httpx import AsyncClient, Response
+from httpx import AsyncClient
 
 from tests.conftest import Clock, open_browser
-from tests.utils.user import read_cookies, read_me, refresh, sign_in, sign_up
-
-
-def assert_not_signed_in(r: Response) -> None:
-    assert r.status_code == 401
-    assert r.json()["code"] == "not_signed_in"
+from tests.utils.user import (
+    assert_not_signed_in,
+    read_cookies,
+    read_me,
+    refresh,
+    sign_in,
+    sign_up,
+)
 
 
 async def test_refreshing_replaces_both_tokens(
