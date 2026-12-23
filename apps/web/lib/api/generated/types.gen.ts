@@ -5,36 +5,6 @@ export type ClientOptions = {
 };
 
 /**
- * Body_login_access_token
- */
-export type BodyLoginAccessToken = {
-    /**
-     * Grant Type
-     */
-    grant_type?: string | null;
-    /**
-     * Username
-     */
-    username: string;
-    /**
-     * Password
-     */
-    password: string;
-    /**
-     * Scope
-     */
-    scope?: string;
-    /**
-     * Client Id
-     */
-    client_id?: string | null;
-    /**
-     * Client Secret
-     */
-    client_secret?: string | null;
-};
-
-/**
  * CurrentPerson
  */
 export type CurrentPerson = {
@@ -80,7 +50,7 @@ export type CurrentPersonWorkspace = {
  *
  * Stable: the web app turns these into text. Never rename one.
  */
-export type ErrorCode = 'disposable_email' | 'email_taken' | 'foreign_origin' | 'invalid_request' | 'not_signed_in' | 'password_too_common' | 'password_too_long' | 'password_too_short';
+export type ErrorCode = 'disposable_email' | 'email_taken' | 'foreign_origin' | 'invalid_request' | 'not_signed_in' | 'password_too_common' | 'password_too_long' | 'password_too_short' | 'wrong_email_or_password';
 
 /**
  * ErrorResponse
@@ -127,6 +97,26 @@ export type NewPassword = {
 export type Role = 'owner' | 'member';
 
 /**
+ * SignInForm
+ */
+export type SignInForm = {
+    /**
+     * Email
+     */
+    email: string;
+    /**
+     * Password
+     */
+    password: string;
+    /**
+     * Remember Me
+     *
+     * Stay signed in for 30 days instead of 1
+     */
+    remember_me?: boolean;
+};
+
+/**
  * SignUpForm
  */
 export type SignUpForm = {
@@ -147,20 +137,6 @@ export type SignUpForm = {
 };
 
 /**
- * Token
- */
-export type Token = {
-    /**
-     * Access Token
-     */
-    access_token: string;
-    /**
-     * Token Type
-     */
-    token_type?: string;
-};
-
-/**
  * UpdatePassword
  */
 export type UpdatePassword = {
@@ -172,28 +148,6 @@ export type UpdatePassword = {
      * New Password
      */
     new_password: string;
-};
-
-/**
- * UserPublic
- */
-export type UserPublic = {
-    /**
-     * Email
-     */
-    email: string;
-    /**
-     * Full Name
-     */
-    full_name?: string | null;
-    /**
-     * Id
-     */
-    id: string;
-    /**
-     * Created At
-     */
-    created_at?: string | null;
 };
 
 export type SignUpData = {
@@ -262,14 +216,18 @@ export type ReadCurrentPersonResponses = {
 
 export type ReadCurrentPersonResponse = ReadCurrentPersonResponses[keyof ReadCurrentPersonResponses];
 
-export type LoginAccessTokenData = {
-    body: BodyLoginAccessToken;
+export type SignInData = {
+    body: SignInForm;
     path?: never;
     query?: never;
-    url: '/api/v1/login/access-token';
+    url: '/api/v1/auth/sign-in';
 };
 
-export type LoginAccessTokenErrors = {
+export type SignInErrors = {
+    /**
+     * `wrong_email_or_password`: The email or the password is wrong
+     */
+    401: ErrorResponse;
     /**
      * `foreign_origin`: The Origin header must be the address of the web app
      */
@@ -280,25 +238,29 @@ export type LoginAccessTokenErrors = {
     422: ErrorResponse;
 };
 
-export type LoginAccessTokenError = LoginAccessTokenErrors[keyof LoginAccessTokenErrors];
+export type SignInError = SignInErrors[keyof SignInErrors];
 
-export type LoginAccessTokenResponses = {
+export type SignInResponses = {
     /**
      * Successful Response
      */
-    200: Token;
+    204: void;
 };
 
-export type LoginAccessTokenResponse = LoginAccessTokenResponses[keyof LoginAccessTokenResponses];
+export type SignInResponse = SignInResponses[keyof SignInResponses];
 
-export type TestTokenData = {
+export type RefreshSessionData = {
     body?: never;
     path?: never;
     query?: never;
-    url: '/api/v1/login/test-token';
+    url: '/api/v1/auth/refresh';
 };
 
-export type TestTokenErrors = {
+export type RefreshSessionErrors = {
+    /**
+     * `not_signed_in`: Sign in first
+     */
+    401: ErrorResponse;
     /**
      * `foreign_origin`: The Origin header must be the address of the web app
      */
@@ -309,16 +271,16 @@ export type TestTokenErrors = {
     422: ErrorResponse;
 };
 
-export type TestTokenError = TestTokenErrors[keyof TestTokenErrors];
+export type RefreshSessionError = RefreshSessionErrors[keyof RefreshSessionErrors];
 
-export type TestTokenResponses = {
+export type RefreshSessionResponses = {
     /**
      * Successful Response
      */
-    200: UserPublic;
+    204: void;
 };
 
-export type TestTokenResponse = TestTokenResponses[keyof TestTokenResponses];
+export type RefreshSessionResponse = RefreshSessionResponses[keyof RefreshSessionResponses];
 
 export type RecoverPasswordData = {
     body?: never;
@@ -391,6 +353,10 @@ export type UpdatePasswordMeData = {
 };
 
 export type UpdatePasswordMeErrors = {
+    /**
+     * `not_signed_in`: Sign in first
+     */
+    401: ErrorResponse;
     /**
      * `foreign_origin`: The Origin header must be the address of the web app
      */

@@ -203,4 +203,4 @@ async def test_domain_listed_later_does_not_affect_existing_people(
 
     assert (await read_me(client)).status_code == 200
     r = await sign_in(client, email=email, password="a-long-password")
-    assert r.status_code == 200
+    assert r.status_code == 204
