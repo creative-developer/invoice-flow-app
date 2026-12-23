@@ -1,6 +1,6 @@
 # api
 
-FastAPI service for invoice-app: SQLModel on PostgreSQL, Alembic migrations, JWT auth, managed with [uv](https://docs.astral.sh/uv/).
+FastAPI service for invoice-app: SQLAlchemy 2 Async with asyncpg on PostgreSQL, Pydantic schemas, Alembic migrations, JWT auth, managed with [uv](https://docs.astral.sh/uv/).
 
 Started from [fastapi/full-stack-fastapi-template](https://github.com/fastapi/full-stack-fastapi-template) (commit `a79cf1c`, MIT, see `LICENSE.full-stack-fastapi-template`). Only its backend was kept, and its demo `Item` resource was removed.
 
@@ -12,7 +12,8 @@ app/
   api/routes/     endpoints (login, users, utils)
   api/deps.py     dependencies: DB session, current user
   core/           settings, DB engine, password hashing and JWT
-  models.py       SQLModel tables and API schemas
+  models.py       SQLAlchemy models (database tables)
+  schemas.py      Pydantic models (requests and responses)
   crud.py         data access
   alembic/        migrations
 tests/            pytest suite, runs against PostgreSQL
