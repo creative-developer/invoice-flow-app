@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ConfirmEmailData, ConfirmEmailErrors, ConfirmEmailResponses, HealthCheckData, HealthCheckResponses, ReadCurrentPersonData, ReadCurrentPersonErrors, ReadCurrentPersonResponses, RefreshSessionData, RefreshSessionErrors, RefreshSessionResponses, RequestPasswordResetData, RequestPasswordResetErrors, RequestPasswordResetResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, SendConfirmationMessageData, SendConfirmationMessageErrors, SendConfirmationMessageResponses, SignInData, SignInErrors, SignInResponses, SignUpData, SignUpErrors, SignUpResponses, UpdatePasswordMeData, UpdatePasswordMeErrors, UpdatePasswordMeResponses } from './types.gen';
+import type { ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, ConfirmEmailData, ConfirmEmailErrors, ConfirmEmailResponses, HealthCheckData, HealthCheckResponses, ReadCurrentPersonData, ReadCurrentPersonErrors, ReadCurrentPersonResponses, RefreshSessionData, RefreshSessionErrors, RefreshSessionResponses, RequestPasswordResetData, RequestPasswordResetErrors, RequestPasswordResetResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, SendConfirmationMessageData, SendConfirmationMessageErrors, SendConfirmationMessageResponses, SignInData, SignInErrors, SignInResponses, SignOutData, SignOutErrors, SignOutOnAllDevicesData, SignOutOnAllDevicesErrors, SignOutOnAllDevicesResponses, SignOutResponses, SignUpData, SignUpErrors, SignUpResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -86,6 +86,62 @@ export const refreshSession = <ThrowOnError extends boolean = false>(options?: O
 });
 
 /**
+ * Sign Out
+ *
+ * End the current session and clear its cookies.
+ *
+ * Only the refresh token is needed. Without one, or if the session has already
+ * ended, the cookies are cleared all the same.
+ */
+export const signOut = <ThrowOnError extends boolean = false>(options?: Options<SignOutData, ThrowOnError>): RequestResult<SignOutResponses, SignOutErrors, ThrowOnError> => (options?.client ?? client).post<SignOutResponses, SignOutErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'refresh_token',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/auth/sign-out',
+    ...options
+});
+
+/**
+ * Sign Out On All Devices
+ *
+ * End every session of the person and clear this device's cookies.
+ *
+ * Another device can keep working until its access token expires, up to 10 minutes.
+ */
+export const signOutOnAllDevices = <ThrowOnError extends boolean = false>(options?: Options<SignOutOnAllDevicesData, ThrowOnError>): RequestResult<SignOutOnAllDevicesResponses, SignOutOnAllDevicesErrors, ThrowOnError> => (options?.client ?? client).post<SignOutOnAllDevicesResponses, SignOutOnAllDevicesErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'access_token',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/auth/sign-out-on-all-devices',
+    ...options
+});
+
+/**
+ * Change Password
+ *
+ * Change the password and end every other session. This one goes on.
+ *
+ * Another device can keep working until its access token expires, up to 10 minutes.
+ */
+export const changePassword = <ThrowOnError extends boolean = false>(options: Options<ChangePasswordData, ThrowOnError>): RequestResult<ChangePasswordResponses, ChangePasswordErrors, ThrowOnError> => (options.client ?? client).post<ChangePasswordResponses, ChangePasswordErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'access_token',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/auth/change-password',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * Confirm Email
  *
  * Use up the link from the confirmation message.
@@ -145,25 +201,6 @@ export const requestPasswordReset = <ThrowOnError extends boolean = false>(optio
  */
 export const resetPassword = <ThrowOnError extends boolean = false>(options: Options<ResetPasswordData, ThrowOnError>): RequestResult<ResetPasswordResponses, ResetPasswordErrors, ThrowOnError> => (options.client ?? client).post<ResetPasswordResponses, ResetPasswordErrors, ThrowOnError>({
     url: '/api/v1/auth/reset-password',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Update Password Me
- *
- * Update own password.
- */
-export const updatePasswordMe = <ThrowOnError extends boolean = false>(options: Options<UpdatePasswordMeData, ThrowOnError>): RequestResult<UpdatePasswordMeResponses, UpdatePasswordMeErrors, ThrowOnError> => (options.client ?? client).patch<UpdatePasswordMeResponses, UpdatePasswordMeErrors, ThrowOnError>({
-    security: [{
-            in: 'cookie',
-            name: 'access_token',
-            type: 'apiKey'
-        }],
-    url: '/api/v1/users/me/password',
     ...options,
     headers: {
         'Content-Type': 'application/json',

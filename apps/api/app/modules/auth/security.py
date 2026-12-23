@@ -1,6 +1,7 @@
 import hashlib
 import secrets
 import uuid
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 import jwt
@@ -25,29 +26,43 @@ ALGORITHM = "HS256"
 ACCESS_TOKEN_LIFETIME = timedelta(minutes=10)
 
 
-def create_access_token(person_id: uuid.UUID, *, now: datetime) -> str:
+@dataclass(frozen=True)
+class SignedIn:
+    """Who an access token was issued to, and in which session."""
+
+    person_id: uuid.UUID
+    session_id: uuid.UUID
+
+
+def create_access_token(signed_in: SignedIn, *, now: datetime) -> str:
     return jwt.encode(
-        {"exp": now + ACCESS_TOKEN_LIFETIME, "sub": str(person_id)},
+        {
+            "exp": now + ACCESS_TOKEN_LIFETIME,
+            "sub": str(signed_in.person_id),
+            "sid": str(signed_in.session_id),
+        },
         settings.SECRET_KEY,
         algorithm=ALGORITHM,
     )
 
 
-def read_access_token(token: str, *, now: datetime) -> uuid.UUID | None:
-    """The person the token was issued to, or None if it is not valid any more."""
+def read_access_token(token: str, *, now: datetime) -> SignedIn | None:
+    """What the token says, or None if it is not valid any more."""
     try:
         payload = jwt.decode(
             token,
             settings.SECRET_KEY,
             algorithms=[ALGORITHM],
             # PyJWT reads the system clock, so the expiry is compared below
-            options={"require": ["exp", "sub"], "verify_exp": False},
+            options={"require": ["exp", "sub", "sid"], "verify_exp": False},
         )
-        person_id = uuid.UUID(payload["sub"])
+        signed_in = SignedIn(
+            person_id=uuid.UUID(payload["sub"]), session_id=uuid.UUID(payload["sid"])
+        )
         expires_at = int(payload["exp"])
     except InvalidTokenError, ValueError:
         return None
-    return person_id if now.timestamp() < expires_at else None
+    return signed_in if now.timestamp() < expires_at else None
 
 
 def create_random_token() -> str:

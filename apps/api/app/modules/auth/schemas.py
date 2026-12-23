@@ -45,6 +45,11 @@ class SignInForm(BaseModel):
     )
 
 
+class ChangePasswordForm(BaseModel):
+    current_password: PasswordText
+    new_password: NewPasswordText
+
+
 LinkToken = Annotated[
     str,
     AfterValidator(_check_encodable),
@@ -63,13 +68,3 @@ class RequestPasswordResetForm(BaseModel):
 class ResetPasswordForm(BaseModel):
     token: LinkToken
     new_password: NewPasswordText
-
-
-class UpdatePassword(BaseModel):
-    current_password: str = Field(min_length=8, max_length=128)
-    new_password: str = Field(min_length=8, max_length=128)
-
-
-# Generic message
-class Message(BaseModel):
-    message: str

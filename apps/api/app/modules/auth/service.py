@@ -28,6 +28,7 @@ from app.modules.auth.models import (
 )
 from app.modules.auth.passwords import check_new_password
 from app.modules.auth.security import (
+    SignedIn,
     create_access_token,
     create_random_token,
     get_password_hash,
@@ -56,6 +57,12 @@ class WrongEmailOrPassword(Refusal):
     status_code = status.HTTP_401_UNAUTHORIZED
     code = ErrorCode.WRONG_EMAIL_OR_PASSWORD
     message = "The email or the password is wrong"
+
+
+class WrongCurrentPassword(Refusal):
+    status_code = status.HTTP_400_BAD_REQUEST
+    code = ErrorCode.WRONG_CURRENT_PASSWORD
+    message = "The current password is wrong"
 
 
 @dataclass(frozen=True)
@@ -179,7 +186,7 @@ async def reset_password(
             email_confirmed_at=func.coalesce(User.email_confirmed_at, now),
         )
     )
-    # After the password: authenticate() locks the person and checks the password
+    # After the password: authenticate() locks the person and looks at the password
     # again, so a sign-in with the old one is either saved by now or refused
     await end_all_sessions(session, person_id=person_id)
 
@@ -229,6 +236,16 @@ async def refresh_session(
     return await _issue_tokens(session, user_session, now=now)
 
 
+async def end_session(session: AsyncSession, *, refresh_token: str) -> None:
+    """End the session the token belongs to, if there is still one."""
+    await session.execute(
+        delete(UserSession).where(
+            UserSession.id == RefreshToken.session_id,
+            RefreshToken.token_hash == hash_random_token(refresh_token),
+        )
+    )
+
+
 async def end_all_sessions(session: AsyncSession, *, person_id: uuid.UUID) -> None:
     await session.execute(delete(UserSession).where(UserSession.person_id == person_id))
 
@@ -244,9 +261,37 @@ async def _issue_tokens(
     )
     await session.flush()
     return SessionTokens(
-        access_token=create_access_token(user_session.person_id, now=now),
+        access_token=create_access_token(
+            SignedIn(person_id=user_session.person_id, session_id=user_session.id),
+            now=now,
+        ),
         refresh_token=refresh_token,
         refresh_token_lifetime=user_session.expires_at - now,
+    )
+
+
+async def change_password(
+    session: AsyncSession,
+    *,
+    user: User,
+    session_id: uuid.UUID,
+    current_password: str,
+    new_password: str,
+) -> None:
+    """Set the new password and end every session except the given one."""
+    check_new_password(new_password)
+    # The lock makes simultaneous changes and sign-ins take turns
+    await session.refresh(user, with_for_update=True)
+    verified, _ = await run_in_threadpool(
+        verify_password, current_password, user.hashed_password
+    )
+    if not verified:
+        raise WrongCurrentPassword
+    await set_password(user=user, password=new_password)
+    await session.execute(
+        delete(UserSession).where(
+            UserSession.person_id == user.id, UserSession.id != session_id
+        )
     )
 
 
@@ -278,13 +323,12 @@ async def authenticate(
     )
     if not verified:
         return None
-    # The password may have been reset meanwhile, and the new session must not
-    # outlive that. The lock makes a later reset wait until this sign-in is saved.
-    # Not taken earlier: only known emails would wait for it, which reveals them.
-    verified_hash = user.hashed_password
-    await session.refresh(user, with_for_update={"key_share": True})
-    if user.hashed_password != verified_hash:
-        return await authenticate(session=session, email=email, password=password)
+    # The check is slow, and the password may have been changed meanwhile. The lock
+    # lasts until the commit, so a change made after it ends the new session too.
+    checked_hash = user.hashed_password
+    await session.refresh(user, with_for_update=True)
+    if user.hashed_password != checked_hash:
+        return None
     if updated_password_hash:
         user.hashed_password = updated_password_hash
     return user
