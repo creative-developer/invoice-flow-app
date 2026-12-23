@@ -19,6 +19,8 @@ services: ## Start PostgreSQL and Mailpit in Docker
 migrate: ## Apply migrations
 	cd $(API) && uv run bash scripts/prestart.sh
 
+# Empty means that no proxy is trusted. Unset, uvicorn would trust one on this machine.
+api: export FORWARDED_ALLOW_IPS ?=
 api: ## Run the API with reload on http://localhost:8000
 	cd $(API) && uv run fastapi dev
 

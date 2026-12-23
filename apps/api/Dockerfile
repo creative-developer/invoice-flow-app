@@ -4,6 +4,10 @@ FROM python:3.14
 
 ENV PYTHONUNBUFFERED=1
 
+# Trust no proxy until the deployment lists its own. If this were unset, uvicorn
+# would trust any proxy on the same machine.
+ENV FORWARDED_ALLOW_IPS=""
+
 # Install uv
 # Ref: https://docs.astral.sh/uv/guides/integration/docker/#installing-uv
 COPY --from=ghcr.io/astral-sh/uv:0.9.26 /uv /uvx /bin/
