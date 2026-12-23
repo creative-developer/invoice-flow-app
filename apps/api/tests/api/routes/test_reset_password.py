@@ -11,7 +11,11 @@ from starlette.types import Message, Receive, Scope, Send
 
 from app.main import app
 from tests.conftest import Clock, SentEmail, open_browser
-from tests.utils.email import assert_link_expired, token_from_link
+from tests.utils.email import (
+    assert_link_expired,
+    mail_server_down,
+    token_from_link,
+)
 from tests.utils.reset import NEW_PASSWORD, ask_for_reset, get_reset_token, reset
 from tests.utils.user import (
     assert_not_signed_in,
@@ -232,6 +236,37 @@ async def test_link_works_once(client: AsyncClient, outbox: list[SentEmail]) -> 
 
     r = await sign_in(client, email=person.email, password=NEW_PASSWORD)
     assert r.status_code == 204
+
+
+async def test_simultaneous_uses_of_one_link_set_one_password(
+    client: AsyncClient, outbox: list[SentEmail]
+) -> None:
+    person = await sign_up(client)
+    token = await get_reset_token(client, outbox, person.email)
+    passwords = [f"new-long-password-{n}" for n in range(5)]
+
+    answers = await asyncio.gather(
+        *(reset(client, token, password) for password in passwords)
+    )
+
+    assert sorted(r.status_code for r in answers) == [204, 410, 410, 410, 410]
+    for r, password in zip(answers, passwords, strict=True):
+        signed_in = await sign_in(client, email=person.email, password=password)
+        assert signed_in.status_code == (204 if r.status_code == 204 else 401)
+
+
+async def test_failed_send_gets_the_usual_answer_and_can_be_repeated(
+    client: AsyncClient, outbox: list[SentEmail], clock: Clock
+) -> None:
+    person = await sign_up(client)
+    with mail_server_down():
+        r = await ask_for_reset(client, person.email)
+    assert r.status_code == 204, r.text
+    assert r.content == b""
+
+    clock.advance(timedelta(minutes=1))
+    token = await get_reset_token(client, outbox, person.email)
+    assert (await reset(client, token)).status_code == 204
 
 
 async def test_link_lives_1_hour(
