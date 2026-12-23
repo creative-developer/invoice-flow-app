@@ -3,6 +3,7 @@
 from fastapi import APIRouter, BackgroundTasks, Response, status
 from pydantic import BaseModel, EmailStr
 
+from app.core.client_ip import ClientIp
 from app.core.clock import Now
 from app.core.db import SessionDep
 from app.core.email import send_email
@@ -30,6 +31,7 @@ class SignUpForm(BaseModel):
         InvalidRequest,
         *auth.PASSWORD_REFUSALS,
         auth.DisposableEmail,
+        auth.TooManyAttempts,
     ),
 )
 async def sign_up(
@@ -37,6 +39,7 @@ async def sign_up(
     form: SignUpForm,
     response: Response,
     background_tasks: BackgroundTasks,
+    client_ip: ClientIp,
     now: Now,
 ) -> CurrentPerson:
     """
@@ -46,9 +49,19 @@ async def sign_up(
 
     The session is in the `access_token` and `refresh_token` cookies.
     """
-    person_id = await auth.create_person(
-        session, name=form.name, email=form.email, password=form.password, now=now
-    )
+    try:
+        person_id = await auth.create_person(
+            session,
+            name=form.name,
+            email=form.email,
+            password=form.password,
+            client_ip=client_ip,
+            now=now,
+        )
+    except auth.EmailTaken, auth.DisposableEmail:
+        # Nothing but the counted attempt is in the session yet
+        await session.commit()
+        raise
     await workspaces.create_first_workspace(
         session, owner_id=person_id, owner_name=form.name, now=now
     )

@@ -77,6 +77,7 @@ class EmailedLink(Base):
 
 class CountedAction(StrEnum):
     CONFIRMATION_MESSAGE = "confirmation_message"
+    SIGN_UP = "sign_up"
 
 
 class AttemptCounter(Base):
@@ -93,7 +94,7 @@ class AttemptCounter(Base):
         ),
         primary_key=True,
     )
-    # Whose attempts these are, such as an email in lower case
+    # Whose attempts these are, such as an email in lower case or an IP
     subject: Mapped[str] = mapped_column(String(255), primary_key=True)
     # Oldest first. Attempts older than the action's longest limit are dropped.
     attempted_at: Mapped[list[datetime]] = mapped_column(ARRAY(DateTime(timezone=True)))

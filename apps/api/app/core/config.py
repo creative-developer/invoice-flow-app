@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     API_V1_STR: str = "/api/v1"
     SECRET_KEY: str
     FRONTEND_HOST: str = "http://localhost:3000"
+    # The one header in which the host itself writes the client's address. Not needed
+    # when the proxy's addresses are known: uvicorn reads those in FORWARDED_ALLOW_IPS.
+    CLIENT_IP_HEADER: str | None = None
     FASTAPI_ENV: Literal["development"] | None = None
 
     PROJECT_NAME: str
