@@ -6,19 +6,29 @@ from datetime import datetime, timedelta
 
 from fastapi import status
 from fastapi.concurrency import run_in_threadpool
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.errors import ErrorCode, Refusal
+from app.core.email import EmailData
+from app.core.errors import ErrorCode, NotSignedIn, Refusal
 from app.modules.auth.email_domains import check_email_domain
-from app.modules.auth.models import RefreshToken, User, UserSession
+from app.modules.auth.emails import generate_confirm_email_email
+from app.modules.auth.limits import count_attempt
+from app.modules.auth.links import create_link, use_link
+from app.modules.auth.models import (
+    CountedAction,
+    LinkKind,
+    RefreshToken,
+    User,
+    UserSession,
+)
 from app.modules.auth.passwords import check_new_password
 from app.modules.auth.security import (
     create_access_token,
-    create_refresh_token,
+    create_random_token,
     get_password_hash,
-    hash_refresh_token,
+    hash_random_token,
     verify_password,
 )
 
@@ -94,6 +104,34 @@ async def get_person(session: AsyncSession, person_id: uuid.UUID) -> Person | No
     )
 
 
+async def create_confirmation_message(
+    session: AsyncSession, *, person_id: uuid.UUID, now: datetime
+) -> EmailData:
+    """Count the message and create its link. Send the message after the commit."""
+    person = await get_person(session, person_id)
+    if not person:
+        raise NotSignedIn
+    await count_attempt(
+        session,
+        action=CountedAction.CONFIRMATION_MESSAGE,
+        subject=person.email.lower(),
+        now=now,
+    )
+    token = await create_link(
+        session, kind=LinkKind.CONFIRM_EMAIL, person_id=person_id, now=now
+    )
+    return generate_confirm_email_email(email_to=person.email, token=token)
+
+
+async def confirm_email(session: AsyncSession, *, token: str, now: datetime) -> None:
+    person_id = await use_link(
+        session, kind=LinkKind.CONFIRM_EMAIL, token=token, now=now
+    )
+    await session.execute(
+        update(User).where(User.id == person_id).values(email_confirmed_at=now)
+    )
+
+
 async def start_session(
     session: AsyncSession,
     *,
@@ -118,7 +156,7 @@ async def refresh_session(
 
     Commit in both cases: a replayed token ends its session.
     """
-    token_hash = hash_refresh_token(refresh_token)
+    token_hash = hash_random_token(refresh_token)
     # The lock makes simultaneous requests of one session take turns
     user_session = await session.scalar(
         select(UserSession)
@@ -142,10 +180,10 @@ async def refresh_session(
 async def _issue_tokens(
     session: AsyncSession, user_session: UserSession, *, now: datetime
 ) -> SessionTokens:
-    refresh_token = create_refresh_token()
+    refresh_token = create_random_token()
     session.add(
         RefreshToken(
-            token_hash=hash_refresh_token(refresh_token), session_id=user_session.id
+            token_hash=hash_random_token(refresh_token), session_id=user_session.id
         )
     )
     await session.flush()

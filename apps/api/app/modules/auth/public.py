@@ -8,6 +8,7 @@ from app.modules.auth.routes import router
 from app.modules.auth.schemas import NewPasswordText, PersonName
 from app.modules.auth.service import (
     EmailTaken,
+    create_confirmation_message,
     create_person,
     get_person,
     start_session,
@@ -20,6 +21,7 @@ __all__ = [
     "NewPasswordText",
     "PersonName",
     "SignedInPersonId",
+    "create_confirmation_message",
     "create_person",
     "get_person",
     "router",
