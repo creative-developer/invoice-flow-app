@@ -42,10 +42,6 @@ from app.modules.auth.security import (
     verify_password,
 )
 
-# Password hashing is slow on purpose, so it runs in a thread: on the event loop
-# it would hold up every other request.
-
-
 SESSION_LIFETIME = timedelta(days=1)
 REMEMBERED_SESSION_LIFETIME = timedelta(days=30)
 # Two tabs may send the same token at once, and only one of them can be first
@@ -93,6 +89,12 @@ class SessionTokens:
     refresh_token_lifetime: timedelta
 
 
+async def _hash_password(password: str) -> str:
+    # Slow on purpose, so it runs in a thread: on the event loop it would hold up
+    # every other request
+    return await run_in_threadpool(get_password_hash, password)
+
+
 async def create_person(
     session: AsyncSession,
     *,
@@ -114,7 +116,7 @@ async def create_person(
         .values(
             email=email,
             full_name=name,
-            hashed_password=await run_in_threadpool(get_password_hash, password),
+            hashed_password=await _hash_password(password),
             created_at=now,
         )
         .on_conflict_do_nothing(index_elements=[func.lower(User.email)])
@@ -211,7 +213,7 @@ async def reset_password(
         update(User)
         .where(User.id == person_id)
         .values(
-            hashed_password=await run_in_threadpool(get_password_hash, new_password),
+            hashed_password=await _hash_password(new_password),
             # The link came by email, so it proves the same as a confirmation link
             email_confirmed_at=func.coalesce(User.email_confirmed_at, now),
         )
@@ -315,16 +317,12 @@ async def change_password(
         now=now,
     ):
         raise WrongCurrentPassword
-    await set_password(user=user, password=new_password)
+    user.hashed_password = await _hash_password(new_password)
     await session.execute(
         delete(UserSession).where(
             UserSession.person_id == user.id, UserSession.id != session_id
         )
     )
-
-
-async def set_password(*, user: User, password: str) -> None:
-    user.hashed_password = await run_in_threadpool(get_password_hash, password)
 
 
 async def get_user_by_email(*, session: AsyncSession, email: str) -> User | None:
