@@ -14,7 +14,7 @@ app/
                   sign-up, reading the current person
   modules/        one folder per module; other code imports only its public.py
     workspaces/   workspaces and who belongs to them
-    auth/         people, passwords, sessions, emailed links, limits and password recovery
+    auth/         people, passwords, sessions, emailed links and limits
       public.py   what the rest of the app may use
       routes.py   endpoints
       deps.py     dependencies: the signed-in person

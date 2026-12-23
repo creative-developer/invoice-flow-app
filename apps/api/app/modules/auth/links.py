@@ -16,7 +16,10 @@ from app.core.errors import ErrorCode, Refusal
 from app.modules.auth.models import EmailedLink, LinkKind
 from app.modules.auth.security import create_random_token, hash_random_token
 
-LINK_LIFETIMES = {LinkKind.CONFIRM_EMAIL: timedelta(hours=24)}
+LINK_LIFETIMES = {
+    LinkKind.CONFIRM_EMAIL: timedelta(hours=24),
+    LinkKind.RESET_PASSWORD: timedelta(hours=1),
+}
 
 
 class LinkExpired(Refusal):

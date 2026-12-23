@@ -2,7 +2,7 @@ import hashlib
 import secrets
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 
 import jwt
 from jwt.exceptions import InvalidTokenError
@@ -56,7 +56,6 @@ def read_access_token(token: str, *, now: datetime) -> SignedIn | None:
             # PyJWT reads the system clock, so the expiry is compared below
             options={"require": ["exp", "sub", "sid"], "verify_exp": False},
         )
-        # A password reset token has an email here, so it does not pass
         signed_in = SignedIn(
             person_id=uuid.UUID(payload["sub"]), session_id=uuid.UUID(payload["sid"])
         )
@@ -84,21 +83,3 @@ def verify_password(
 
 def get_password_hash(password: str) -> str:
     return password_hash.hash(password)
-
-
-def generate_password_reset_token(email: str) -> str:
-    now = datetime.now(UTC)
-    expires = now + timedelta(hours=settings.EMAIL_RESET_TOKEN_EXPIRE_HOURS)
-    return jwt.encode(
-        {"exp": expires.timestamp(), "nbf": now, "sub": email},
-        settings.SECRET_KEY,
-        algorithm=ALGORITHM,
-    )
-
-
-def verify_password_reset_token(token: str) -> str | None:
-    try:
-        decoded_token = jwt.decode(token, settings.SECRET_KEY, algorithms=[ALGORITHM])
-        return str(decoded_token["sub"])
-    except InvalidTokenError:
-        return None

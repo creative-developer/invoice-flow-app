@@ -484,35 +484,27 @@
         ]
       }
     },
-    "/api/v1/password-recovery/{email}": {
+    "/api/v1/auth/request-password-reset": {
       "post": {
         "tags": [
-          "login"
+          "auth"
         ],
-        "summary": "Recover Password",
-        "description": "Password Recovery",
-        "operationId": "recover_password",
-        "parameters": [
-          {
-            "name": "email",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Email"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Message"
-                }
+        "summary": "Request Password Reset",
+        "description": "Send a message with a link to set a new password. The link from the previous\none stops working.\n\nThe answer is always the same. It does not tell whether anyone has signed up\nwith this email, or that no message was sent because of the limit: 1 a minute\nand 5 an hour.",
+        "operationId": "request_password_reset",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestPasswordResetForm"
               }
             }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "403": {
             "description": "`foreign_origin`: The Origin header must be the address of the web app",
@@ -537,34 +529,27 @@
         }
       }
     },
-    "/api/v1/reset-password/": {
+    "/api/v1/auth/reset-password": {
       "post": {
         "tags": [
-          "login"
+          "auth"
         ],
         "summary": "Reset Password",
-        "description": "Reset password",
+        "description": "Set a new password and use up the link from the reset message.\n\nIt also confirms the email and ends every session of the person. It works\nwithout a session and does not start one.",
         "operationId": "reset_password",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NewPassword"
+                "$ref": "#/components/schemas/ResetPasswordForm"
               }
             }
           },
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Message"
-                }
-              }
-            }
+          "204": {
+            "description": "Successful Response"
           },
           "403": {
             "description": "`foreign_origin`: The Origin header must be the address of the web app",
@@ -576,8 +561,18 @@
               }
             }
           },
+          "410": {
+            "description": "`link_expired`: This link has expired, has been used or was never valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
-            "description": "`invalid_request`: Some fields are missing or wrong",
+            "description": "`invalid_request`: Some fields are missing or wrong\n\n`password_too_short`: The password must have at least 8 characters\n\n`password_too_long`: The password must have at most 128 characters\n\n`password_too_common`: The password is one of the most common ones",
             "content": {
               "application/json": {
                 "schema": {
@@ -763,30 +758,31 @@
         ],
         "title": "ErrorResponse"
       },
-      "Message": {
+      "RequestPasswordResetForm": {
         "properties": {
-          "message": {
+          "email": {
             "type": "string",
-            "title": "Message"
+            "format": "email",
+            "title": "Email"
           }
         },
         "type": "object",
         "required": [
-          "message"
+          "email"
         ],
-        "title": "Message"
+        "title": "RequestPasswordResetForm"
       },
-      "NewPassword": {
+      "ResetPasswordForm": {
         "properties": {
           "token": {
             "type": "string",
-            "title": "Token"
+            "title": "Token",
+            "description": "The `token` from the address of the emailed link"
           },
           "new_password": {
             "type": "string",
-            "maxLength": 128,
-            "minLength": 8,
-            "title": "New Password"
+            "title": "New Password",
+            "description": "8 to 128 characters, and not one of the most common passwords"
           }
         },
         "type": "object",
@@ -794,7 +790,7 @@
           "token",
           "new_password"
         ],
-        "title": "NewPassword"
+        "title": "ResetPasswordForm"
       },
       "Role": {
         "type": "string",

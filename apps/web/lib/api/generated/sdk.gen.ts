@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, ConfirmEmailData, ConfirmEmailErrors, ConfirmEmailResponses, HealthCheckData, HealthCheckResponses, ReadCurrentPersonData, ReadCurrentPersonErrors, ReadCurrentPersonResponses, RecoverPasswordData, RecoverPasswordErrors, RecoverPasswordResponses, RefreshSessionData, RefreshSessionErrors, RefreshSessionResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, SendConfirmationMessageData, SendConfirmationMessageErrors, SendConfirmationMessageResponses, SignInData, SignInErrors, SignInResponses, SignOutData, SignOutErrors, SignOutOnAllDevicesData, SignOutOnAllDevicesErrors, SignOutOnAllDevicesResponses, SignOutResponses, SignUpData, SignUpErrors, SignUpResponses } from './types.gen';
+import type { ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, ConfirmEmailData, ConfirmEmailErrors, ConfirmEmailResponses, HealthCheckData, HealthCheckResponses, ReadCurrentPersonData, ReadCurrentPersonErrors, ReadCurrentPersonResponses, RefreshSessionData, RefreshSessionErrors, RefreshSessionResponses, RequestPasswordResetData, RequestPasswordResetErrors, RequestPasswordResetResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, SendConfirmationMessageData, SendConfirmationMessageErrors, SendConfirmationMessageResponses, SignInData, SignInErrors, SignInResponses, SignOutData, SignOutErrors, SignOutOnAllDevicesData, SignOutOnAllDevicesErrors, SignOutOnAllDevicesResponses, SignOutResponses, SignUpData, SignUpErrors, SignUpResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -173,19 +173,34 @@ export const sendConfirmationMessage = <ThrowOnError extends boolean = false>(op
 });
 
 /**
- * Recover Password
+ * Request Password Reset
  *
- * Password Recovery
+ * Send a message with a link to set a new password. The link from the previous
+ * one stops working.
+ *
+ * The answer is always the same. It does not tell whether anyone has signed up
+ * with this email, or that no message was sent because of the limit: 1 a minute
+ * and 5 an hour.
  */
-export const recoverPassword = <ThrowOnError extends boolean = false>(options: Options<RecoverPasswordData, ThrowOnError>): RequestResult<RecoverPasswordResponses, RecoverPasswordErrors, ThrowOnError> => (options.client ?? client).post<RecoverPasswordResponses, RecoverPasswordErrors, ThrowOnError>({ url: '/api/v1/password-recovery/{email}', ...options });
+export const requestPasswordReset = <ThrowOnError extends boolean = false>(options: Options<RequestPasswordResetData, ThrowOnError>): RequestResult<RequestPasswordResetResponses, RequestPasswordResetErrors, ThrowOnError> => (options.client ?? client).post<RequestPasswordResetResponses, RequestPasswordResetErrors, ThrowOnError>({
+    url: '/api/v1/auth/request-password-reset',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * Reset Password
  *
- * Reset password
+ * Set a new password and use up the link from the reset message.
+ *
+ * It also confirms the email and ends every session of the person. It works
+ * without a session and does not start one.
  */
 export const resetPassword = <ThrowOnError extends boolean = false>(options: Options<ResetPasswordData, ThrowOnError>): RequestResult<ResetPasswordResponses, ResetPasswordErrors, ThrowOnError> => (options.client ?? client).post<ResetPasswordResponses, ResetPasswordErrors, ThrowOnError>({
-    url: '/api/v1/reset-password/',
+    url: '/api/v1/auth/reset-password',
     ...options,
     headers: {
         'Content-Type': 'application/json',
