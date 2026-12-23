@@ -64,12 +64,13 @@ def test_password_reset_does_not_send_password(
     monitored_client: TestClient, sent_to_sentry: list[str]
 ) -> None:
     monitored_client.post(
-        f"{settings.API_V1_STR}/reset-password/",
-        json={"token": "invalid", "new_password": NEW_PASSWORD},
+        f"{settings.API_V1_STR}/auth/reset-password",
+        # Refused without the token, so the database is not needed
+        json={"new_password": NEW_PASSWORD},
     )
 
     sent = "".join(sent_to_sentry)
-    assert "/reset-password/" in sent
+    assert "/auth/reset-password" in sent
     assert NEW_PASSWORD not in sent
 
 

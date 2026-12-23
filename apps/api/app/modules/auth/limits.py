@@ -18,11 +18,14 @@ class Limit:
     window: timedelta
 
 
+MESSAGE_LIMITS = (
+    Limit(attempts=1, window=timedelta(minutes=1)),
+    Limit(attempts=5, window=timedelta(hours=1)),
+)
+
 LIMITS = {
-    CountedAction.CONFIRMATION_MESSAGE: (
-        Limit(attempts=1, window=timedelta(minutes=1)),
-        Limit(attempts=5, window=timedelta(hours=1)),
-    ),
+    CountedAction.CONFIRMATION_MESSAGE: MESSAGE_LIMITS,
+    CountedAction.RESET_MESSAGE: MESSAGE_LIMITS,
 }
 
 

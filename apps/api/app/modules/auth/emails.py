@@ -28,18 +28,19 @@ def generate_confirm_email_email(*, email_to: str, token: str) -> EmailData:
     )
 
 
-def generate_reset_password_email(email_to: str, email: str, token: str) -> EmailData:
-    project_name = settings.PROJECT_NAME
-    subject = f"{project_name} - Password recovery for user {email}"
-    link = f"{settings.FRONTEND_HOST}/reset-password?token={token}"
+def generate_reset_password_email(*, email_to: str, token: str) -> EmailData:
     html_content = render_email_template(
         template=TEMPLATES / "reset_password.html",
         context={
             "project_name": settings.PROJECT_NAME,
-            "username": email,
-            "email": email_to,
-            "valid_hours": settings.EMAIL_RESET_TOKEN_EXPIRE_HOURS,
-            "link": link,
+            "valid_hours": int(
+                LINK_LIFETIMES[LinkKind.RESET_PASSWORD].total_seconds() // 3600
+            ),
+            "link": f"{settings.FRONTEND_HOST}/reset-password?token={token}",
         },
     )
-    return EmailData(email_to=email_to, html_content=html_content, subject=subject)
+    return EmailData(
+        email_to=email_to,
+        subject=f"{settings.PROJECT_NAME} - Reset your password",
+        html_content=html_content,
+    )

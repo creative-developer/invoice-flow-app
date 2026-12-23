@@ -50,6 +50,7 @@ class RefreshToken(Base):
 
 class LinkKind(StrEnum):
     CONFIRM_EMAIL = "confirm_email"
+    RESET_PASSWORD = "reset_password"
 
 
 class EmailedLink(Base):
@@ -77,6 +78,7 @@ class EmailedLink(Base):
 
 class CountedAction(StrEnum):
     CONFIRMATION_MESSAGE = "confirmation_message"
+    RESET_MESSAGE = "reset_message"
 
 
 class AttemptCounter(Base):

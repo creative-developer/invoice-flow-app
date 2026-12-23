@@ -6,15 +6,18 @@ from datetime import datetime, timedelta
 
 from fastapi import status
 from fastapi.concurrency import run_in_threadpool
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.email import EmailData
 from app.core.errors import ErrorCode, NotSignedIn, Refusal
 from app.modules.auth.email_domains import check_email_domain
-from app.modules.auth.emails import generate_confirm_email_email
-from app.modules.auth.limits import count_attempt
+from app.modules.auth.emails import (
+    generate_confirm_email_email,
+    generate_reset_password_email,
+)
+from app.modules.auth.limits import TooManyAttempts, count_attempt
 from app.modules.auth.links import create_link, use_link
 from app.modules.auth.models import (
     CountedAction,
@@ -132,6 +135,55 @@ async def confirm_email(session: AsyncSession, *, token: str, now: datetime) -> 
     )
 
 
+async def create_reset_message(
+    session: AsyncSession, *, email: str, now: datetime
+) -> EmailData | None:
+    """
+    Count the message and create its link. Send the message after the commit.
+
+    None if nobody has signed up with the email or it is over the limit. Do not
+    let the person asking notice the difference, even by the time this takes.
+    """
+    user = await get_user_by_email(session=session, email=email)
+    if not user:
+        return None
+    try:
+        await count_attempt(
+            session,
+            action=CountedAction.RESET_MESSAGE,
+            subject=user.email.lower(),
+            now=now,
+        )
+    except TooManyAttempts:
+        return None
+    token = await create_link(
+        session, kind=LinkKind.RESET_PASSWORD, person_id=user.id, now=now
+    )
+    return generate_reset_password_email(email_to=user.email, token=token)
+
+
+async def reset_password(
+    session: AsyncSession, *, token: str, new_password: str, now: datetime
+) -> None:
+    # Before the link is used, so that a refused password leaves it working
+    check_new_password(new_password)
+    person_id = await use_link(
+        session, kind=LinkKind.RESET_PASSWORD, token=token, now=now
+    )
+    await session.execute(
+        update(User)
+        .where(User.id == person_id)
+        .values(
+            hashed_password=await run_in_threadpool(get_password_hash, new_password),
+            # The link came by email, so it proves the same as a confirmation link
+            email_confirmed_at=func.coalesce(User.email_confirmed_at, now),
+        )
+    )
+    # After the password: authenticate() locks the person and checks the password
+    # again, so a sign-in with the old one is either saved by now or refused
+    await end_all_sessions(session, person_id=person_id)
+
+
 async def start_session(
     session: AsyncSession,
     *,
@@ -175,6 +227,10 @@ async def refresh_session(
         await session.flush()
         return None
     return await _issue_tokens(session, user_session, now=now)
+
+
+async def end_all_sessions(session: AsyncSession, *, person_id: uuid.UUID) -> None:
+    await session.execute(delete(UserSession).where(UserSession.person_id == person_id))
 
 
 async def _issue_tokens(
@@ -222,6 +278,13 @@ async def authenticate(
     )
     if not verified:
         return None
+    # The password may have been reset meanwhile, and the new session must not
+    # outlive that. The lock makes a later reset wait until this sign-in is saved.
+    # Not taken earlier: only known emails would wait for it, which reveals them.
+    verified_hash = user.hashed_password
+    await session.refresh(user, with_for_update={"key_share": True})
+    if user.hashed_password != verified_hash:
+        return await authenticate(session=session, email=email, password=password)
     if updated_password_hash:
         user.hashed_password = updated_password_hash
     return user

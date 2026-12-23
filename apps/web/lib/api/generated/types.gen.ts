@@ -94,15 +94,29 @@ export type Message = {
 };
 
 /**
- * NewPassword
+ * RequestPasswordResetForm
  */
-export type NewPassword = {
+export type RequestPasswordResetForm = {
+    /**
+     * Email
+     */
+    email: string;
+};
+
+/**
+ * ResetPasswordForm
+ */
+export type ResetPasswordForm = {
     /**
      * Token
+     *
+     * The `token` from the address of the emailed link
      */
     token: string;
     /**
      * New Password
+     *
+     * 8 to 128 characters, and not one of the most common passwords
      */
     new_password: string;
 };
@@ -364,19 +378,14 @@ export type SendConfirmationMessageResponses = {
 
 export type SendConfirmationMessageResponse = SendConfirmationMessageResponses[keyof SendConfirmationMessageResponses];
 
-export type RecoverPasswordData = {
-    body?: never;
-    path: {
-        /**
-         * Email
-         */
-        email: string;
-    };
+export type RequestPasswordResetData = {
+    body: RequestPasswordResetForm;
+    path?: never;
     query?: never;
-    url: '/api/v1/password-recovery/{email}';
+    url: '/api/v1/auth/request-password-reset';
 };
 
-export type RecoverPasswordErrors = {
+export type RequestPasswordResetErrors = {
     /**
      * `foreign_origin`: The Origin header must be the address of the web app
      */
@@ -387,22 +396,22 @@ export type RecoverPasswordErrors = {
     422: ErrorResponse;
 };
 
-export type RecoverPasswordError = RecoverPasswordErrors[keyof RecoverPasswordErrors];
+export type RequestPasswordResetError = RequestPasswordResetErrors[keyof RequestPasswordResetErrors];
 
-export type RecoverPasswordResponses = {
+export type RequestPasswordResetResponses = {
     /**
      * Successful Response
      */
-    200: Message;
+    204: void;
 };
 
-export type RecoverPasswordResponse = RecoverPasswordResponses[keyof RecoverPasswordResponses];
+export type RequestPasswordResetResponse = RequestPasswordResetResponses[keyof RequestPasswordResetResponses];
 
 export type ResetPasswordData = {
-    body: NewPassword;
+    body: ResetPasswordForm;
     path?: never;
     query?: never;
-    url: '/api/v1/reset-password/';
+    url: '/api/v1/auth/reset-password';
 };
 
 export type ResetPasswordErrors = {
@@ -411,7 +420,17 @@ export type ResetPasswordErrors = {
      */
     403: ErrorResponse;
     /**
+     * `link_expired`: This link has expired, has been used or was never valid
+     */
+    410: ErrorResponse;
+    /**
      * `invalid_request`: Some fields are missing or wrong
+     *
+     * `password_too_short`: The password must have at least 8 characters
+     *
+     * `password_too_long`: The password must have at most 128 characters
+     *
+     * `password_too_common`: The password is one of the most common ones
      */
     422: ErrorResponse;
 };
@@ -422,7 +441,7 @@ export type ResetPasswordResponses = {
     /**
      * Successful Response
      */
-    200: Message;
+    204: void;
 };
 
 export type ResetPasswordResponse = ResetPasswordResponses[keyof ResetPasswordResponses];

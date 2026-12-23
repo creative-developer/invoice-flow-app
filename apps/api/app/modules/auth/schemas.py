@@ -45,12 +45,24 @@ class SignInForm(BaseModel):
     )
 
 
+LinkToken = Annotated[
+    str,
+    AfterValidator(_check_encodable),
+    Field(description="The `token` from the address of the emailed link"),
+]
+
+
 class ConfirmEmailForm(BaseModel):
-    token: Annotated[
-        str,
-        AfterValidator(_check_encodable),
-        Field(description="The `token` from the address of the emailed link"),
-    ]
+    token: LinkToken
+
+
+class RequestPasswordResetForm(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordForm(BaseModel):
+    token: LinkToken
+    new_password: NewPasswordText
 
 
 class UpdatePassword(BaseModel):
@@ -61,8 +73,3 @@ class UpdatePassword(BaseModel):
 # Generic message
 class Message(BaseModel):
     message: str
-
-
-class NewPassword(BaseModel):
-    token: str
-    new_password: str = Field(min_length=8, max_length=128)
