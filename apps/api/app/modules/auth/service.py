@@ -11,7 +11,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import ErrorCode, Refusal
-from app.modules.auth.models import User, UserSession
+from app.modules.auth.models import RefreshToken, User, UserSession
 from app.modules.auth.passwords import check_new_password
 from app.modules.auth.security import (
     create_access_token,
@@ -25,13 +25,23 @@ from app.modules.auth.security import (
 # it would hold up every other request.
 
 
-REFRESH_TOKEN_LIFETIME = timedelta(days=1)
+SESSION_LIFETIME = timedelta(days=1)
+REMEMBERED_SESSION_LIFETIME = timedelta(days=30)
+# Two tabs may send the same token at once, and only one of them can be first
+REPLACED_TOKEN_GRACE = timedelta(seconds=10)
 
 
 class EmailTaken(Refusal):
     status_code = status.HTTP_409_CONFLICT
     code = ErrorCode.EMAIL_TAKEN
     message = "Someone has already signed up with this email"
+
+
+class WrongEmailOrPassword(Refusal):
+    # One answer for both, so that it does not reveal who has signed up
+    status_code = status.HTTP_401_UNAUTHORIZED
+    code = ErrorCode.WRONG_EMAIL_OR_PASSWORD
+    message = "The email or the password is wrong"
 
 
 @dataclass(frozen=True)
@@ -83,22 +93,64 @@ async def get_person(session: AsyncSession, person_id: uuid.UUID) -> Person | No
 
 
 async def start_session(
-    session: AsyncSession, *, person_id: uuid.UUID, now: datetime
+    session: AsyncSession,
+    *,
+    person_id: uuid.UUID,
+    now: datetime,
+    remember_me: bool = False,
+) -> SessionTokens:
+    lifetime = REMEMBERED_SESSION_LIFETIME if remember_me else SESSION_LIFETIME
+    user_session = UserSession(
+        person_id=person_id, created_at=now, expires_at=now + lifetime
+    )
+    session.add(user_session)
+    await session.flush()
+    return await _issue_tokens(session, user_session, now=now)
+
+
+async def refresh_session(
+    session: AsyncSession, *, refresh_token: str, now: datetime
+) -> SessionTokens | None:
+    """
+    New tokens for the session, or None if the token is not valid any more.
+
+    Commit in both cases: a replayed token ends its session.
+    """
+    token_hash = hash_refresh_token(refresh_token)
+    # The lock makes simultaneous requests of one session take turns
+    user_session = await session.scalar(
+        select(UserSession)
+        .join(RefreshToken, RefreshToken.session_id == UserSession.id)
+        .where(RefreshToken.token_hash == token_hash)
+        .with_for_update(of=UserSession)
+    )
+    if not user_session or now >= user_session.expires_at:
+        return None
+    # Read only under the lock, to see what the previous request did to the token
+    token = await session.get_one(RefreshToken, token_hash)
+    if token.replaced_at is None:
+        token.replaced_at = now
+    elif now - token.replaced_at > REPLACED_TOKEN_GRACE:
+        await session.delete(user_session)
+        await session.flush()
+        return None
+    return await _issue_tokens(session, user_session, now=now)
+
+
+async def _issue_tokens(
+    session: AsyncSession, user_session: UserSession, *, now: datetime
 ) -> SessionTokens:
     refresh_token = create_refresh_token()
     session.add(
-        UserSession(
-            person_id=person_id,
-            refresh_token_hash=hash_refresh_token(refresh_token),
-            created_at=now,
-            expires_at=now + REFRESH_TOKEN_LIFETIME,
+        RefreshToken(
+            token_hash=hash_refresh_token(refresh_token), session_id=user_session.id
         )
     )
     await session.flush()
     return SessionTokens(
-        access_token=create_access_token(person_id, now=now),
+        access_token=create_access_token(user_session.person_id, now=now),
         refresh_token=refresh_token,
-        refresh_token_lifetime=REFRESH_TOKEN_LIFETIME,
+        refresh_token_lifetime=user_session.expires_at - now,
     )
 
 

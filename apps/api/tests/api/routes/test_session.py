@@ -1,19 +1,16 @@
 from datetime import timedelta
-from http.cookies import SimpleCookie
 
 from httpx import AsyncClient
 
 from tests.conftest import Clock
-from tests.utils.user import read_me, send_sign_up, sign_up
+from tests.utils.user import read_cookies, read_me, send_sign_up, sign_up
 from tests.utils.utils import random_email
 
 
 async def test_tokens_travel_only_in_protected_cookies(client: AsyncClient) -> None:
     r = await send_sign_up(client, email=random_email())
 
-    cookies = SimpleCookie[str]()
-    for header in r.headers.get_list("set-cookie"):
-        cookies.load(header)
+    cookies = read_cookies(r)
     assert set(cookies) == {"access_token", "refresh_token"}
     assert cookies["access_token"]["max-age"] == str(10 * 60)
     assert cookies["refresh_token"]["max-age"] == str(24 * 60 * 60)

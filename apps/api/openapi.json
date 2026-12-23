@@ -99,39 +99,32 @@
         },
         "security": [
           {
-            "APIKeyCookie": []
+            "AccessCookie": []
           }
         ]
       }
     },
-    "/api/v1/login/access-token": {
+    "/api/v1/auth/sign-in": {
       "post": {
         "tags": [
-          "login"
+          "auth"
         ],
-        "summary": "Login Access Token",
-        "description": "OAuth2 compatible token login, get an access token for future requests",
-        "operationId": "login_access_token",
+        "summary": "Sign In",
+        "description": "Sign in with an email and a password.\n\nThe session is in the `access_token` and `refresh_token` cookies.",
+        "operationId": "sign_in",
         "requestBody": {
           "content": {
-            "application/x-www-form-urlencoded": {
+            "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Body_login_access_token"
+                "$ref": "#/components/schemas/SignInForm"
               }
             }
           },
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Token"
-                }
-              }
-            }
+          "204": {
+            "description": "Successful Response"
           },
           "403": {
             "description": "`foreign_origin`: The Origin header must be the address of the web app",
@@ -145,6 +138,16 @@
           },
           "422": {
             "description": "`invalid_request`: Some fields are missing or wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`wrong_email_or_password`: The email or the password is wrong",
             "content": {
               "application/json": {
                 "schema": {
@@ -156,24 +159,17 @@
         }
       }
     },
-    "/api/v1/login/test-token": {
+    "/api/v1/auth/refresh": {
       "post": {
         "tags": [
-          "login"
+          "auth"
         ],
-        "summary": "Test Token",
-        "description": "Test access token",
-        "operationId": "test_token",
+        "summary": "Refresh Session",
+        "description": "Renew the session: both cookies are replaced.\n\nA refresh token works once. Using it again later than 10 seconds after that\nends the session.",
+        "operationId": "refresh_session",
         "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserPublic"
-                }
-              }
-            }
+          "204": {
+            "description": "Successful Response"
           },
           "403": {
             "description": "`foreign_origin`: The Origin header must be the address of the web app",
@@ -194,11 +190,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "`not_signed_in`: Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "OAuth2PasswordBearer": []
+            "RefreshCookie": []
           }
         ]
       }
@@ -356,11 +362,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "`not_signed_in`: Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "OAuth2PasswordBearer": []
+            "AccessCookie": []
           }
         ]
       }
@@ -390,65 +406,6 @@
   },
   "components": {
     "schemas": {
-      "Body_login_access_token": {
-        "properties": {
-          "grant_type": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^password$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Grant Type"
-          },
-          "username": {
-            "type": "string",
-            "title": "Username"
-          },
-          "password": {
-            "type": "string",
-            "format": "password",
-            "title": "Password"
-          },
-          "scope": {
-            "type": "string",
-            "title": "Scope",
-            "default": ""
-          },
-          "client_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Client Id"
-          },
-          "client_secret": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "format": "password",
-            "title": "Client Secret"
-          }
-        },
-        "type": "object",
-        "required": [
-          "username",
-          "password"
-        ],
-        "title": "Body_login_access_token"
-      },
       "CurrentPerson": {
         "properties": {
           "id": {
@@ -518,7 +475,8 @@
           "not_signed_in",
           "password_too_common",
           "password_too_long",
-          "password_too_short"
+          "password_too_short",
+          "wrong_email_or_password"
         ],
         "title": "ErrorCode",
         "description": "Stable: the web app turns these into text. Never rename one."
@@ -589,6 +547,31 @@
         ],
         "title": "Role"
       },
+      "SignInForm": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email"
+          },
+          "password": {
+            "type": "string",
+            "title": "Password"
+          },
+          "remember_me": {
+            "type": "boolean",
+            "title": "Remember Me",
+            "description": "Stay signed in for 30 days instead of 1",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "SignInForm"
+      },
       "SignUpForm": {
         "properties": {
           "name": {
@@ -617,24 +600,6 @@
         ],
         "title": "SignUpForm"
       },
-      "Token": {
-        "properties": {
-          "access_token": {
-            "type": "string",
-            "title": "Access Token"
-          },
-          "token_type": {
-            "type": "string",
-            "title": "Token Type",
-            "default": "bearer"
-          }
-        },
-        "type": "object",
-        "required": [
-          "access_token"
-        ],
-        "title": "Token"
-      },
       "UpdatePassword": {
         "properties": {
           "current_password": {
@@ -656,67 +621,18 @@
           "new_password"
         ],
         "title": "UpdatePassword"
-      },
-      "UserPublic": {
-        "properties": {
-          "email": {
-            "type": "string",
-            "maxLength": 255,
-            "format": "email",
-            "title": "Email"
-          },
-          "full_name": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 255
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Full Name"
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "created_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Created At"
-          }
-        },
-        "type": "object",
-        "required": [
-          "email",
-          "id"
-        ],
-        "title": "UserPublic"
       }
     },
     "securitySchemes": {
-      "APIKeyCookie": {
+      "AccessCookie": {
         "type": "apiKey",
         "in": "cookie",
         "name": "access_token"
       },
-      "OAuth2PasswordBearer": {
-        "type": "oauth2",
-        "flows": {
-          "password": {
-            "scopes": {},
-            "tokenUrl": "/api/v1/login/access-token"
-          }
-        }
+      "RefreshCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "refresh_token"
       }
     }
   }

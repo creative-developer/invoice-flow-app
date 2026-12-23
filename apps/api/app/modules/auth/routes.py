@@ -1,57 +1,85 @@
-from typing import Annotated, Any
+from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, HTTPException, Response, status
 from fastapi.concurrency import run_in_threadpool
-from fastapi.security import OAuth2PasswordRequestForm
 
 from app.core.clock import Now
 from app.core.db import SessionDep
 from app.core.email import send_email
-from app.core.errors import InvalidRequest, describe_refusals
+from app.core.errors import InvalidRequest, NotSignedIn, describe_refusals
 from app.core.origin import ForeignOrigin
 from app.modules.auth import security, service
-from app.modules.auth.deps import CurrentUser
+from app.modules.auth.cookies import set_session_cookies
+from app.modules.auth.deps import CurrentUser, RefreshTokenCookie
 from app.modules.auth.emails import generate_reset_password_email
 from app.modules.auth.schemas import (
     Message,
     NewPassword,
-    Token,
+    SignInForm,
     UpdatePassword,
-    UserPublic,
 )
 
-# Shared by the template's routes until later tickets replace them
 REFUSALS = describe_refusals(ForeignOrigin, InvalidRequest)
 
+session_router = APIRouter(prefix="/auth", tags=["auth"], responses=REFUSALS)
+# The template's routes, until later tickets replace them
 login_router = APIRouter(tags=["login"], responses=REFUSALS)
-users_router = APIRouter(prefix="/users", tags=["users"], responses=REFUSALS)
+users_router = APIRouter(
+    prefix="/users",
+    tags=["users"],
+    responses=REFUSALS | describe_refusals(NotSignedIn),
+)
 
 
-@login_router.post("/login/access-token")
-async def login_access_token(
-    session: SessionDep,
-    form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
-    now: Now,
-) -> Token:
+@session_router.post(
+    "/sign-in",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=describe_refusals(service.WrongEmailOrPassword),
+)
+async def sign_in(
+    session: SessionDep, form: SignInForm, response: Response, now: Now
+) -> None:
     """
-    OAuth2 compatible token login, get an access token for future requests
+    Sign in with an email and a password.
+
+    The session is in the `access_token` and `refresh_token` cookies.
     """
     user = await service.authenticate(
-        session=session, email=form_data.username, password=form_data.password
+        session=session, email=form.email, password=form.password
     )
     if not user:
-        raise HTTPException(status_code=400, detail="Incorrect email or password")
-    # Signing in may have replaced an outdated password hash
+        raise service.WrongEmailOrPassword
+    tokens = await service.start_session(
+        session, person_id=user.id, now=now, remember_me=form.remember_me
+    )
     await session.commit()
-    return Token(access_token=security.create_access_token(user.id, now=now))
+    set_session_cookies(response, tokens)
 
 
-@login_router.post("/login/test-token", response_model=UserPublic)
-async def test_token(current_user: CurrentUser) -> Any:
+@session_router.post(
+    "/refresh",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=describe_refusals(NotSignedIn),
+)
+async def refresh_session(
+    session: SessionDep, refresh_token: RefreshTokenCookie, response: Response, now: Now
+) -> None:
     """
-    Test access token
+    Renew the session: both cookies are replaced.
+
+    A refresh token works once. Using it again later than 10 seconds after that
+    ends the session.
     """
-    return current_user
+    if not refresh_token:
+        raise NotSignedIn
+    tokens = await service.refresh_session(
+        session, refresh_token=refresh_token, now=now
+    )
+    # Before the refusal, because a replayed token has just ended the session
+    await session.commit()
+    if not tokens:
+        raise NotSignedIn
+    set_session_cookies(response, tokens)
 
 
 @login_router.post("/password-recovery/{email}")
@@ -118,5 +146,6 @@ async def update_password_me(
 
 
 router = APIRouter()
+router.include_router(session_router)
 router.include_router(login_router)
 router.include_router(users_router)

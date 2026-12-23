@@ -1,12 +1,15 @@
+from datetime import timedelta
+
 import pytest
 from httpx import AsyncClient
 
 from app.core.config import settings
-from tests.utils.user import auth_headers, read_me, send_sign_up, sign_in, sign_up
+from tests.conftest import Clock
+from tests.utils.user import read_me, refresh, send_sign_up, sign_in, sign_up
 from tests.utils.utils import random_email, random_lower_string
 
 
-@pytest.mark.parametrize(
+foreign_origins = pytest.mark.parametrize(
     "origin",
     [
         None,
@@ -15,6 +18,9 @@ from tests.utils.utils import random_email, random_lower_string
         f"{settings.FRONTEND_HOST}.evil.example",
     ],
 )
+
+
+@foreign_origins
 async def test_sign_up_from_another_site_changes_nothing(
     client: AsyncClient, origin: str | None
 ) -> None:
@@ -33,15 +39,37 @@ async def test_sign_up_from_another_site_changes_nothing(
     assert (await send_sign_up(client, email=email)).status_code == 201
 
 
+@foreign_origins
+async def test_sign_in_and_refresh_from_another_site_change_nothing(
+    client: AsyncClient, clock: Clock, origin: str | None
+) -> None:
+    person = await sign_up(client)
+    our_origin = client.headers.pop("origin")
+    if origin:
+        client.headers["origin"] = origin
+
+    for r in (
+        await sign_in(client, email=person.email, password=person.password),
+        await refresh(client),
+    ):
+        assert r.status_code == 403
+        assert r.json()["code"] == "foreign_origin"
+        assert "set-cookie" not in r.headers
+
+    # The refresh token was not used up, or this would be a late replay
+    clock.advance(timedelta(minutes=1))
+    client.headers["origin"] = our_origin
+    assert (await refresh(client)).status_code == 204
+
+
 async def test_signed_in_action_from_another_site_changes_nothing(
     client: AsyncClient,
 ) -> None:
     person = await sign_up(client)
-    headers = await auth_headers(client, person)
 
     r = await client.patch(
         f"{settings.API_V1_STR}/users/me/password",
-        headers={**headers, "Origin": "https://evil.example"},
+        headers={"Origin": "https://evil.example"},
         json={
             "current_password": person.password,
             "new_password": random_lower_string(),
@@ -51,7 +79,7 @@ async def test_signed_in_action_from_another_site_changes_nothing(
     assert r.status_code == 403
     assert r.json()["code"] == "foreign_origin"
     r = await sign_in(client, email=person.email, password=person.password)
-    assert r.status_code == 200
+    assert r.status_code == 204
 
 
 async def test_reading_needs_no_origin(client: AsyncClient) -> None:

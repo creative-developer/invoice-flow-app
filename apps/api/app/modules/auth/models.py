@@ -29,7 +29,19 @@ class UserSession(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     person_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("user.id"), index=True)
-    # The token itself is only in the person's cookie
-    refresh_token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class RefreshToken(Base):
+    """A token that renews a session once, kept afterwards to notice a replay."""
+
+    __tablename__ = "refresh_token"
+
+    # The token itself is only in the person's cookie
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    # Ending a session deletes it together with its tokens
+    session_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("user_session.id", ondelete="CASCADE"), index=True
+    )
+    replaced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
