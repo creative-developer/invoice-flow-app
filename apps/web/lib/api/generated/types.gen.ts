@@ -35,13 +35,66 @@ export type BodyLoginAccessToken = {
 };
 
 /**
- * HTTPValidationError
+ * CurrentPerson
  */
-export type HttpValidationError = {
+export type CurrentPerson = {
     /**
-     * Detail
+     * Id
      */
-    detail?: Array<ValidationError>;
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Email
+     */
+    email: string;
+    /**
+     * Email Confirmed
+     */
+    email_confirmed: boolean;
+    /**
+     * Workspaces
+     */
+    workspaces: Array<CurrentPersonWorkspace>;
+};
+
+/**
+ * CurrentPersonWorkspace
+ */
+export type CurrentPersonWorkspace = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    role: Role;
+};
+
+/**
+ * ErrorCode
+ *
+ * Stable: the web app turns these into text. Never rename one.
+ */
+export type ErrorCode = 'email_taken' | 'foreign_origin' | 'invalid_request' | 'not_signed_in' | 'password_too_common' | 'password_too_long' | 'password_too_short';
+
+/**
+ * ErrorResponse
+ */
+export type ErrorResponse = {
+    code: ErrorCode;
+    /**
+     * Message
+     */
+    message: string;
+    /**
+     * Fields
+     */
+    fields: Array<string>;
 };
 
 /**
@@ -66,6 +119,31 @@ export type NewPassword = {
      * New Password
      */
     new_password: string;
+};
+
+/**
+ * Role
+ */
+export type Role = 'owner' | 'member';
+
+/**
+ * SignUpForm
+ */
+export type SignUpForm = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Email
+     */
+    email: string;
+    /**
+     * Password
+     *
+     * 8 to 128 characters, and not one of the most common passwords
+     */
+    password: string;
 };
 
 /**
@@ -118,51 +196,69 @@ export type UserPublic = {
     created_at?: string | null;
 };
 
-/**
- * UserRegister
- */
-export type UserRegister = {
-    /**
-     * Email
-     */
-    email: string;
-    /**
-     * Password
-     */
-    password: string;
-    /**
-     * Full Name
-     */
-    full_name?: string | null;
+export type SignUpData = {
+    body: SignUpForm;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/sign-up';
 };
 
-/**
- * ValidationError
- */
-export type ValidationError = {
+export type SignUpErrors = {
     /**
-     * Location
+     * `foreign_origin`: The Origin header must be the address of the web app
      */
-    loc: Array<string | number>;
+    403: ErrorResponse;
     /**
-     * Message
+     * `email_taken`: Someone has already signed up with this email
      */
-    msg: string;
+    409: ErrorResponse;
     /**
-     * Error Type
+     * `invalid_request`: Some fields are missing or wrong
+     *
+     * `password_too_short`: The password must have at least 8 characters
+     *
+     * `password_too_long`: The password must have at most 128 characters
+     *
+     * `password_too_common`: The password is one of the most common ones
      */
-    type: string;
-    /**
-     * Input
-     */
-    input?: unknown;
-    /**
-     * Context
-     */
-    ctx?: {
-        [key: string]: unknown;
-    };
+    422: ErrorResponse;
 };
+
+export type SignUpError = SignUpErrors[keyof SignUpErrors];
+
+export type SignUpResponses = {
+    /**
+     * Successful Response
+     */
+    201: CurrentPerson;
+};
+
+export type SignUpResponse = SignUpResponses[keyof SignUpResponses];
+
+export type ReadCurrentPersonData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/me';
+};
+
+export type ReadCurrentPersonErrors = {
+    /**
+     * `not_signed_in`: Sign in first
+     */
+    401: ErrorResponse;
+};
+
+export type ReadCurrentPersonError = ReadCurrentPersonErrors[keyof ReadCurrentPersonErrors];
+
+export type ReadCurrentPersonResponses = {
+    /**
+     * Successful Response
+     */
+    200: CurrentPerson;
+};
+
+export type ReadCurrentPersonResponse = ReadCurrentPersonResponses[keyof ReadCurrentPersonResponses];
 
 export type LoginAccessTokenData = {
     body: BodyLoginAccessToken;
@@ -173,9 +269,13 @@ export type LoginAccessTokenData = {
 
 export type LoginAccessTokenErrors = {
     /**
-     * Validation Error
+     * `foreign_origin`: The Origin header must be the address of the web app
      */
-    422: HttpValidationError;
+    403: ErrorResponse;
+    /**
+     * `invalid_request`: Some fields are missing or wrong
+     */
+    422: ErrorResponse;
 };
 
 export type LoginAccessTokenError = LoginAccessTokenErrors[keyof LoginAccessTokenErrors];
@@ -195,6 +295,19 @@ export type TestTokenData = {
     query?: never;
     url: '/api/v1/login/test-token';
 };
+
+export type TestTokenErrors = {
+    /**
+     * `foreign_origin`: The Origin header must be the address of the web app
+     */
+    403: ErrorResponse;
+    /**
+     * `invalid_request`: Some fields are missing or wrong
+     */
+    422: ErrorResponse;
+};
+
+export type TestTokenError = TestTokenErrors[keyof TestTokenErrors];
 
 export type TestTokenResponses = {
     /**
@@ -219,9 +332,13 @@ export type RecoverPasswordData = {
 
 export type RecoverPasswordErrors = {
     /**
-     * Validation Error
+     * `foreign_origin`: The Origin header must be the address of the web app
      */
-    422: HttpValidationError;
+    403: ErrorResponse;
+    /**
+     * `invalid_request`: Some fields are missing or wrong
+     */
+    422: ErrorResponse;
 };
 
 export type RecoverPasswordError = RecoverPasswordErrors[keyof RecoverPasswordErrors];
@@ -244,9 +361,13 @@ export type ResetPasswordData = {
 
 export type ResetPasswordErrors = {
     /**
-     * Validation Error
+     * `foreign_origin`: The Origin header must be the address of the web app
      */
-    422: HttpValidationError;
+    403: ErrorResponse;
+    /**
+     * `invalid_request`: Some fields are missing or wrong
+     */
+    422: ErrorResponse;
 };
 
 export type ResetPasswordError = ResetPasswordErrors[keyof ResetPasswordErrors];
@@ -269,9 +390,13 @@ export type UpdatePasswordMeData = {
 
 export type UpdatePasswordMeErrors = {
     /**
-     * Validation Error
+     * `foreign_origin`: The Origin header must be the address of the web app
      */
-    422: HttpValidationError;
+    403: ErrorResponse;
+    /**
+     * `invalid_request`: Some fields are missing or wrong
+     */
+    422: ErrorResponse;
 };
 
 export type UpdatePasswordMeError = UpdatePasswordMeErrors[keyof UpdatePasswordMeErrors];
@@ -284,47 +409,6 @@ export type UpdatePasswordMeResponses = {
 };
 
 export type UpdatePasswordMeResponse = UpdatePasswordMeResponses[keyof UpdatePasswordMeResponses];
-
-export type ReadUserMeData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/v1/users/me';
-};
-
-export type ReadUserMeResponses = {
-    /**
-     * Successful Response
-     */
-    200: UserPublic;
-};
-
-export type ReadUserMeResponse = ReadUserMeResponses[keyof ReadUserMeResponses];
-
-export type RegisterUserData = {
-    body: UserRegister;
-    path?: never;
-    query?: never;
-    url: '/api/v1/users/signup';
-};
-
-export type RegisterUserErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type RegisterUserError = RegisterUserErrors[keyof RegisterUserErrors];
-
-export type RegisterUserResponses = {
-    /**
-     * Successful Response
-     */
-    200: UserPublic;
-};
-
-export type RegisterUserResponse = RegisterUserResponses[keyof RegisterUserResponses];
 
 export type HealthCheckData = {
     body?: never;

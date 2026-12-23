@@ -12,25 +12,38 @@ class Person:
 
     email: str
     password: str
-    full_name: str
+    name: str
+
+
+async def send_sign_up(
+    client: AsyncClient,
+    *,
+    email: str,
+    name: str = "Anna",
+    password: str = "a-long-password",
+) -> Response:
+    return await client.post(
+        f"{settings.API_V1_STR}/auth/sign-up",
+        json={"name": name, "email": email, "password": password},
+    )
 
 
 async def sign_up(client: AsyncClient) -> Person:
+    """Sign up a new person. The client is then signed in as them."""
     person = Person(
         email=random_email(),
         password=random_lower_string(),
-        full_name=random_lower_string(),
+        name=random_lower_string(),
     )
-    r = await client.post(
-        f"{settings.API_V1_STR}/users/signup",
-        json={
-            "email": person.email,
-            "password": person.password,
-            "full_name": person.full_name,
-        },
+    r = await send_sign_up(
+        client, email=person.email, name=person.name, password=person.password
     )
-    assert r.status_code == 200, r.text
+    assert r.status_code == 201, r.text
     return person
+
+
+async def read_me(client: AsyncClient) -> Response:
+    return await client.get(f"{settings.API_V1_STR}/me")
 
 
 async def sign_in(client: AsyncClient, *, email: str, password: str) -> Response:

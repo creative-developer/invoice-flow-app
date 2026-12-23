@@ -11,5 +11,5 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 # web
 
 - Node 22 (repo-root `.nvmrc`, run `nvm use`) and pnpm. Run commands from `apps/web/`.
-- Call the API only through the generated SDK in `lib/api/generated/` (`import { readUserMe } from "@/lib/api/generated"`). Never edit that folder: `make openapi` from the repo root regenerates it from `apps/api/openapi.json`. The base URL is set in `lib/api/config.ts` from `NEXT_PUBLIC_API_URL` (default `http://localhost:8000`).
+- Call the API only through the generated SDK in `lib/api/generated/` (`import { readCurrentPerson } from "@/lib/api/generated"`). Never edit that folder: `make openapi` from the repo root regenerates it from `apps/api/openapi.json`. The base URL is set in `lib/api/config.ts` from `NEXT_PUBLIC_API_URL` (default `http://localhost:8000`).
 - Before finishing: `pnpm lint` and `pnpm typecheck` must pass.

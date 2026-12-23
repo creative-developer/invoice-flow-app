@@ -10,17 +10,23 @@ Started from [fastapi/full-stack-fastapi-template](https://github.com/fastapi/fu
 app/
   main.py         FastAPI app, CORS, router
   api/            joins the modules' routes, health check
+  use_cases/      actions that join several modules, each with its route beside it:
+                  sign-up, reading the current person
   modules/        one folder per module; other code imports only its public.py
-    auth/         people, passwords, sign-in and password recovery
+    workspaces/   workspaces and who belongs to them
+    auth/         people, passwords, sessions and password recovery
       public.py   what the rest of the app may use
       routes.py   endpoints
-      deps.py     dependencies: current user
+      deps.py     dependencies: the signed-in person
       service.py  data access and rules; the route commits
       models.py   SQLAlchemy models (database tables)
       schemas.py  Pydantic models (requests and responses)
       security.py password hashing and tokens
+      passwords.py rules for a new password
+      cookies.py  the two session cookies
       emails.py   messages, with their templates in email_templates/
-  core/           settings, DB engine and session, sending email, Sentry
+  core/           settings, DB engine and session, clock, error shape, origin check,
+                  sending email, Sentry
   alembic/        migrations
 tests/            pytest suite, runs against PostgreSQL
 scripts/          prestart, lint, format, test
@@ -58,6 +64,12 @@ Review and commit the generated file in `app/alembic/versions/`.
 ## API contract
 
 After changing an endpoint or schema, run `make openapi` from the root. It rewrites `openapi.json` and regenerates the client in `apps/web/lib/api/generated/`. Commit both.
+
+## Requests from the web app
+
+- The session is in two `HttpOnly`, `Secure` cookies, `access_token` and `refresh_token`.
+- A request that changes data needs an `Origin` header equal to `FRONTEND_HOST`. The "Try it out" button in `/docs` sends the API's own address, so it works only for reading. With curl, add `-H "Origin: http://localhost:3000"`.
+- An expected refusal is answered with `{"code", "message", "fields"}` (`app/core/errors.py`). The web app relies on `code`.
 
 ## Emails
 

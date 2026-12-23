@@ -10,6 +10,7 @@ from sentry_sdk.transport import Transport
 
 from app.api.main import api_router
 from app.core.config import settings
+from app.core.errors import add_error_handlers
 from app.core.sentry import init_sentry
 
 OLD_PASSWORD = "old-password-in-plain-text"
@@ -39,8 +40,9 @@ def monitored_client(
     # the app handles requests, as in app/main.py. The shared app is already in use.
     # No request in this file reaches the database.
     monitored_app = FastAPI()
+    add_error_handlers(monitored_app)
     monitored_app.include_router(api_router, prefix=settings.API_V1_STR)
-    return TestClient(monitored_app)
+    return TestClient(monitored_app, headers={"Origin": settings.FRONTEND_HOST})
 
 
 def test_password_change_does_not_send_passwords(
@@ -76,14 +78,18 @@ def test_unhandled_error_does_not_send_password(
 ) -> None:
     with (
         patch(
-            "app.modules.auth.service.get_user_by_email",
+            "app.modules.auth.service.get_password_hash",
             side_effect=RuntimeError("boom"),
         ),
         pytest.raises(RuntimeError, match="boom"),
     ):
         monitored_client.post(
-            f"{settings.API_V1_STR}/users/signup",
-            json={"email": "sentry@example.com", "password": NEW_PASSWORD},
+            f"{settings.API_V1_STR}/auth/sign-up",
+            json={
+                "name": "Anna",
+                "email": "sentry@example.com",
+                "password": NEW_PASSWORD,
+            },
         )
 
     sent = "".join(sent_to_sentry)
