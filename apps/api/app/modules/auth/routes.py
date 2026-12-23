@@ -127,15 +127,17 @@ async def reset_password(
     await session.commit()
 
 
-REFUSALS = describe_refusals(ForeignOrigin, InvalidRequest)
-
-session_router = APIRouter(prefix="/auth", tags=["auth"], responses=REFUSALS)
+session_router = APIRouter(
+    prefix="/auth", tags=["auth"], responses=describe_refusals(ForeignOrigin)
+)
 
 
 @session_router.post(
     "/sign-in",
     status_code=status.HTTP_204_NO_CONTENT,
-    responses=describe_refusals(service.WrongEmailOrPassword, TooManyAttempts),
+    responses=describe_refusals(
+        service.WrongEmailOrPassword, InvalidRequest, TooManyAttempts
+    ),
 )
 async def sign_in(
     session: SessionDep,
@@ -153,19 +155,15 @@ async def sign_in(
 
     The session is in the `access_token` and `refresh_token` cookies.
     """
-    user = await service.authenticate(
+    person_id = await service.authenticate(
         session,
         email=form.email,
         password=form.password,
         client_ip=client_ip,
         now=now,
     )
-    if not user:
-        # Before the refusal, because the wrong password has just been counted
-        await session.commit()
-        raise service.WrongEmailOrPassword
     tokens = await service.start_session(
-        session, person_id=user.id, now=now, remember_me=form.remember_me
+        session, person_id=person_id, now=now, remember_me=form.remember_me
     )
     await session.commit()
     set_session_cookies(response, tokens)
@@ -190,10 +188,7 @@ async def refresh_session(
     tokens = await service.refresh_session(
         session, refresh_token=refresh_token, now=now
     )
-    # Before the refusal, because a replayed token has just ended the session
     await session.commit()
-    if not tokens:
-        raise NotSignedIn
     set_session_cookies(response, tokens)
 
 
@@ -258,20 +253,15 @@ async def change_password(
 
     Another device can keep working until its access token expires, up to 10 minutes.
     """
-    try:
-        await service.change_password(
-            session,
-            user=user,
-            session_id=signed_in.session_id,
-            current_password=form.current_password,
-            new_password=form.new_password,
-            client_ip=client_ip,
-            now=now,
-        )
-    except service.WrongCurrentPassword:
-        # Nothing but the counted wrong password is in the session yet
-        await session.commit()
-        raise
+    await service.change_password(
+        session,
+        user=user,
+        session_id=signed_in.session_id,
+        current_password=form.current_password,
+        new_password=form.new_password,
+        client_ip=client_ip,
+        now=now,
+    )
     await session.commit()
 
 

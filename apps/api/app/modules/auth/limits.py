@@ -1,12 +1,13 @@
 """Limits on repeated actions, counted in PostgreSQL. The caller commits."""
 
 import logging
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from math import ceil
 
 from fastapi import status
-from sqlalchemy import delete
+from sqlalchemy import ColumnElement, and_, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -36,6 +37,9 @@ LIMITS = {
     ),
 }
 
+# Their subject is an IP
+ACTIONS_BY_IP = {CountedAction.SIGN_UP, CountedAction.WRONG_PASSWORD_FROM_IP}
+
 # Wrong passwords for one email are counted in a row, with no window
 WRONG_PASSWORDS_BEFORE_BLOCK = 10
 FIRST_BLOCK = timedelta(hours=1)
@@ -56,14 +60,38 @@ async def count_attempt(
 ) -> None:
     """Count one more attempt, or refuse it uncounted if it is over a limit.
 
-    `subject` is whose attempts are counted, such as an email in lower case
-    or an IP.
+    `subject` is whose attempts are counted, such as an email or an IP. Its
+    letter case does not matter.
     """
     counter = await _lock_counter(session, action=action, subject=subject)
-    if wait := _get_wait(counter, now=now):
-        raise TooManyAttempts(retry_after=wait)
+    _refuse_if_over_limit([counter], now=now)
     _add_attempt(counter, now=now)
     await session.flush()
+
+
+def _refuse_if_over_limit(
+    counters: Sequence[AttemptCounter | None], *, now: datetime
+) -> None:
+    waits = []
+    for counter in counters:
+        if counter and (wait := _get_wait(counter, now=now)):
+            waits.append(wait)
+            if counter.action in ACTIONS_BY_IP:
+                # Shows whether the real address is counted, or the hosting proxy's
+                logger.warning(
+                    "Limit on %s reached by IP %s", counter.action, counter.subject
+                )
+    if waits:
+        raise TooManyAttempts(retry_after=max(waits))
+
+
+def _is_counter_of(action: CountedAction, subject: str) -> ColumnElement[bool]:
+    # The database lower-cases the subject here and in _lock_counter, as it does to
+    # find a person by email. Python's lower() differs for some letters, which would
+    # give one person several counters.
+    return and_(
+        AttemptCounter.action == action, AttemptCounter.subject == func.lower(subject)
+    )
 
 
 async def _lock_counter(
@@ -71,15 +99,15 @@ async def _lock_counter(
 ) -> AttemptCounter:
     # The update changes nothing, but it locks the row until the transaction ends.
     # Parallel attempts wait here and then see this one.
+    statement = insert(AttemptCounter).values(
+        action=action, subject=func.lower(subject), attempted_at=[]
+    )
     return (
         await session.scalars(
-            insert(AttemptCounter)
-            .values(action=action, subject=subject, attempted_at=[])
-            .on_conflict_do_update(
+            statement.on_conflict_do_update(
                 index_elements=[AttemptCounter.action, AttemptCounter.subject],
-                set_={"subject": subject},
-            )
-            .returning(AttemptCounter),
+                set_={"subject": statement.excluded.subject},
+            ).returning(AttemptCounter),
             execution_options={"populate_existing": True},
         )
     ).one()
@@ -116,22 +144,6 @@ def _add_attempt(counter: AttemptCounter, *, now: datetime) -> None:
     counter.attempted_at = sorted([*kept, now])
 
 
-async def count_attempt_from_ip(
-    session: AsyncSession, *, action: CountedAction, client_ip: str, now: datetime
-) -> None:
-    """`count_attempt` for a limit on one IP, which logs the address it refuses."""
-    try:
-        await count_attempt(session, action=action, subject=client_ip, now=now)
-    except TooManyAttempts:
-        _log_limit_from_ip(action, client_ip)
-        raise
-
-
-def _log_limit_from_ip(action: CountedAction, client_ip: str) -> None:
-    # Shows whether the real address is counted, or the hosting proxy's
-    logger.warning("Limit on %s reached by IP %s", action, client_ip)
-
-
 @dataclass(frozen=True)
 class PasswordAttempt:
     """One try at the password of `email`, which nobody may have signed up with.
@@ -146,8 +158,12 @@ class PasswordAttempt:
     client_ip: str
 
     async def refuse_if_over_limit(self, session: AsyncSession, now: datetime) -> None:
-        self._refuse_if_over_limit(
-            [await session.get(AttemptCounter, key) for key in self._keys], now
+        _refuse_if_over_limit(
+            [
+                await session.scalar(select(AttemptCounter).where(_is_counter_of(*key)))
+                for key in self._keys
+            ],
+            now=now,
         )
 
     async def lock(self, session: AsyncSession, now: datetime) -> None:
@@ -155,46 +171,33 @@ class PasswordAttempt:
 
         To avoid a deadlock, lock the person only after this.
         """
-        self._refuse_if_over_limit(
-            [
-                await _lock_counter(session, action=action, subject=subject)
-                for action, subject in self._keys
-            ],
-            now,
-        )
+        _refuse_if_over_limit(await self._lock_counters(session), now=now)
 
     async def count_as_wrong(self, session: AsyncSession, now: datetime) -> None:
-        """Only after `lock`. Commit it even though the request is refused."""
-        for key in self._keys:
-            _add_attempt(await session.get_one(AttemptCounter, key), now=now)
+        """Only after `lock`. Refuse the request with a `SavedRefusal`."""
+        for counter in await self._lock_counters(session):
+            _add_attempt(counter, now=now)
         await session.flush()
+
+    async def _lock_counters(self, session: AsyncSession) -> list[AttemptCounter]:
+        return [
+            await _lock_counter(session, action=action, subject=subject)
+            for action, subject in self._keys
+        ]
 
     @property
     def _keys(self) -> list[tuple[CountedAction, str]]:
         # Always locked in this order, so that two attempts cannot deadlock
         return [
-            (CountedAction.WRONG_PASSWORD_FOR_EMAIL, self.email.lower()),
+            (CountedAction.WRONG_PASSWORD_FOR_EMAIL, self.email),
             (CountedAction.WRONG_PASSWORD_FROM_IP, self.client_ip),
         ]
-
-    def _refuse_if_over_limit(
-        self, counters: list[AttemptCounter | None], now: datetime
-    ) -> None:
-        waits = []
-        for counter in counters:
-            if counter and (wait := _get_wait(counter, now=now)):
-                waits.append(wait)
-                if counter.action == CountedAction.WRONG_PASSWORD_FROM_IP:
-                    _log_limit_from_ip(counter.action, self.client_ip)
-        if waits:
-            raise TooManyAttempts(retry_after=max(waits))
 
 
 async def clear_wrong_passwords(session: AsyncSession, *, email: str) -> None:
     """End the block and the count for the email. The count for the IP goes on."""
     await session.execute(
         delete(AttemptCounter).where(
-            AttemptCounter.action == CountedAction.WRONG_PASSWORD_FOR_EMAIL,
-            AttemptCounter.subject == email.lower(),
+            _is_counter_of(CountedAction.WRONG_PASSWORD_FOR_EMAIL, email)
         )
     )

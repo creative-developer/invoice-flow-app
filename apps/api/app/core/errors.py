@@ -46,6 +46,14 @@ class Refusal(Exception):
     retry_after: int | None = None
 
 
+class SavedRefusal(Refusal):
+    """A refusal that keeps what the request has changed, such as a counted attempt.
+
+    The database session commits it (`app/core/db.py`), so the route has nothing to
+    do. Raise it only while the session holds nothing but what must be kept.
+    """
+
+
 class NotSignedIn(Refusal):
     status_code = status.HTTP_401_UNAUTHORIZED
     code = ErrorCode.NOT_SIGNED_IN

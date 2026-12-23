@@ -1,3 +1,4 @@
+from datetime import timedelta
 from pathlib import Path
 
 from app.core.config import settings
@@ -11,36 +12,46 @@ TEMPLATES = Path(__file__).parent / "email_templates"
 def generate_confirm_email_email(*, email_to: str, token: str) -> EmailData:
     # Anyone can type someone else's address at sign-up, so the message repeats
     # nothing that the person signing up has typed
-    html_content = render_email_template(
-        template=TEMPLATES / "confirm_email.html",
-        context={
-            "project_name": settings.PROJECT_NAME,
-            "valid_hours": int(
-                LINK_LIFETIMES[LinkKind.CONFIRM_EMAIL].total_seconds() // 3600
-            ),
-            "link": f"{settings.FRONTEND_HOST}/confirm-email?token={token}",
-        },
-    )
-    return EmailData(
+    return _generate_link_email(
         email_to=email_to,
-        subject=f"{settings.PROJECT_NAME} - Confirm your email",
-        html_content=html_content,
+        token=token,
+        kind=LinkKind.CONFIRM_EMAIL,
+        page="confirm-email",
+        template="confirm_email.html",
+        subject="Confirm your email",
     )
 
 
 def generate_reset_password_email(*, email_to: str, token: str) -> EmailData:
+    return _generate_link_email(
+        email_to=email_to,
+        token=token,
+        kind=LinkKind.RESET_PASSWORD,
+        page="reset-password",
+        template="reset_password.html",
+        subject="Reset your password",
+    )
+
+
+def _generate_link_email(
+    *,
+    email_to: str,
+    token: str,
+    kind: LinkKind,
+    page: str,
+    template: str,
+    subject: str,
+) -> EmailData:
     html_content = render_email_template(
-        template=TEMPLATES / "reset_password.html",
+        template=TEMPLATES / template,
         context={
             "project_name": settings.PROJECT_NAME,
-            "valid_hours": int(
-                LINK_LIFETIMES[LinkKind.RESET_PASSWORD].total_seconds() // 3600
-            ),
-            "link": f"{settings.FRONTEND_HOST}/reset-password?token={token}",
+            "valid_hours": LINK_LIFETIMES[kind] // timedelta(hours=1),
+            "link": f"{settings.FRONTEND_HOST}/{page}?token={token}",
         },
     )
     return EmailData(
         email_to=email_to,
-        subject=f"{settings.PROJECT_NAME} - Reset your password",
+        subject=f"{settings.PROJECT_NAME} - {subject}",
         html_content=html_content,
     )

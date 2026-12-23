@@ -6,8 +6,19 @@ from httpx import AsyncClient
 
 from tests.conftest import Clock, SentEmail, open_browser
 from tests.utils.reset import NEW_PASSWORD, get_reset_token, reset
-from tests.utils.user import change_password, read_me, refresh, sign_in, sign_up
-from tests.utils.utils import assert_too_many_attempts, random_email
+from tests.utils.user import (
+    change_password,
+    read_me,
+    refresh,
+    send_sign_up,
+    sign_in,
+    sign_up,
+)
+from tests.utils.utils import (
+    assert_too_many_attempts,
+    random_email,
+    random_lower_string,
+)
 
 WRONG = "not-the-password"
 HOUR = timedelta(hours=1)
@@ -41,6 +52,34 @@ async def test_every_tenth_wrong_password_in_a_row_blocks_the_email(
         r = await sign_in(client, email=email.upper(), password=WRONG)
         assert_too_many_attempts(r, retry_after=timedelta(seconds=1))
         clock.advance(timedelta(seconds=1))
+
+
+@pytest.mark.usefixtures("clock")
+@pytest.mark.parametrize("known", [True, False])
+async def test_every_spelling_of_an_email_shares_the_count_and_the_block(
+    client: AsyncClient, outbox: list[SentEmail], known: bool
+) -> None:
+    name = random_lower_string()
+    # PostgreSQL finds the same person by each of them. Python's lower() turns the
+    # dotted capital into two characters, which would make it another email.
+    plain, dotted = f"i{name}@example.com", f"\u0130{name}@example.com"
+    password = "a-long-password"
+    if known:
+        r = await send_sign_up(client, email=dotted, password=password)
+        assert r.status_code == 201
+    await guess(plain, 5)
+    await guess(dotted, 5)
+
+    for email in (plain, dotted):
+        r = await sign_in(client, email=email, password=password)
+        assert_too_many_attempts(r, retry_after=HOUR)
+
+    if known:
+        token = await get_reset_token(client, outbox, plain)
+        assert (await reset(client, token)).status_code == 204
+        for email in (plain, dotted):
+            r = await sign_in(client, email=email, password=NEW_PASSWORD)
+            assert r.status_code == 204
 
 
 async def test_block_refuses_the_correct_password_but_not_open_sessions(

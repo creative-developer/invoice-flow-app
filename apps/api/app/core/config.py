@@ -18,13 +18,17 @@ class Settings(BaseSettings):
         env_file="../../.env",
         env_ignore_empty=True,
         extra="ignore",
+        # The input holds secrets, and an error at start goes to the logs
+        hide_input_in_errors=True,
     )
     API_V1_STR: str = "/api/v1"
     SECRET_KEY: str
     FRONTEND_HOST: str = "http://localhost:3000"
     # The one header in which the host itself writes the client's address. Not needed
-    # when the proxy's addresses are known: uvicorn reads those in FORWARDED_ALLOW_IPS.
+    # when the proxy's addresses are known: uvicorn reads those in FORWARDED_ALLOW_IPS,
+    # which is here only to refuse the two together.
     CLIENT_IP_HEADER: str | None = None
+    FORWARDED_ALLOW_IPS: str | None = None
     FASTAPI_ENV: Literal["development"] | None = None
 
     PROJECT_NAME: str
@@ -59,6 +63,13 @@ class Settings(BaseSettings):
     @property
     def emails_enabled(self) -> bool:
         return bool(self.SMTP_HOST and self.EMAILS_FROM_EMAIL)
+
+    @model_validator(mode="after")
+    def _enforce_one_source_of_client_ip(self) -> Self:
+        # Without the header, the address that uvicorn took from a proxy would be counted
+        if self.CLIENT_IP_HEADER and self.FORWARDED_ALLOW_IPS:
+            raise ValueError("Set CLIENT_IP_HEADER or FORWARDED_ALLOW_IPS, not both")
+        return self
 
     def _check_default_secret(self, var_name: str, value: str | None) -> None:
         if value == "changethis":

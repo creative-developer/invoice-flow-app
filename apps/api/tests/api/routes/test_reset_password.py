@@ -4,17 +4,28 @@ from typing import Any
 
 import pytest
 from emails.message import Message as OutgoingEmail
-from httpx import ASGITransport, AsyncClient, Response
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncEngine
 from starlette.types import Message, Receive, Scope, Send
 
 from app.main import app
 from tests.conftest import Clock, SentEmail, open_browser
-from tests.utils.email import token_from_link
+from tests.utils.email import (
+    assert_link_expired,
+    mail_server_down,
+    token_from_link,
+)
 from tests.utils.reset import NEW_PASSWORD, ask_for_reset, get_reset_token, reset
-from tests.utils.user import read_me, refresh, sign_in, sign_up
-from tests.utils.utils import random_email
+from tests.utils.user import (
+    assert_not_signed_in,
+    read_me,
+    refresh,
+    send_sign_up,
+    sign_in,
+    sign_up,
+)
+from tests.utils.utils import random_email, random_lower_string
 
 
 async def test_link_from_the_message_sets_a_new_password_on_any_device(
@@ -33,7 +44,7 @@ async def test_link_from_the_message_sets_a_new_password_on_any_device(
 
         assert r.status_code == 204, r.text
         assert "set-cookie" not in r.headers
-        assert (await read_me(phone)).status_code == 401
+        assert_not_signed_in(await read_me(phone))
         old = await sign_in(phone, email=person.email, password=person.password)
         assert old.status_code == 401
         new = await sign_in(phone, email=person.email, password=NEW_PASSWORD)
@@ -58,9 +69,7 @@ async def test_reset_shuts_out_a_stranger_who_signed_up_with_the_email(
         assert (await reset(client, token)).status_code == 204
 
         for device in (strangers_phone, strangers_laptop):
-            r = await refresh(device)
-            assert r.status_code == 401
-            assert r.json()["code"] == "not_signed_in"
+            assert_not_signed_in(await refresh(device))
             r = await sign_in(device, email=stranger.email, password=stranger.password)
             assert r.status_code == 401
             assert r.json()["code"] == "wrong_email_or_password"
@@ -97,7 +106,7 @@ async def test_simultaneous_sign_in_with_the_old_password_does_not_survive(
         )
         assert r.status_code == 204
         for device in devices:
-            assert (await refresh(device)).status_code == 401
+            assert_not_signed_in(await refresh(device))
 
 
 async def test_answer_is_the_same_and_sent_first_for_known_and_unknown_emails(
@@ -169,6 +178,22 @@ async def test_one_message_a_minute_counted_apart_from_confirmation_messages(
     assert len(outbox) == 2
 
 
+@pytest.mark.usefixtures("clock")
+async def test_every_spelling_of_an_email_shares_the_message_limit(
+    client: AsyncClient, outbox: list[SentEmail]
+) -> None:
+    name = random_lower_string()
+    # PostgreSQL finds the same person by both, though Python's lower() differs
+    plain, dotted = f"i{name}@example.com", f"\u0130{name}@example.com"
+    assert (await send_sign_up(client, email=dotted)).status_code == 201
+    outbox.clear()
+
+    for email in (plain, dotted, plain.upper()):
+        assert (await ask_for_reset(client, email)).status_code == 204
+
+    assert len(outbox) == 1
+
+
 async def test_five_messages_an_hour(
     client: AsyncClient, outbox: list[SentEmail], clock: Clock
 ) -> None:
@@ -202,11 +227,6 @@ async def test_parallel_requests_send_one_message(
     assert len(outbox) == 1
 
 
-def assert_link_expired(r: Response) -> None:
-    assert r.status_code == 410
-    assert r.json()["code"] == "link_expired"
-
-
 async def test_link_works_once(client: AsyncClient, outbox: list[SentEmail]) -> None:
     person = await sign_up(client)
     token = await get_reset_token(client, outbox, person.email)
@@ -216,6 +236,37 @@ async def test_link_works_once(client: AsyncClient, outbox: list[SentEmail]) -> 
 
     r = await sign_in(client, email=person.email, password=NEW_PASSWORD)
     assert r.status_code == 204
+
+
+async def test_simultaneous_uses_of_one_link_set_one_password(
+    client: AsyncClient, outbox: list[SentEmail]
+) -> None:
+    person = await sign_up(client)
+    token = await get_reset_token(client, outbox, person.email)
+    passwords = [f"new-long-password-{n}" for n in range(5)]
+
+    answers = await asyncio.gather(
+        *(reset(client, token, password) for password in passwords)
+    )
+
+    assert sorted(r.status_code for r in answers) == [204, 410, 410, 410, 410]
+    for r, password in zip(answers, passwords, strict=True):
+        signed_in = await sign_in(client, email=person.email, password=password)
+        assert signed_in.status_code == (204 if r.status_code == 204 else 401)
+
+
+async def test_failed_send_gets_the_usual_answer_and_can_be_repeated(
+    client: AsyncClient, outbox: list[SentEmail], clock: Clock
+) -> None:
+    person = await sign_up(client)
+    with mail_server_down():
+        r = await ask_for_reset(client, person.email)
+    assert r.status_code == 204, r.text
+    assert r.content == b""
+
+    clock.advance(timedelta(minutes=1))
+    token = await get_reset_token(client, outbox, person.email)
+    assert (await reset(client, token)).status_code == 204
 
 
 async def test_link_lives_1_hour(

@@ -3,7 +3,13 @@ from datetime import timedelta
 from httpx import AsyncClient
 
 from tests.conftest import Clock
-from tests.utils.user import read_cookies, read_me, send_sign_up, sign_up
+from tests.utils.user import (
+    assert_not_signed_in,
+    read_cookies,
+    read_me,
+    send_sign_up,
+    sign_up,
+)
 from tests.utils.utils import random_email
 
 
@@ -24,8 +30,7 @@ async def test_tokens_travel_only_in_protected_cookies(client: AsyncClient) -> N
 async def test_current_person_is_refused_without_a_session(client: AsyncClient) -> None:
     r = await read_me(client)
 
-    assert r.status_code == 401
-    assert r.json()["code"] == "not_signed_in"
+    assert_not_signed_in(r)
 
 
 async def test_current_person_is_refused_with_a_forged_token(
@@ -35,8 +40,7 @@ async def test_current_person_is_refused_with_a_forged_token(
 
     r = await read_me(client)
 
-    assert r.status_code == 401
-    assert r.json()["code"] == "not_signed_in"
+    assert_not_signed_in(r)
 
 
 async def test_access_token_lives_10_minutes(client: AsyncClient, clock: Clock) -> None:
@@ -47,5 +51,4 @@ async def test_access_token_lives_10_minutes(client: AsyncClient, clock: Clock) 
 
     clock.advance(timedelta(seconds=2))
     r = await read_me(client)
-    assert r.status_code == 401
-    assert r.json()["code"] == "not_signed_in"
+    assert_not_signed_in(r)

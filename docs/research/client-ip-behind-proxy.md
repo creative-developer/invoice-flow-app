@@ -13,7 +13,7 @@ The spec default is right as a safe starting point, but it is not enough to laun
 Recommendation:
 
 1. Keep one function in the API that returns the client's address. Both limits use it.
-2. By default it returns the connection's address (`request.client.host`).
+2. By default it returns the connection's address (`request.client.host`) and trusts no proxy.
 3. When the host is chosen, configure **one** of these, never both:
    - **Proxy address known** (VPS with Caddy or nginx): set `FORWARDED_ALLOW_IPS` to that address. No code needed.
    - **Proxy address not known** (Fly.io, Railway, Render): name the host's own client header in a setting, for example `CLIENT_IP_HEADER=Fly-Client-IP`. This is a small addition to the API.
@@ -30,7 +30,8 @@ Recommendation:
 Read from the installed uvicorn 0.58.0 and fastapi-cli 0.0.34.
 
 - `fastapi run` and `fastapi dev` both have `--proxy-headers` (on by default) and `--forwarded-allow-ips` (empty by default) ([fastapi-cli source](https://github.com/fastapi/fastapi-cli/blob/0.0.34/src/fastapi_cli/cli.py)).
-- When the option is empty, uvicorn reads the `FORWARDED_ALLOW_IPS` environment variable. If that is missing too, it trusts only `127.0.0.1` and `::1` ([uvicorn config](https://github.com/Kludex/uvicorn/blob/0.58.0/uvicorn/config.py)).
+- When the option is empty, uvicorn reads the `FORWARDED_ALLOW_IPS` environment variable. If that is missing too, it trusts only `127.0.0.1` and `::1` ([uvicorn config](https://github.com/Kludex/uvicorn/blob/0.58.0/uvicorn/config.py)). If it is set but empty, uvicorn trusts nobody.
+- Since 2026-12-23 empty is our default, set in the Dockerfile, `compose.yml` and `make api`. A start command that bypasses all three must set the variable itself. The API refuses to start with both `FORWARDED_ALLOW_IPS` and `CLIENT_IP_HEADER`.
 - The header is used only when the **connecting** address is trusted. Uvicorn then reads the list from the right and takes the first address it does not trust. If all are trusted, it takes the leftmost ([uvicorn source](https://github.com/Kludex/uvicorn/blob/0.58.0/uvicorn/middleware/proxy_headers.py)).
 - With `*`, it takes the **leftmost** entry, the one a client can write. Uvicorn's docs allow `*` only when every forwarded value can be trusted, for example because the proxy strips incoming headers ([uvicorn docs](https://uvicorn.dev/deployment/)).
 - Uvicorn reads only `X-Forwarded-For`, not `X-Real-IP`, `Fly-Client-IP` or `CF-Connecting-IP`.
@@ -38,17 +39,18 @@ Read from the installed uvicorn 0.58.0 and fastapi-cli 0.0.34.
 
 ### Experiment
 
-A scratch app ran on localhost with these versions and returned `request.client.host`. The caller was always `127.0.0.1`.
+A scratch app ran on localhost with these versions and returned `request.client.host`. The caller was always `127.0.0.1`. "Uvicorn's default" means that `FORWARDED_ALLOW_IPS` is not set.
 
 | Setting | Header sent | Address the app saw |
 | --- | --- | --- |
-| Default | `6.6.6.6` | `6.6.6.6` (localhost is trusted by default) |
-| Default | `6.6.6.6, 203.0.113.7` | `203.0.113.7` |
-| Default | `6.6.6.6, 203.0.113.7, 10.0.0.5` | `10.0.0.5` (an extra proxy hides the client) |
+| Empty `FORWARDED_ALLOW_IPS` (our default) | `6.6.6.6` | `127.0.0.1` (header ignored; checked on the API itself, 2026-12-23) |
+| Uvicorn's default | `6.6.6.6` | `6.6.6.6` (localhost is trusted) |
+| Uvicorn's default | `6.6.6.6, 203.0.113.7` | `203.0.113.7` |
+| Uvicorn's default | `6.6.6.6, 203.0.113.7, 10.0.0.5` | `10.0.0.5` (an extra proxy hides the client) |
 | Trust `127.0.0.1,10.0.0.0/8`, 4 workers | `6.6.6.6, 203.0.113.7, 10.0.0.5` | `203.0.113.7` (correct) |
 | Trust only `10.0.0.5` (caller untrusted) | any of the above | `127.0.0.1` (header ignored) |
 | `*`, or `0.0.0.0/0,::/0` | `6.6.6.6, 203.0.113.7` | `6.6.6.6` (**forged**) |
-| Default | `junk` | `junk` (not checked) |
+| Uvicorn's default | `junk` | `junk` (not checked) |
 | `--no-proxy-headers` | any of the above | `127.0.0.1` |
 
 Two separate `X-Forwarded-For` headers were joined and gave the same results. `--forwarded-allow-ips` won over the environment variable.
@@ -113,7 +115,7 @@ Do this on the real host, and again after any change of host, proxy or CDN. The 
 
    Repeat with `-H 'CF-Connecting-IP: 6.6.6.6'` alone. An error from Cloudflare (403) is also a pass. Match the path and body to the real endpoint.
 4. **Back door.** Try to reach the API without the proxy: the server's own IP with port 8000, and any second address the host gives you. Each must fail.
-5. **Settings.** `FORWARDED_ALLOW_IPS` must not be `*` or `0.0.0.0/0`.
+5. **Settings.** `FORWARDED_ALLOW_IPS` must be set, even if empty, and must not be `*` or `0.0.0.0/0`.
 
 ## Open questions
 

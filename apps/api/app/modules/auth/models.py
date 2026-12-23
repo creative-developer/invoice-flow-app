@@ -8,6 +8,16 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.db import Base
 
 
+def _enum_column_type(enum: type[StrEnum]) -> Enum:
+    # Text in the database, so that a new value needs no change of a database type
+    return Enum(
+        enum,
+        native_enum=False,
+        length=40,
+        values_callable=lambda members: [member.value for member in members],
+    )
+
+
 class User(Base):
     __tablename__ = "user"
 
@@ -63,13 +73,7 @@ class EmailedLink(Base):
         ForeignKey("user.id"), primary_key=True
     )
     kind: Mapped[LinkKind] = mapped_column(
-        Enum(
-            LinkKind,
-            native_enum=False,
-            length=40,
-            values_callable=lambda kinds: [kind.value for kind in kinds],
-        ),
-        primary_key=True,
+        _enum_column_type(LinkKind), primary_key=True
     )
     # The token itself is only in the message
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
@@ -90,13 +94,7 @@ class AttemptCounter(Base):
     __tablename__ = "attempt_counter"
 
     action: Mapped[CountedAction] = mapped_column(
-        Enum(
-            CountedAction,
-            native_enum=False,
-            length=40,
-            values_callable=lambda actions: [action.value for action in actions],
-        ),
-        primary_key=True,
+        _enum_column_type(CountedAction), primary_key=True
     )
     # Whose attempts these are, such as an email in lower case or an IP
     subject: Mapped[str] = mapped_column(String(255), primary_key=True)

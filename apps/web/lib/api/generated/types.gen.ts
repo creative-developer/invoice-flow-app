@@ -295,10 +295,6 @@ export type RefreshSessionErrors = {
      * `foreign_origin`: The Origin header must be the address of the web app
      */
     403: ErrorResponse;
-    /**
-     * `invalid_request`: Some fields are missing or wrong
-     */
-    422: ErrorResponse;
 };
 
 export type RefreshSessionError = RefreshSessionErrors[keyof RefreshSessionErrors];
@@ -324,10 +320,6 @@ export type SignOutErrors = {
      * `foreign_origin`: The Origin header must be the address of the web app
      */
     403: ErrorResponse;
-    /**
-     * `invalid_request`: Some fields are missing or wrong
-     */
-    422: ErrorResponse;
 };
 
 export type SignOutError = SignOutErrors[keyof SignOutErrors];
@@ -357,10 +349,6 @@ export type SignOutOnAllDevicesErrors = {
      * `foreign_origin`: The Origin header must be the address of the web app
      */
     403: ErrorResponse;
-    /**
-     * `invalid_request`: Some fields are missing or wrong
-     */
-    422: ErrorResponse;
 };
 
 export type SignOutOnAllDevicesError = SignOutOnAllDevicesErrors[keyof SignOutOnAllDevicesErrors];

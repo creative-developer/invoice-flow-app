@@ -46,7 +46,7 @@ The repo-root `Makefile` wraps these. From `apps/api/`:
 | --- | --- |
 | Install | `uv sync` |
 | Migrate | `uv run bash scripts/prestart.sh` |
-| Dev server (http://localhost:8000/docs) | `uv run fastapi dev` |
+| Dev server (http://localhost:8000/docs) | `FORWARDED_ALLOW_IPS= uv run fastapi dev` |
 | Tests with coverage | `uv run bash scripts/test.sh` |
 | Lint (mypy, ty, ruff, Import Linter) | `uv run bash scripts/lint.sh` |
 | Format | `uv run bash scripts/format.sh` |
@@ -71,13 +71,13 @@ After changing an endpoint or schema, run `make openapi` from the root. It rewri
 ## Requests from the web app
 
 - The session is in two `HttpOnly`, `Secure` cookies, `access_token` and `refresh_token`.
-- The access token lives 10 minutes. After a `not_signed_in` answer the web app calls `POST /api/v1/auth/refresh`, which replaces both cookies, and repeats the request. If the refresh gets the same answer, the person has to sign in again.
+- The access token lives 10 minutes. After a `not_signed_in` answer the web app must call `POST /api/v1/auth/refresh`, which replaces both cookies, and repeat the request. If the refresh gets the same answer, the person has to sign in again.
 - A request that changes data needs an `Origin` header equal to `FRONTEND_HOST`. The "Try it out" button in `/docs` sends the API's own address, so it works only for reading. With curl, add `-H "Origin: http://localhost:3000"`.
 - An expected refusal is answered with `{"code", "message", "fields", "retry_after"}` (`app/core/errors.py`). The web app relies on `code`.
 
 ## The client's IP
 
-Limits on one IP take it from the `ClientIp` dependency (`app/core/client_ip.py`): an IPv4 address or an IPv6 `/64` prefix. By default it is the connection's address. A deployment behind a proxy sets either `FORWARDED_ALLOW_IPS` or `CLIENT_IP_HEADER` (`../../.env.example`), or everyone shares one limit. Before launch, run the check in [the research note](../../docs/research/client-ip-behind-proxy.md#pre-launch-check). The counted address is logged whenever a limit on one IP is hit.
+Limits on one IP take it from the `ClientIp` dependency (`app/core/client_ip.py`): an IPv4 address or an IPv6 `/64` prefix. By default it is the connection's address and no proxy is trusted: the Dockerfile, `compose.yml` and `make api` set `FORWARDED_ALLOW_IPS` to an empty value. Set it, even if empty, in any other way of starting the server, because without it uvicorn trusts a proxy on the same machine. A deployment behind a proxy sets either `FORWARDED_ALLOW_IPS` or `CLIENT_IP_HEADER` (`../../.env.example`), or everyone shares one limit. The API does not start with both. Before launch, run the check in [the research note](../../docs/research/client-ip-behind-proxy.md#pre-launch-check). The counted address is logged whenever a limit on one IP is hit.
 
 ## Temporary email addresses
 

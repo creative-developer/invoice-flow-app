@@ -1,3 +1,4 @@
+import asyncio
 from datetime import timedelta
 
 import pytest
@@ -41,6 +42,28 @@ async def test_sign_out_ends_only_the_current_session(client: AsyncClient) -> No
         assert_not_signed_in(await read_me(client))
         assert_not_signed_in(await refresh(client, token=token))
         assert (await refresh(other_device)).status_code == 204
+
+
+async def test_simultaneous_refresh_does_not_survive_a_sign_out(
+    client: AsyncClient,
+) -> None:
+    person = await sign_up(client)
+    for _ in range(10):
+        await sign_in(client, email=person.email, password=person.password)
+        token = client.cookies["refresh_token"]
+        async with open_browser() as one_tab, open_browser() as other_tab:
+            one, signed_out, other = await asyncio.gather(
+                refresh(one_tab, token=token),
+                sign_out(client),
+                refresh(other_tab, token=token),
+            )
+
+            assert signed_out.status_code == 204
+            assert {one.status_code, other.status_code} <= {204, 401}
+            assert_not_signed_in(await refresh(client, token=token))
+            # Nor do the tokens they may have got just before it
+            for tab in (one_tab, other_tab):
+                assert_not_signed_in(await refresh(tab))
 
 
 async def test_sign_out_needs_only_the_refresh_cookie(

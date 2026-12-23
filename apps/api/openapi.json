@@ -146,8 +146,8 @@
               }
             }
           },
-          "422": {
-            "description": "`invalid_request`: Some fields are missing or wrong",
+          "401": {
+            "description": "`wrong_email_or_password`: The email or the password is wrong",
             "content": {
               "application/json": {
                 "schema": {
@@ -156,8 +156,8 @@
               }
             }
           },
-          "401": {
-            "description": "`wrong_email_or_password`: The email or the password is wrong",
+          "422": {
+            "description": "`invalid_request`: Some fields are missing or wrong",
             "content": {
               "application/json": {
                 "schema": {
@@ -193,16 +193,6 @@
           },
           "403": {
             "description": "`foreign_origin`: The Origin header must be the address of the web app",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "`invalid_request`: Some fields are missing or wrong",
             "content": {
               "application/json": {
                 "schema": {
@@ -250,16 +240,6 @@
                 }
               }
             }
-          },
-          "422": {
-            "description": "`invalid_request`: Some fields are missing or wrong",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
           }
         },
         "security": [
@@ -283,16 +263,6 @@
           },
           "403": {
             "description": "`foreign_origin`: The Origin header must be the address of the web app",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "`invalid_request`: Some fields are missing or wrong",
             "content": {
               "application/json": {
                 "schema": {
@@ -351,16 +321,6 @@
               }
             }
           },
-          "422": {
-            "description": "`invalid_request`: Some fields are missing or wrong\n\n`password_too_short`: The password must have at least 8 characters\n\n`password_too_long`: The password must have at most 128 characters\n\n`password_too_common`: The password is one of the most common ones",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
           "401": {
             "description": "`not_signed_in`: Sign in first",
             "content": {
@@ -373,6 +333,16 @@
           },
           "400": {
             "description": "`wrong_current_password`: The current password is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`invalid_request`: Some fields are missing or wrong\n\n`password_too_short`: The password must have at least 8 characters\n\n`password_too_long`: The password must have at most 128 characters\n\n`password_too_common`: The password is one of the most common ones",
             "content": {
               "application/json": {
                 "schema": {

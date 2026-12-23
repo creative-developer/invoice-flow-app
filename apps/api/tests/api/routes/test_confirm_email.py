@@ -1,16 +1,17 @@
 import asyncio
 from datetime import timedelta
-from typing import Any
 
 import pytest
-from emails.backend.smtp.exceptions import SMTPConnectNetworkError
-from emails.message import Message as OutgoingEmail
 from httpx import AsyncClient, Response
 
 from app.core.config import settings
 from tests.conftest import Clock, SentEmail, open_browser
-from tests.utils.email import token_from_link
-from tests.utils.user import read_me, refresh, sign_up
+from tests.utils.email import (
+    assert_link_expired,
+    mail_server_down,
+    token_from_link,
+)
+from tests.utils.user import assert_not_signed_in, read_me, refresh, sign_up
 from tests.utils.utils import assert_too_many_attempts
 
 
@@ -40,13 +41,8 @@ async def test_link_from_the_sign_up_message_confirms_the_email_on_any_device(
 
         assert r.status_code == 204, r.text
         assert "set-cookie" not in r.headers
-        assert (await read_me(phone)).status_code == 401
+        assert_not_signed_in(await read_me(phone))
     assert await is_confirmed(client) is True
-
-
-def assert_link_expired(r: Response) -> None:
-    assert r.status_code == 410
-    assert r.json()["code"] == "link_expired"
 
 
 async def test_link_works_once(client: AsyncClient, outbox: list[SentEmail]) -> None:
@@ -55,6 +51,20 @@ async def test_link_works_once(client: AsyncClient, outbox: list[SentEmail]) -> 
 
     assert (await confirm(client, token)).status_code == 204
     assert_link_expired(await confirm(client, token))
+    assert await is_confirmed(client) is True
+
+
+async def test_simultaneous_uses_of_one_link_confirm_once(
+    client: AsyncClient, outbox: list[SentEmail]
+) -> None:
+    await sign_up(client)
+    token = token_from_link(outbox[-1], page="confirm-email")
+    # Opens the database connections, or the first request ends before the others start
+    await asyncio.gather(*(read_me(client) for _ in range(5)))
+
+    answers = await asyncio.gather(*(confirm(client, token) for _ in range(5)))
+
+    assert sorted(r.status_code for r in answers) == [204, 410, 410, 410, 410]
     assert await is_confirmed(client) is True
 
 
@@ -98,15 +108,9 @@ async def test_confirming_from_another_site_does_not_use_the_link_up(
     assert (await confirm(client, token)).status_code == 204
 
 
-async def test_failed_send_does_not_undo_the_sign_up(
-    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    def fail(*_: Any, **__: Any) -> None:
-        raise SMTPConnectNetworkError("Connection refused")
-
-    monkeypatch.setattr(OutgoingEmail, "send", fail)
-
-    person = await sign_up(client)
+async def test_failed_send_does_not_undo_the_sign_up(client: AsyncClient) -> None:
+    with mail_server_down():
+        person = await sign_up(client)
 
     assert (await read_me(client)).json()["email"] == person.email
     assert await is_confirmed(client) is False
@@ -135,13 +139,31 @@ async def test_new_message_cancels_the_previous_link(
     assert await is_confirmed(client) is True
 
 
+async def test_failed_send_of_a_new_message_can_be_repeated(
+    client: AsyncClient, outbox: list[SentEmail], clock: Clock
+) -> None:
+    await sign_up(client)
+    outbox.clear()
+    clock.advance(timedelta(minutes=1))
+    with mail_server_down():
+        r = await ask_again(client)
+    assert r.status_code == 204, r.text
+
+    # The failed message counts too
+    assert_too_many_attempts(await ask_again(client), retry_after=timedelta(minutes=1))
+    clock.advance(timedelta(minutes=1))
+    assert (await ask_again(client)).status_code == 204
+    [email] = outbox
+    r = await confirm(client, token_from_link(email, page="confirm-email"))
+    assert r.status_code == 204
+
+
 async def test_asking_again_requires_being_signed_in(
     client: AsyncClient, outbox: list[SentEmail]
 ) -> None:
     r = await ask_again(client)
 
-    assert r.status_code == 401
-    assert r.json()["code"] == "not_signed_in"
+    assert_not_signed_in(r)
     assert outbox == []
 
 
