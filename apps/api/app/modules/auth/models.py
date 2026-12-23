@@ -80,6 +80,8 @@ class CountedAction(StrEnum):
     CONFIRMATION_MESSAGE = "confirmation_message"
     RESET_MESSAGE = "reset_message"
     SIGN_UP = "sign_up"
+    WRONG_PASSWORD_FOR_EMAIL = "wrong_password_for_email"
+    WRONG_PASSWORD_FROM_IP = "wrong_password_from_ip"
 
 
 class AttemptCounter(Base):
@@ -98,5 +100,6 @@ class AttemptCounter(Base):
     )
     # Whose attempts these are, such as an email in lower case or an IP
     subject: Mapped[str] = mapped_column(String(255), primary_key=True)
-    # Oldest first. Attempts older than the action's longest limit are dropped.
+    # Oldest first. Attempts older than the action's longest limit are dropped,
+    # except wrong passwords for an email: those stay until a sign-in or a reset.
     attempted_at: Mapped[list[datetime]] = mapped_column(ARRAY(DateTime(timezone=True)))

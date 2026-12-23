@@ -1,5 +1,4 @@
 import asyncio
-import json
 from datetime import timedelta
 from typing import Any
 
@@ -10,31 +9,12 @@ from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncEngine
 from starlette.types import Message, Receive, Scope, Send
 
-from app.core.config import settings
 from app.main import app
 from tests.conftest import Clock, SentEmail, open_browser
 from tests.utils.email import token_from_link
+from tests.utils.reset import NEW_PASSWORD, ask_for_reset, get_reset_token, reset
 from tests.utils.user import read_me, refresh, sign_in, sign_up
 from tests.utils.utils import random_email
-
-NEW_PASSWORD = "a-new-long-password"
-
-
-async def ask_for_reset(client: AsyncClient, email: str) -> Response:
-    return await client.post(
-        f"{settings.API_V1_STR}/auth/request-password-reset", json={"email": email}
-    )
-
-
-async def reset(
-    client: AsyncClient, token: str, password: str = NEW_PASSWORD
-) -> Response:
-    return await client.post(
-        f"{settings.API_V1_STR}/auth/reset-password",
-        # Escaped, because httpx cannot send half of a surrogate pair itself
-        content=json.dumps({"token": token, "new_password": password}),
-        headers={"Content-Type": "application/json"},
-    )
 
 
 async def test_link_from_the_message_sets_a_new_password_on_any_device(
@@ -59,15 +39,6 @@ async def test_link_from_the_message_sets_a_new_password_on_any_device(
         new = await sign_in(phone, email=person.email, password=NEW_PASSWORD)
         assert new.status_code == 204
         assert (await read_me(phone)).json()["email_confirmed"] is True
-
-
-async def get_reset_token(
-    client: AsyncClient, outbox: list[SentEmail], email: str
-) -> str:
-    outbox.clear()
-    assert (await ask_for_reset(client, email)).status_code == 204
-    [message] = outbox
-    return token_from_link(message, page="reset-password")
 
 
 async def test_reset_shuts_out_a_stranger_who_signed_up_with_the_email(

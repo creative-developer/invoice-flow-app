@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from math import ceil
 
 from fastapi import status
+from sqlalchemy import delete
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -30,7 +31,15 @@ LIMITS = {
     CountedAction.CONFIRMATION_MESSAGE: MESSAGE_LIMITS,
     CountedAction.RESET_MESSAGE: MESSAGE_LIMITS,
     CountedAction.SIGN_UP: (Limit(attempts=10, window=timedelta(hours=1)),),
+    CountedAction.WRONG_PASSWORD_FROM_IP: (
+        Limit(attempts=50, window=timedelta(minutes=15)),
+    ),
 }
+
+# Wrong passwords for one email are counted in a row, with no window
+WRONG_PASSWORDS_BEFORE_BLOCK = 10
+FIRST_BLOCK = timedelta(hours=1)
+NEXT_BLOCK = timedelta(hours=24)
 
 
 class TooManyAttempts(Refusal):
@@ -50,9 +59,19 @@ async def count_attempt(
     `subject` is whose attempts are counted, such as an email in lower case
     or an IP.
     """
+    counter = await _lock_counter(session, action=action, subject=subject)
+    if wait := _get_wait(counter, now=now):
+        raise TooManyAttempts(retry_after=wait)
+    _add_attempt(counter, now=now)
+    await session.flush()
+
+
+async def _lock_counter(
+    session: AsyncSession, *, action: CountedAction, subject: str
+) -> AttemptCounter:
     # The update changes nothing, but it locks the row until the transaction ends.
     # Parallel attempts wait here and then see this one.
-    counter = (
+    return (
         await session.scalars(
             insert(AttemptCounter)
             .values(action=action, subject=subject, attempted_at=[])
@@ -65,21 +84,36 @@ async def count_attempt(
         )
     ).one()
 
+
+def _get_wait(counter: AttemptCounter, *, now: datetime) -> timedelta | None:
+    """How long until the next attempt is allowed, or None if it is allowed now."""
+    if counter.action == CountedAction.WRONG_PASSWORD_FOR_EMAIL:
+        return _get_block(counter.attempted_at, now=now)
     waits = []
-    for limit in LIMITS[action]:
+    for limit in LIMITS[counter.action]:
         recent = [at for at in counter.attempted_at if at > now - limit.window]
         if len(recent) >= limit.attempts:
             # Allowed again when the oldest of the last `attempts` leaves the window
             waits.append(recent[-limit.attempts] + limit.window - now)
-    if waits:
-        raise TooManyAttempts(retry_after=max(waits))
+    return max(waits, default=None)
 
-    longest_window = max(limit.window for limit in LIMITS[action])
+
+def _get_block(attempted_at: list[datetime], *, now: datetime) -> timedelta | None:
+    # Nothing is counted during a block, so the last attempt is the one that began it
+    if not attempted_at or len(attempted_at) % WRONG_PASSWORDS_BEFORE_BLOCK:
+        return None
+    is_first = len(attempted_at) == WRONG_PASSWORDS_BEFORE_BLOCK
+    ends_at = attempted_at[-1] + (FIRST_BLOCK if is_first else NEXT_BLOCK)
+    return ends_at - now if ends_at > now else None
+
+
+def _add_attempt(counter: AttemptCounter, *, now: datetime) -> None:
+    kept = counter.attempted_at
+    if limits := LIMITS.get(counter.action):
+        longest_window = max(limit.window for limit in limits)
+        kept = [at for at in kept if at > now - longest_window]
     # Sorted, because a request that waited for the lock may have started earlier
-    counter.attempted_at = sorted(
-        [*(at for at in counter.attempted_at if at > now - longest_window), now]
-    )
-    await session.flush()
+    counter.attempted_at = sorted([*kept, now])
 
 
 async def count_attempt_from_ip(
@@ -89,6 +123,78 @@ async def count_attempt_from_ip(
     try:
         await count_attempt(session, action=action, subject=client_ip, now=now)
     except TooManyAttempts:
-        # Shows whether the real address is counted, or the hosting proxy's
-        logger.warning("Limit on %s reached by IP %s", action, client_ip)
+        _log_limit_from_ip(action, client_ip)
         raise
+
+
+def _log_limit_from_ip(action: CountedAction, client_ip: str) -> None:
+    # Shows whether the real address is counted, or the hosting proxy's
+    logger.warning("Limit on %s reached by IP %s", action, client_ip)
+
+
+@dataclass(frozen=True)
+class PasswordAttempt:
+    """One try at the password of `email`, which nobody may have signed up with.
+
+    First `refuse_if_over_limit`, then the slow password check, then `lock`, and
+    only then the answer. The lock is not held during the check, and looks at the
+    limits again, so parallel attempts over a limit learn nothing about their
+    password. All of it is the same whether or not the email is known.
+    """
+
+    email: str
+    client_ip: str
+
+    async def refuse_if_over_limit(self, session: AsyncSession, now: datetime) -> None:
+        self._refuse_if_over_limit(
+            [await session.get(AttemptCounter, key) for key in self._keys], now
+        )
+
+    async def lock(self, session: AsyncSession, now: datetime) -> None:
+        """Make parallel attempts wait until the commit, or refuse this one.
+
+        To avoid a deadlock, lock the person only after this.
+        """
+        self._refuse_if_over_limit(
+            [
+                await _lock_counter(session, action=action, subject=subject)
+                for action, subject in self._keys
+            ],
+            now,
+        )
+
+    async def count_as_wrong(self, session: AsyncSession, now: datetime) -> None:
+        """Only after `lock`. Commit it even though the request is refused."""
+        for key in self._keys:
+            _add_attempt(await session.get_one(AttemptCounter, key), now=now)
+        await session.flush()
+
+    @property
+    def _keys(self) -> list[tuple[CountedAction, str]]:
+        # Always locked in this order, so that two attempts cannot deadlock
+        return [
+            (CountedAction.WRONG_PASSWORD_FOR_EMAIL, self.email.lower()),
+            (CountedAction.WRONG_PASSWORD_FROM_IP, self.client_ip),
+        ]
+
+    def _refuse_if_over_limit(
+        self, counters: list[AttemptCounter | None], now: datetime
+    ) -> None:
+        waits = []
+        for counter in counters:
+            if counter and (wait := _get_wait(counter, now=now)):
+                waits.append(wait)
+                if counter.action == CountedAction.WRONG_PASSWORD_FROM_IP:
+                    _log_limit_from_ip(counter.action, self.client_ip)
+        if waits:
+            raise TooManyAttempts(retry_after=max(waits))
+
+
+async def clear_wrong_passwords(session: AsyncSession, *, email: str) -> None:
+    """End the block and the count for the email. The count for the IP goes on."""
+    await session.execute(
+        delete(AttemptCounter).where(
+            AttemptCounter.action == CountedAction.WRONG_PASSWORD_FOR_EMAIL,
+            AttemptCounter.subject == email.lower(),
+        )
+    )

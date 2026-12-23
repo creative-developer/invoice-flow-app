@@ -4,6 +4,7 @@ from fastapi import APIRouter, BackgroundTasks, Response, status
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.client_ip import ClientIp
 from app.core.clock import Now
 from app.core.db import SessionDep
 from app.core.email import send_email
@@ -116,8 +117,9 @@ async def reset_password(
     """
     Set a new password and use up the link from the reset message.
 
-    It also confirms the email and ends every session of the person. It works
-    without a session and does not start one.
+    It also confirms the email, ends every session of the person and clears the
+    wrong passwords counted for the email, with any block. It works without a
+    session and does not start one.
     """
     await service.reset_password(
         session, token=form.token, new_password=form.new_password, now=now
@@ -133,20 +135,34 @@ session_router = APIRouter(prefix="/auth", tags=["auth"], responses=REFUSALS)
 @session_router.post(
     "/sign-in",
     status_code=status.HTTP_204_NO_CONTENT,
-    responses=describe_refusals(service.WrongEmailOrPassword),
+    responses=describe_refusals(service.WrongEmailOrPassword, TooManyAttempts),
 )
 async def sign_in(
-    session: SessionDep, form: SignInForm, response: Response, now: Now
+    session: SessionDep,
+    form: SignInForm,
+    response: Response,
+    client_ip: ClientIp,
+    now: Now,
 ) -> None:
     """
     Sign in with an email and a password.
 
+    10 wrong passwords in a row block the email for 1 hour, and each further 10 for
+    24 hours. During a block even the correct password is refused. Resetting the
+    password ends it. One IP can send 50 wrong passwords in 15 minutes.
+
     The session is in the `access_token` and `refresh_token` cookies.
     """
     user = await service.authenticate(
-        session=session, email=form.email, password=form.password
+        session,
+        email=form.email,
+        password=form.password,
+        client_ip=client_ip,
+        now=now,
     )
     if not user:
+        # Before the refusal, because the wrong password has just been counted
+        await session.commit()
         raise service.WrongEmailOrPassword
     tokens = await service.start_session(
         session, person_id=user.id, now=now, remember_me=form.remember_me
@@ -219,7 +235,11 @@ async def sign_out_on_all_devices(
     "/change-password",
     status_code=status.HTTP_204_NO_CONTENT,
     responses=describe_refusals(
-        NotSignedIn, service.WrongCurrentPassword, InvalidRequest, *PASSWORD_REFUSALS
+        NotSignedIn,
+        service.WrongCurrentPassword,
+        InvalidRequest,
+        *PASSWORD_REFUSALS,
+        TooManyAttempts,
     ),
 )
 async def change_password(
@@ -227,19 +247,31 @@ async def change_password(
     form: ChangePasswordForm,
     signed_in: CurrentSignIn,
     user: CurrentUser,
+    client_ip: ClientIp,
+    now: Now,
 ) -> None:
     """
     Change the password and end every other session. This one goes on.
 
+    A wrong current password counts towards the same limits as one at sign-in, and
+    during a block even the correct one is refused.
+
     Another device can keep working until its access token expires, up to 10 minutes.
     """
-    await service.change_password(
-        session,
-        user=user,
-        session_id=signed_in.session_id,
-        current_password=form.current_password,
-        new_password=form.new_password,
-    )
+    try:
+        await service.change_password(
+            session,
+            user=user,
+            session_id=signed_in.session_id,
+            current_password=form.current_password,
+            new_password=form.new_password,
+            client_ip=client_ip,
+            now=now,
+        )
+    except service.WrongCurrentPassword:
+        # Nothing but the counted wrong password is in the session yet
+        await session.commit()
+        raise
     await session.commit()
 
 

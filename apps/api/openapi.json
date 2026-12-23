@@ -120,7 +120,7 @@
           "auth"
         ],
         "summary": "Sign In",
-        "description": "Sign in with an email and a password.\n\nThe session is in the `access_token` and `refresh_token` cookies.",
+        "description": "Sign in with an email and a password.\n\n10 wrong passwords in a row block the email for 1 hour, and each further 10 for\n24 hours. During a block even the correct password is refused. Resetting the\npassword ends it. One IP can send 50 wrong passwords in 15 minutes.\n\nThe session is in the `access_token` and `refresh_token` cookies.",
         "operationId": "sign_in",
         "requestBody": {
           "content": {
@@ -158,6 +158,16 @@
           },
           "401": {
             "description": "`wrong_email_or_password`: The email or the password is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`too_many_attempts`: Too many attempts. Try again after `retry_after` seconds",
             "content": {
               "application/json": {
                 "schema": {
@@ -315,7 +325,7 @@
           "auth"
         ],
         "summary": "Change Password",
-        "description": "Change the password and end every other session. This one goes on.\n\nAnother device can keep working until its access token expires, up to 10 minutes.",
+        "description": "Change the password and end every other session. This one goes on.\n\nA wrong current password counts towards the same limits as one at sign-in, and\nduring a block even the correct one is refused.\n\nAnother device can keep working until its access token expires, up to 10 minutes.",
         "operationId": "change_password",
         "requestBody": {
           "content": {
@@ -363,6 +373,16 @@
           },
           "400": {
             "description": "`wrong_current_password`: The current password is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`too_many_attempts`: Too many attempts. Try again after `retry_after` seconds",
             "content": {
               "application/json": {
                 "schema": {
@@ -535,7 +555,7 @@
           "auth"
         ],
         "summary": "Reset Password",
-        "description": "Set a new password and use up the link from the reset message.\n\nIt also confirms the email and ends every session of the person. It works\nwithout a session and does not start one.",
+        "description": "Set a new password and use up the link from the reset message.\n\nIt also confirms the email, ends every session of the person and clears the\nwrong passwords counted for the email, with any block. It works without a\nsession and does not start one.",
         "operationId": "reset_password",
         "requestBody": {
           "content": {

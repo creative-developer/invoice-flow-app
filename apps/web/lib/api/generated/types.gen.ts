@@ -262,6 +262,10 @@ export type SignInErrors = {
      * `invalid_request`: Some fields are missing or wrong
      */
     422: ErrorResponse;
+    /**
+     * `too_many_attempts`: Too many attempts. Try again after `retry_after` seconds
+     */
+    429: ErrorResponse;
 };
 
 export type SignInError = SignInErrors[keyof SignInErrors];
@@ -400,6 +404,10 @@ export type ChangePasswordErrors = {
      * `password_too_common`: The password is one of the most common ones
      */
     422: ErrorResponse;
+    /**
+     * `too_many_attempts`: Too many attempts. Try again after `retry_after` seconds
+     */
+    429: ErrorResponse;
 };
 
 export type ChangePasswordError = ChangePasswordErrors[keyof ChangePasswordErrors];

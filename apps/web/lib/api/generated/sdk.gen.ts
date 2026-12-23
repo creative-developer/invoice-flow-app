@@ -56,6 +56,10 @@ export const readCurrentPerson = <ThrowOnError extends boolean = false>(options?
  *
  * Sign in with an email and a password.
  *
+ * 10 wrong passwords in a row block the email for 1 hour, and each further 10 for
+ * 24 hours. During a block even the correct password is refused. Resetting the
+ * password ends it. One IP can send 50 wrong passwords in 15 minutes.
+ *
  * The session is in the `access_token` and `refresh_token` cookies.
  */
 export const signIn = <ThrowOnError extends boolean = false>(options: Options<SignInData, ThrowOnError>): RequestResult<SignInResponses, SignInErrors, ThrowOnError> => (options.client ?? client).post<SignInResponses, SignInErrors, ThrowOnError>({
@@ -124,6 +128,9 @@ export const signOutOnAllDevices = <ThrowOnError extends boolean = false>(option
  * Change Password
  *
  * Change the password and end every other session. This one goes on.
+ *
+ * A wrong current password counts towards the same limits as one at sign-in, and
+ * during a block even the correct one is refused.
  *
  * Another device can keep working until its access token expires, up to 10 minutes.
  */
@@ -196,8 +203,9 @@ export const requestPasswordReset = <ThrowOnError extends boolean = false>(optio
  *
  * Set a new password and use up the link from the reset message.
  *
- * It also confirms the email and ends every session of the person. It works
- * without a session and does not start one.
+ * It also confirms the email, ends every session of the person and clears the
+ * wrong passwords counted for the email, with any block. It works without a
+ * session and does not start one.
  */
 export const resetPassword = <ThrowOnError extends boolean = false>(options: Options<ResetPasswordData, ThrowOnError>): RequestResult<ResetPasswordResponses, ResetPasswordErrors, ThrowOnError> => (options.client ?? client).post<ResetPasswordResponses, ResetPasswordErrors, ThrowOnError>({
     url: '/api/v1/auth/reset-password',
