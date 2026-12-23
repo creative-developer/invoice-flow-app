@@ -22,7 +22,6 @@ from app.modules.auth.limits import (
     TooManyAttempts,
     clear_wrong_passwords,
     count_attempt,
-    count_attempt_from_ip,
 )
 from app.modules.auth.links import create_link, use_link
 from app.modules.auth.models import (
@@ -106,8 +105,8 @@ async def create_person(
 ) -> uuid.UUID:
     """Create a person, or refuse and leave only the attempt counted."""
     check_new_password(password)
-    await count_attempt_from_ip(
-        session, action=CountedAction.SIGN_UP, client_ip=client_ip, now=now
+    await count_attempt(
+        session, action=CountedAction.SIGN_UP, subject=client_ip, now=now
     )
     check_email_domain(email)
     # The unique index decides, so of two simultaneous sign-ups one is refused
