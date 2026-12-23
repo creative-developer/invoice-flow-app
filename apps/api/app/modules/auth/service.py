@@ -144,7 +144,7 @@ async def create_confirmation_message(
     await count_attempt(
         session,
         action=CountedAction.CONFIRMATION_MESSAGE,
-        subject=person.email.lower(),
+        subject=person.email,
         now=now,
     )
     token = await create_link(
@@ -178,7 +178,7 @@ async def create_reset_message(
         await count_attempt(
             session,
             action=CountedAction.RESET_MESSAGE,
-            subject=user.email.lower(),
+            subject=user.email,
             now=now,
         )
     except TooManyAttempts:

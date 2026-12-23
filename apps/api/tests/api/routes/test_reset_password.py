@@ -13,8 +13,8 @@ from app.main import app
 from tests.conftest import Clock, SentEmail, open_browser
 from tests.utils.email import token_from_link
 from tests.utils.reset import NEW_PASSWORD, ask_for_reset, get_reset_token, reset
-from tests.utils.user import read_me, refresh, sign_in, sign_up
-from tests.utils.utils import random_email
+from tests.utils.user import read_me, refresh, send_sign_up, sign_in, sign_up
+from tests.utils.utils import random_email, random_lower_string
 
 
 async def test_link_from_the_message_sets_a_new_password_on_any_device(
@@ -167,6 +167,22 @@ async def test_one_message_a_minute_counted_apart_from_confirmation_messages(
     assert (await reset(client, token)).status_code == 204
     assert (await ask_for_reset(client, person.email)).status_code == 204
     assert len(outbox) == 2
+
+
+@pytest.mark.usefixtures("clock")
+async def test_every_spelling_of_an_email_shares_the_message_limit(
+    client: AsyncClient, outbox: list[SentEmail]
+) -> None:
+    name = random_lower_string()
+    # PostgreSQL finds the same person by both, though Python's lower() differs
+    plain, dotted = f"i{name}@example.com", f"\u0130{name}@example.com"
+    assert (await send_sign_up(client, email=dotted)).status_code == 201
+    outbox.clear()
+
+    for email in (plain, dotted, plain.upper()):
+        assert (await ask_for_reset(client, email)).status_code == 204
+
+    assert len(outbox) == 1
 
 
 async def test_five_messages_an_hour(
