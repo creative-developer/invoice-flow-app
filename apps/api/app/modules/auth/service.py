@@ -157,8 +157,11 @@ async def confirm_email(session: AsyncSession, *, token: str, now: datetime) -> 
     person_id = await use_link(
         session, kind=LinkKind.CONFIRM_EMAIL, token=token, now=now
     )
+    # A confirmed person can use another link, and the first date stays
     await session.execute(
-        update(User).where(User.id == person_id).values(email_confirmed_at=now)
+        update(User)
+        .where(User.id == person_id)
+        .values(email_confirmed_at=func.coalesce(User.email_confirmed_at, now))
     )
 
 
