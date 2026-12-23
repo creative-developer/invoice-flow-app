@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.email import EmailData
 from app.core.errors import ErrorCode, NotSignedIn, Refusal
+from app.modules.auth.email_domains import check_email_domain
 from app.modules.auth.emails import generate_confirm_email_email
 from app.modules.auth.limits import count_attempt
 from app.modules.auth.links import create_link, use_link
@@ -57,6 +58,7 @@ async def create_person(
     session: AsyncSession, *, name: str, email: str, password: str, now: datetime
 ) -> uuid.UUID:
     check_new_password(password)
+    check_email_domain(email)
     # The unique index decides, so of two simultaneous sign-ups one is refused
     person_id: uuid.UUID | None = await session.scalar(
         insert(User)

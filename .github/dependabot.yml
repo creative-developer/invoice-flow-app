@@ -1,0 +1,15 @@
+# Refreshes the list of temporary email domains that sign-up refuses. Dependabot's
+# pull requests start CI by themselves, unlike those opened with GITHUB_TOKEN.
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /apps/api
+    schedule:
+      interval: weekly
+    # Only this package. It also narrows Dependabot's security updates for apps/api,
+    # if they are ever turned on.
+    allow:
+      - dependency-name: disposable-email-domains
+    versioning-strategy: increase
+    commit-message:
+      prefix: chore
