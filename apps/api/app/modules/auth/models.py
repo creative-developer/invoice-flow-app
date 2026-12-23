@@ -1,7 +1,8 @@
 import uuid
 from datetime import datetime
+from enum import StrEnum
 
-from sqlalchemy import DateTime, ForeignKey, Index, String, func
+from sqlalchemy import ARRAY, DateTime, Enum, ForeignKey, Index, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
@@ -33,3 +34,54 @@ class UserSession(Base):
     refresh_token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class LinkKind(StrEnum):
+    CONFIRM_EMAIL = "confirm_email"
+
+
+class EmailedLink(Base):
+    """A link that still works, unless it has expired."""
+
+    __tablename__ = "emailed_link"
+
+    # A person has at most one working link of each kind
+    person_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("user.id"), primary_key=True
+    )
+    kind: Mapped[LinkKind] = mapped_column(
+        Enum(
+            LinkKind,
+            native_enum=False,
+            length=40,
+            values_callable=lambda kinds: [kind.value for kind in kinds],
+        ),
+        primary_key=True,
+    )
+    # The token itself is only in the message
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class CountedAction(StrEnum):
+    CONFIRMATION_MESSAGE = "confirmation_message"
+
+
+class AttemptCounter(Base):
+    """The recent attempts at one action, by or for one subject."""
+
+    __tablename__ = "attempt_counter"
+
+    action: Mapped[CountedAction] = mapped_column(
+        Enum(
+            CountedAction,
+            native_enum=False,
+            length=40,
+            values_callable=lambda actions: [action.value for action in actions],
+        ),
+        primary_key=True,
+    )
+    # Whose attempts these are, such as an email in lower case
+    subject: Mapped[str] = mapped_column(String(255), primary_key=True)
+    # Oldest first. Attempts older than the action's longest limit are dropped.
+    attempted_at: Mapped[list[datetime]] = mapped_column(ARRAY(DateTime(timezone=True)))

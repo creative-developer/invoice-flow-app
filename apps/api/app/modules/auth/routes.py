@@ -1,24 +1,66 @@
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from fastapi.concurrency import run_in_threadpool
 from fastapi.security import OAuth2PasswordRequestForm
 
 from app.core.clock import Now
 from app.core.db import SessionDep
 from app.core.email import send_email
-from app.core.errors import InvalidRequest, describe_refusals
+from app.core.errors import InvalidRequest, NotSignedIn, describe_refusals
 from app.core.origin import ForeignOrigin
 from app.modules.auth import security, service
-from app.modules.auth.deps import CurrentUser
+from app.modules.auth.deps import CurrentUser, SignedInPersonId
 from app.modules.auth.emails import generate_reset_password_email
+from app.modules.auth.limits import TooManyAttempts
+from app.modules.auth.links import LinkExpired
 from app.modules.auth.schemas import (
+    ConfirmEmailForm,
     Message,
     NewPassword,
     Token,
     UpdatePassword,
     UserPublic,
 )
+
+auth_router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+@auth_router.post(
+    "/confirm-email",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=describe_refusals(ForeignOrigin, LinkExpired, InvalidRequest),
+)
+async def confirm_email(session: SessionDep, form: ConfirmEmailForm, now: Now) -> None:
+    """
+    Use up the link from the confirmation message.
+
+    It works without a session and does not start one.
+    """
+    await service.confirm_email(session, token=form.token, now=now)
+    await session.commit()
+
+
+@auth_router.post(
+    "/confirmation-message",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=describe_refusals(NotSignedIn, ForeignOrigin, TooManyAttempts),
+)
+async def send_confirmation_message(
+    session: SessionDep,
+    person_id: SignedInPersonId,
+    background_tasks: BackgroundTasks,
+    now: Now,
+) -> None:
+    """
+    Send the confirmation message again. The link from the previous one stops working.
+    """
+    message = await service.create_confirmation_message(
+        session, person_id=person_id, now=now
+    )
+    await session.commit()
+    background_tasks.add_task(send_email, message)
+
 
 # Shared by the template's routes until later tickets replace them
 REFUSALS = describe_refusals(ForeignOrigin, InvalidRequest)
@@ -68,12 +110,7 @@ async def recover_password(email: str, session: SessionDep) -> Message:
         email_data = generate_reset_password_email(
             email_to=user.email, email=email, token=password_reset_token
         )
-        await run_in_threadpool(
-            send_email,
-            email_to=user.email,
-            subject=email_data.subject,
-            html_content=email_data.html_content,
-        )
+        await run_in_threadpool(send_email, email_data)
     return Message(
         message="If that email is registered, we sent a password recovery link"
     )
@@ -118,5 +155,6 @@ async def update_password_me(
 
 
 router = APIRouter()
+router.include_router(auth_router)
 router.include_router(login_router)
 router.include_router(users_router)

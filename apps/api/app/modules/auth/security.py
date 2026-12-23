@@ -51,11 +51,12 @@ def read_access_token(token: str, *, now: datetime) -> uuid.UUID | None:
     return person_id if now.timestamp() < expires_at else None
 
 
-def create_refresh_token() -> str:
+def create_random_token() -> str:
+    """For a refresh token or an emailed link. Store only its hash."""
     return secrets.token_urlsafe(32)
 
 
-def hash_refresh_token(token: str) -> str:
+def hash_random_token(token: str) -> str:
     # The token is long and random, so a fast hash is enough
     return hashlib.sha256(token.encode()).hexdigest()
 

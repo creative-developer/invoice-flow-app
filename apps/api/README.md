@@ -14,7 +14,7 @@ app/
                   sign-up, reading the current person
   modules/        one folder per module; other code imports only its public.py
     workspaces/   workspaces and who belongs to them
-    auth/         people, passwords, sessions and password recovery
+    auth/         people, passwords, sessions, emailed links and limits
       public.py   what the rest of the app may use
       routes.py   endpoints
       deps.py     dependencies: the signed-in person
@@ -23,6 +23,8 @@ app/
       schemas.py  Pydantic models (requests and responses)
       security.py password hashing and tokens
       passwords.py rules for a new password
+      links.py    one-time links sent by email
+      limits.py   limits on repeated actions, counted in PostgreSQL
       cookies.py  the two session cookies
       emails.py   messages, with their templates in email_templates/
   core/           settings, DB engine and session, clock, error shape, origin check,
@@ -69,8 +71,8 @@ After changing an endpoint or schema, run `make openapi` from the root. It rewri
 
 - The session is in two `HttpOnly`, `Secure` cookies, `access_token` and `refresh_token`.
 - A request that changes data needs an `Origin` header equal to `FRONTEND_HOST`. The "Try it out" button in `/docs` sends the API's own address, so it works only for reading. With curl, add `-H "Origin: http://localhost:3000"`.
-- An expected refusal is answered with `{"code", "message", "fields"}` (`app/core/errors.py`). The web app relies on `code`.
+- An expected refusal is answered with `{"code", "message", "fields", "retry_after"}` (`app/core/errors.py`). The web app relies on `code`.
 
 ## Emails
 
-Templates are plain HTML with Jinja placeholders in a module's `email_templates/`, filled in by `generate_*_email()` in its `emails.py` and sent by `app/core/email.py`. In development, Mailpit catches them at http://localhost:8025.
+Templates are plain HTML with Jinja placeholders in a module's `email_templates/`, filled in by `generate_*_email()` in its `emails.py` and sent by `app/core/email.py` as a background task after the commit. A failed send is only logged. In development, Mailpit catches them at http://localhost:8025.

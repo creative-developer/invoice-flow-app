@@ -39,6 +39,14 @@ NewPasswordText = Annotated[
 ]
 
 
+class ConfirmEmailForm(BaseModel):
+    token: Annotated[
+        str,
+        AfterValidator(_check_encodable),
+        Field(description="The `token` from the address of the emailed link"),
+    ]
+
+
 class UpdatePassword(BaseModel):
     current_password: str = Field(min_length=8, max_length=128)
     new_password: str = Field(min_length=8, max_length=128)
