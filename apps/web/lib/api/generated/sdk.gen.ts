@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, type Options as Options2, type RequestResult, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { HealthCheckData, HealthCheckResponses, LoginAccessTokenData, LoginAccessTokenErrors, LoginAccessTokenResponses, ReadUserMeData, ReadUserMeResponses, RecoverPasswordData, RecoverPasswordErrors, RecoverPasswordResponses, RegisterUserData, RegisterUserErrors, RegisterUserResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, TestTokenData, TestTokenResponses, UpdatePasswordMeData, UpdatePasswordMeErrors, UpdatePasswordMeResponses } from './types.gen';
+import type { HealthCheckData, HealthCheckResponses, LoginAccessTokenData, LoginAccessTokenErrors, LoginAccessTokenResponses, ReadCurrentPersonData, ReadCurrentPersonErrors, ReadCurrentPersonResponses, RecoverPasswordData, RecoverPasswordErrors, RecoverPasswordResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, SignUpData, SignUpErrors, SignUpResponses, TestTokenData, TestTokenErrors, TestTokenResponses, UpdatePasswordMeData, UpdatePasswordMeErrors, UpdatePasswordMeResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -17,6 +17,37 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
      */
     meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
+
+/**
+ * Sign Up
+ *
+ * Create a person with their own workspace and sign them in.
+ *
+ * The session is in the `access_token` and `refresh_token` cookies.
+ */
+export const signUp = <ThrowOnError extends boolean = false>(options: Options<SignUpData, ThrowOnError>): RequestResult<SignUpResponses, SignUpErrors, ThrowOnError> => (options.client ?? client).post<SignUpResponses, SignUpErrors, ThrowOnError>({
+    url: '/api/v1/auth/sign-up',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Read Current Person
+ *
+ * The signed-in person and the workspaces they belong to.
+ */
+export const readCurrentPerson = <ThrowOnError extends boolean = false>(options?: Options<ReadCurrentPersonData, ThrowOnError>): RequestResult<ReadCurrentPersonResponses, ReadCurrentPersonErrors, ThrowOnError> => (options?.client ?? client).get<ReadCurrentPersonResponses, ReadCurrentPersonErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'access_token',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/me',
+    ...options
+});
 
 /**
  * Login Access Token
@@ -38,7 +69,7 @@ export const loginAccessToken = <ThrowOnError extends boolean = false>(options: 
  *
  * Test access token
  */
-export const testToken = <ThrowOnError extends boolean = false>(options?: Options<TestTokenData, ThrowOnError>): RequestResult<TestTokenResponses, unknown, ThrowOnError> => (options?.client ?? client).post<TestTokenResponses, unknown, ThrowOnError>({
+export const testToken = <ThrowOnError extends boolean = false>(options?: Options<TestTokenData, ThrowOnError>): RequestResult<TestTokenResponses, TestTokenErrors, ThrowOnError> => (options?.client ?? client).post<TestTokenResponses, TestTokenErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/v1/login/test-token',
     ...options
@@ -73,31 +104,6 @@ export const resetPassword = <ThrowOnError extends boolean = false>(options: Opt
 export const updatePasswordMe = <ThrowOnError extends boolean = false>(options: Options<UpdatePasswordMeData, ThrowOnError>): RequestResult<UpdatePasswordMeResponses, UpdatePasswordMeErrors, ThrowOnError> => (options.client ?? client).patch<UpdatePasswordMeResponses, UpdatePasswordMeErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/v1/users/me/password',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Read User Me
- *
- * Get current user.
- */
-export const readUserMe = <ThrowOnError extends boolean = false>(options?: Options<ReadUserMeData, ThrowOnError>): RequestResult<ReadUserMeResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ReadUserMeResponses, unknown, ThrowOnError>({
-    security: [{ scheme: 'bearer', type: 'http' }],
-    url: '/api/v1/users/me',
-    ...options
-});
-
-/**
- * Register User
- *
- * Create new user without the need to be logged in.
- */
-export const registerUser = <ThrowOnError extends boolean = false>(options: Options<RegisterUserData, ThrowOnError>): RequestResult<RegisterUserResponses, RegisterUserErrors, ThrowOnError> => (options.client ?? client).post<RegisterUserResponses, RegisterUserErrors, ThrowOnError>({
-    url: '/api/v1/users/signup',
     ...options,
     headers: {
         'Content-Type': 'application/json',

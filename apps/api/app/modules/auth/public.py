@@ -1,5 +1,26 @@
 """The only file of this module that other code may import (ADR 0001, rule 1)."""
 
+from app.modules.auth.cookies import set_session_cookies
+from app.modules.auth.deps import SignedInPersonId
+from app.modules.auth.passwords import PASSWORD_REFUSALS
 from app.modules.auth.routes import router
+from app.modules.auth.schemas import NewPasswordText, PersonName
+from app.modules.auth.service import (
+    EmailTaken,
+    create_person,
+    get_person,
+    start_session,
+)
 
-__all__ = ["router"]
+__all__ = [
+    "PASSWORD_REFUSALS",
+    "EmailTaken",
+    "NewPasswordText",
+    "PersonName",
+    "SignedInPersonId",
+    "create_person",
+    "get_person",
+    "router",
+    "set_session_cookies",
+    "start_session",
+]

@@ -1,26 +1,105 @@
 """What the module does with people and passwords. The caller commits."""
 
+import uuid
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+from fastapi import status
 from fastapi.concurrency import run_in_threadpool
-from sqlalchemy import select
+from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.auth.models import User
-from app.modules.auth.schemas import UserRegister
-from app.modules.auth.security import get_password_hash, verify_password
+from app.core.errors import ErrorCode, Refusal
+from app.modules.auth.models import User, UserSession
+from app.modules.auth.passwords import check_new_password
+from app.modules.auth.security import (
+    create_access_token,
+    create_refresh_token,
+    get_password_hash,
+    hash_refresh_token,
+    verify_password,
+)
 
 # Password hashing is slow on purpose, so it runs in a thread: on the event loop
 # it would hold up every other request.
 
 
-async def create_user(*, session: AsyncSession, user_in: UserRegister) -> User:
-    user = User(
-        email=user_in.email,
-        full_name=user_in.full_name,
-        hashed_password=await run_in_threadpool(get_password_hash, user_in.password),
+REFRESH_TOKEN_LIFETIME = timedelta(days=1)
+
+
+class EmailTaken(Refusal):
+    status_code = status.HTTP_409_CONFLICT
+    code = ErrorCode.EMAIL_TAKEN
+    message = "Someone has already signed up with this email"
+
+
+@dataclass(frozen=True)
+class Person:
+    id: uuid.UUID
+    name: str
+    email: str
+    email_confirmed: bool
+
+
+@dataclass(frozen=True)
+class SessionTokens:
+    access_token: str
+    refresh_token: str
+    refresh_token_lifetime: timedelta
+
+
+async def create_person(
+    session: AsyncSession, *, name: str, email: str, password: str, now: datetime
+) -> uuid.UUID:
+    check_new_password(password)
+    # The unique index decides, so of two simultaneous sign-ups one is refused
+    person_id: uuid.UUID | None = await session.scalar(
+        insert(User)
+        .values(
+            email=email,
+            full_name=name,
+            hashed_password=await run_in_threadpool(get_password_hash, password),
+            created_at=now,
+        )
+        .on_conflict_do_nothing(index_elements=[func.lower(User.email)])
+        .returning(User.id)
     )
-    session.add(user)
+    if not person_id:
+        raise EmailTaken
+    return person_id
+
+
+async def get_person(session: AsyncSession, person_id: uuid.UUID) -> Person | None:
+    user = await session.get(User, person_id)
+    if not user:
+        return None
+    return Person(
+        id=user.id,
+        name=user.full_name,
+        email=user.email,
+        email_confirmed=user.email_confirmed_at is not None,
+    )
+
+
+async def start_session(
+    session: AsyncSession, *, person_id: uuid.UUID, now: datetime
+) -> SessionTokens:
+    refresh_token = create_refresh_token()
+    session.add(
+        UserSession(
+            person_id=person_id,
+            refresh_token_hash=hash_refresh_token(refresh_token),
+            created_at=now,
+            expires_at=now + REFRESH_TOKEN_LIFETIME,
+        )
+    )
     await session.flush()
-    return user
+    return SessionTokens(
+        access_token=create_access_token(person_id, now=now),
+        refresh_token=refresh_token,
+        refresh_token_lifetime=REFRESH_TOKEN_LIFETIME,
+    )
 
 
 async def set_password(*, user: User, password: str) -> None:
@@ -28,7 +107,7 @@ async def set_password(*, user: User, password: str) -> None:
 
 
 async def get_user_by_email(*, session: AsyncSession, email: str) -> User | None:
-    statement = select(User).where(User.email == email)
+    statement = select(User).where(func.lower(User.email) == func.lower(email))
     return await session.scalar(statement)
 
 

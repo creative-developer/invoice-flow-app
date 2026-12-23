@@ -1,5 +1,6 @@
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Generator
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -8,6 +9,7 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import make_url, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
+from app.core.clock import get_now
 from app.core.config import settings
 from app.core.db import Base, get_db
 from app.main import app
@@ -57,17 +59,41 @@ async def db(engine: AsyncEngine) -> AsyncGenerator[AsyncSession]:
     app.dependency_overrides[get_db] = get_test_db
     async with AsyncSession(engine, expire_on_commit=False) as session:
         yield session
-    app.dependency_overrides.clear()
+    del app.dependency_overrides[get_db]
 
 
-@pytest.fixture(scope="module")
-async def client() -> AsyncGenerator[AsyncClient]:
-    async with AsyncClient(
+def open_browser() -> AsyncClient:
+    """A separate device with its own cookies, using our web app."""
+    return AsyncClient(
         transport=ASGITransport(app=app),
-        base_url="http://testserver",
-        follow_redirects=True,
-    ) as c:
+        # Secure cookies are only sent over HTTPS
+        base_url="https://testserver",
+        headers={"Origin": settings.FRONTEND_HOST},
+    )
+
+
+@pytest.fixture
+async def client() -> AsyncGenerator[AsyncClient]:
+    async with open_browser() as c:
         yield c
+
+
+class Clock:
+    """The time the app sees. It stands still until a test moves it."""
+
+    def __init__(self) -> None:
+        self.now = datetime.now(UTC)
+
+    def advance(self, delta: timedelta) -> None:
+        self.now += delta
+
+
+@pytest.fixture
+def clock() -> Generator[Clock]:
+    stopped = Clock()
+    app.dependency_overrides[get_now] = lambda: stopped.now
+    yield stopped
+    del app.dependency_overrides[get_now]
 
 
 @dataclass

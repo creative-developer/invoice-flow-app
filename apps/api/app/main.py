@@ -4,6 +4,7 @@ from starlette.middleware.cors import CORSMiddleware
 
 from app.api.main import api_router
 from app.core.config import settings
+from app.core.errors import add_error_handlers
 from app.core.sentry import init_sentry
 
 
@@ -21,6 +22,8 @@ app = FastAPI(
     openapi_url=f"{settings.API_V1_STR}/openapi.json",
     generate_unique_id_function=generate_operation_id,
 )
+
+add_error_handlers(app)
 
 app.add_middleware(
     CORSMiddleware,

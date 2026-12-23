@@ -18,6 +18,7 @@ dependencies = [
     "pwdlib[argon2,bcrypt]>=0.3.1",
     "sqlalchemy[asyncio]>=2.1.10,<3.0.0",
     "asyncpg>=0.30.0,<1.0.0",
+    "zxcvbn>=4.5.0",
 ]
 
 [dependency-groups]
@@ -28,6 +29,7 @@ dev = [
     "ruff<1.0.0,>=0.16.0",
     "coverage<8.0.0,>=7.4.3",
     "import-linter>=2.18",
+    "types-zxcvbn>=4.5.0.20261204",
 ]
 
 [build-system]
@@ -91,10 +93,16 @@ ancestors = ["app.modules"]
 depth = 0
 
 [[tool.importlinter.contracts]]
+name = "auth never depends on workspaces: use cases join them"
+type = "forbidden"
+source_modules = ["app.modules.auth"]
+forbidden_modules = ["app.modules.workspaces"]
+
+[[tool.importlinter.contracts]]
 name = "Rule 6: use cases -> modules -> core"
 type = "layers"
 containers = ["app"]
-layers = ["main", "api", "(use_cases)", "modules", "core"]
+layers = ["main", "api", "use_cases", "modules", "core"]
 # Anything new directly under app/ must be given a layer here
 exhaustive = true
 

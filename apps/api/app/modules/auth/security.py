@@ -1,5 +1,7 @@
+import hashlib
+import secrets
+import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Any
 
 import jwt
 from jwt.exceptions import InvalidTokenError
@@ -20,11 +22,42 @@ password_hash = PasswordHash(
 ALGORITHM = "HS256"
 
 
-def create_access_token(subject: str | Any, expires_delta: timedelta) -> str:
-    expire = datetime.now(UTC) + expires_delta
-    to_encode = {"exp": expire, "sub": str(subject)}
-    encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=ALGORITHM)
-    return encoded_jwt
+ACCESS_TOKEN_LIFETIME = timedelta(minutes=10)
+
+
+def create_access_token(person_id: uuid.UUID, *, now: datetime) -> str:
+    return jwt.encode(
+        {"exp": now + ACCESS_TOKEN_LIFETIME, "sub": str(person_id)},
+        settings.SECRET_KEY,
+        algorithm=ALGORITHM,
+    )
+
+
+def read_access_token(token: str, *, now: datetime) -> uuid.UUID | None:
+    """The person the token was issued to, or None if it is not valid any more."""
+    try:
+        payload = jwt.decode(
+            token,
+            settings.SECRET_KEY,
+            algorithms=[ALGORITHM],
+            # PyJWT reads the system clock, so the expiry is compared below
+            options={"require": ["exp", "sub"], "verify_exp": False},
+        )
+        # A password reset token has an email here, so it does not pass
+        person_id = uuid.UUID(payload["sub"])
+        expires_at = int(payload["exp"])
+    except InvalidTokenError, ValueError:
+        return None
+    return person_id if now.timestamp() < expires_at else None
+
+
+def create_refresh_token() -> str:
+    return secrets.token_urlsafe(32)
+
+
+def hash_refresh_token(token: str) -> str:
+    # The token is long and random, so a fast hash is enough
+    return hashlib.sha256(token.encode()).hexdigest()
 
 
 def verify_password(

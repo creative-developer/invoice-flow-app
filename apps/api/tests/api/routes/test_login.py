@@ -48,6 +48,15 @@ async def test_use_access_token(client: AsyncClient) -> None:
     assert r.json()["email"] == person.email
 
 
+async def test_invalid_access_token_is_refused(client: AsyncClient) -> None:
+    r = await client.post(
+        f"{settings.API_V1_STR}/login/test-token",
+        headers={"Authorization": "Bearer invalid"},
+    )
+
+    assert r.status_code == 403
+
+
 async def test_recover_and_reset_password(
     client: AsyncClient, outbox: list[SentEmail]
 ) -> None:
