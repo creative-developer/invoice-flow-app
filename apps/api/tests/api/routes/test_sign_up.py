@@ -5,9 +5,10 @@ import pytest
 from httpx import AsyncClient
 
 from app.core.config import settings
+from app.modules.auth import email_domains
 from tests.conftest import open_browser
-from tests.utils.user import read_me, send_sign_up, sign_up
-from tests.utils.utils import random_email
+from tests.utils.user import read_me, send_sign_up, sign_in, sign_up
+from tests.utils.utils import random_email, random_lower_string
 
 
 async def test_new_person_is_signed_in_and_owns_a_workspace(
@@ -133,3 +134,73 @@ async def test_spaces_around_the_name_are_dropped(client: AsyncClient) -> None:
 
     assert r.json()["name"] == "Anna"
     assert r.json()["workspaces"][0]["name"] == "Anna's workspace"
+
+
+@pytest.mark.parametrize(
+    "domain",
+    [
+        "mailinator.com",
+        "MAILINATOR.com",
+        "inbox.mailinator.com",
+        "a.b.mailinator.com",
+    ],
+)
+async def test_temporary_address_is_refused_and_leaves_nothing_behind(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch, domain: str
+) -> None:
+    email = f"{random_lower_string()}@{domain}"
+
+    r = await send_sign_up(client, email=email)
+
+    assert r.status_code == 422
+    assert r.json()["code"] == "disposable_email"
+    assert (await read_me(client)).status_code == 401
+    # Once the domain is allowed, the email is still free
+    monkeypatch.setattr(email_domains, "EXCEPTIONS", frozenset({"mailinator.com"}))
+    assert (await send_sign_up(client, email=email)).status_code == 201
+
+
+async def test_temporary_domain_in_another_alphabet_is_refused(
+    client: AsyncClient,
+) -> None:
+    # The list has it as xn--yaho-sqa.com
+    r = await send_sign_up(client, email=f"{random_lower_string()}@yahóo.com")
+
+    assert r.json()["code"] == "disposable_email"
+
+
+async def test_exceptions_list_overrides_the_package(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(email_domains, "EXCEPTIONS", frozenset({"mailinator.com"}))
+
+    for domain in ("mailinator.com", "inbox.mailinator.com"):
+        email = f"{random_lower_string()}@{domain}"
+        assert (await send_sign_up(client, email=email)).status_code == 201
+    other = f"{random_lower_string()}@yopmail.com"
+    assert (await send_sign_up(client, email=other)).status_code == 422
+
+
+@pytest.mark.parametrize(
+    "domain", ["privaterelay.appleid.com", "icloud.com", "mozmail.com", "duck.com"]
+)
+async def test_forwarding_address_is_accepted(client: AsyncClient, domain: str) -> None:
+    r = await send_sign_up(client, email=f"{random_lower_string()}@{domain}")
+
+    assert r.status_code == 201
+
+
+async def test_domain_listed_later_does_not_affect_existing_people(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    email = f"{random_lower_string()}@mailinator.com"
+    with monkeypatch.context() as not_listed_yet:
+        not_listed_yet.setattr(
+            email_domains, "EXCEPTIONS", frozenset({"mailinator.com"})
+        )
+        r = await send_sign_up(client, email=email, password="a-long-password")
+        assert r.status_code == 201
+
+    assert (await read_me(client)).status_code == 200
+    r = await sign_in(client, email=email, password="a-long-password")
+    assert r.status_code == 200

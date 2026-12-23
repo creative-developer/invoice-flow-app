@@ -55,7 +55,7 @@
             }
           },
           "422": {
-            "description": "`invalid_request`: Some fields are missing or wrong\n\n`password_too_short`: The password must have at least 8 characters\n\n`password_too_long`: The password must have at most 128 characters\n\n`password_too_common`: The password is one of the most common ones",
+            "description": "`invalid_request`: Some fields are missing or wrong\n\n`password_too_short`: The password must have at least 8 characters\n\n`password_too_long`: The password must have at most 128 characters\n\n`password_too_common`: The password is one of the most common ones\n\n`disposable_email`: Temporary email addresses are not accepted",
             "content": {
               "application/json": {
                 "schema": {
@@ -512,6 +512,7 @@
       "ErrorCode": {
         "type": "string",
         "enum": [
+          "disposable_email",
           "email_taken",
           "foreign_origin",
           "invalid_request",
