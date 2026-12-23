@@ -45,6 +45,8 @@ services:
       PROJECT_NAME: ${PROJECT_NAME:?Variable not set}
       SECRET_KEY: ${SECRET_KEY:?Variable not set}
       FRONTEND_HOST: ${FRONTEND_HOST:-http://localhost:3000}
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1,::1}
+      CLIENT_IP_HEADER: ${CLIENT_IP_HEADER:-}
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"
       SMTP_TLS: "false"

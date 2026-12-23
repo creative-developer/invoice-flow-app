@@ -11,6 +11,7 @@ from app.core.config import settings
 from tests.conftest import Clock, SentEmail, open_browser
 from tests.utils.email import token_from_link
 from tests.utils.user import read_me, refresh, sign_up
+from tests.utils.utils import assert_too_many_attempts
 
 
 async def confirm(client: AsyncClient, token: str) -> Response:
@@ -159,13 +160,6 @@ async def test_asking_again_from_another_site_sends_nothing(
     assert r.status_code == 403
     assert r.json()["code"] == "foreign_origin"
     assert len(outbox) == 1
-
-
-def assert_too_many_attempts(r: Response, *, retry_after: timedelta) -> None:
-    assert r.status_code == 429
-    assert r.json()["code"] == "too_many_attempts"
-    assert r.json()["retry_after"] == retry_after.total_seconds()
-    assert r.headers["retry-after"] == str(r.json()["retry_after"])
 
 
 async def test_one_message_a_minute_counting_the_sign_up_message(

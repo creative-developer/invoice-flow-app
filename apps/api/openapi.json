@@ -63,6 +63,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "`too_many_attempts`: Too many attempts. Try again after `retry_after` seconds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }

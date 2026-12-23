@@ -200,6 +200,10 @@ export type SignUpErrors = {
      * `disposable_email`: Temporary email addresses are not accepted
      */
     422: ErrorResponse;
+    /**
+     * `too_many_attempts`: Too many attempts. Try again after `retry_after` seconds
+     */
+    429: ErrorResponse;
 };
 
 export type SignUpError = SignUpErrors[keyof SignUpErrors];
