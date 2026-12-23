@@ -80,7 +80,7 @@ export type CurrentPersonWorkspace = {
  *
  * Stable: the web app turns these into text. Never rename one.
  */
-export type ErrorCode = 'email_taken' | 'foreign_origin' | 'invalid_request' | 'not_signed_in' | 'password_too_common' | 'password_too_long' | 'password_too_short';
+export type ErrorCode = 'disposable_email' | 'email_taken' | 'foreign_origin' | 'invalid_request' | 'not_signed_in' | 'password_too_common' | 'password_too_long' | 'password_too_short';
 
 /**
  * ErrorResponse
@@ -220,6 +220,8 @@ export type SignUpErrors = {
      * `password_too_long`: The password must have at most 128 characters
      *
      * `password_too_common`: The password is one of the most common ones
+     *
+     * `disposable_email`: Temporary email addresses are not accepted
      */
     422: ErrorResponse;
 };
