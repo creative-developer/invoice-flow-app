@@ -5,7 +5,16 @@ from httpx import AsyncClient
 
 from app.core.config import settings
 from tests.conftest import Clock
-from tests.utils.user import read_me, refresh, send_sign_up, sign_in, sign_up
+from tests.utils.user import (
+    change_password,
+    read_me,
+    refresh,
+    send_sign_up,
+    sign_in,
+    sign_out,
+    sign_out_on_all_devices,
+    sign_up,
+)
 from tests.utils.utils import random_email, random_lower_string
 
 
@@ -62,22 +71,28 @@ async def test_sign_in_and_refresh_from_another_site_change_nothing(
     assert (await refresh(client)).status_code == 204
 
 
-async def test_signed_in_action_from_another_site_changes_nothing(
-    client: AsyncClient,
+@foreign_origins
+async def test_signed_in_actions_from_another_site_change_nothing(
+    client: AsyncClient, origin: str | None
 ) -> None:
     person = await sign_up(client)
+    our_origin = client.headers.pop("origin")
+    if origin:
+        client.headers["origin"] = origin
 
-    r = await client.patch(
-        f"{settings.API_V1_STR}/users/me/password",
-        headers={"Origin": "https://evil.example"},
-        json={
-            "current_password": person.password,
-            "new_password": random_lower_string(),
-        },
-    )
+    for r in (
+        await sign_out(client),
+        await sign_out_on_all_devices(client),
+        await change_password(
+            client, current=person.password, new=random_lower_string()
+        ),
+    ):
+        assert r.status_code == 403
+        assert r.json()["code"] == "foreign_origin"
+        assert "set-cookie" not in r.headers
 
-    assert r.status_code == 403
-    assert r.json()["code"] == "foreign_origin"
+    client.headers["origin"] = our_origin
+    assert (await refresh(client)).status_code == 204
     r = await sign_in(client, email=person.email, password=person.password)
     assert r.status_code == 204
 
