@@ -1,10 +1,10 @@
-import sentry_sdk
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
 from starlette.middleware.cors import CORSMiddleware
 
 from app.api.main import api_router
 from app.core.config import settings
+from app.core.sentry import init_sentry
 
 
 def generate_operation_id(route: APIRoute) -> str:
@@ -14,7 +14,7 @@ def generate_operation_id(route: APIRoute) -> str:
 
 
 if settings.SENTRY_DSN and settings.FASTAPI_ENV != "development":
-    sentry_sdk.init(dsn=str(settings.SENTRY_DSN), enable_tracing=True)
+    init_sentry(str(settings.SENTRY_DSN))
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
