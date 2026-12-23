@@ -127,15 +127,17 @@ async def reset_password(
     await session.commit()
 
 
-REFUSALS = describe_refusals(ForeignOrigin, InvalidRequest)
-
-session_router = APIRouter(prefix="/auth", tags=["auth"], responses=REFUSALS)
+session_router = APIRouter(
+    prefix="/auth", tags=["auth"], responses=describe_refusals(ForeignOrigin)
+)
 
 
 @session_router.post(
     "/sign-in",
     status_code=status.HTTP_204_NO_CONTENT,
-    responses=describe_refusals(service.WrongEmailOrPassword, TooManyAttempts),
+    responses=describe_refusals(
+        service.WrongEmailOrPassword, InvalidRequest, TooManyAttempts
+    ),
 )
 async def sign_in(
     session: SessionDep,
