@@ -73,7 +73,6 @@ async def client() -> AsyncGenerator[AsyncClient]:
 @dataclass
 class SentEmail:
     to: str
-    subject: str
     html: str
 
 
@@ -83,7 +82,7 @@ def outbox(monkeypatch: pytest.MonkeyPatch) -> list[SentEmail]:
     sent: list[SentEmail] = []
 
     def capture(self: OutgoingEmail, to: str, **_: Any) -> None:
-        sent.append(SentEmail(to=to, subject=self.subject, html=self.html))
+        sent.append(SentEmail(to=to, html=self.html))
 
     monkeypatch.setattr(OutgoingEmail, "send", capture)
     return sent

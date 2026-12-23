@@ -97,7 +97,7 @@ async def test_reset_password_invalid_token(client: AsyncClient) -> None:
     assert r.json()["detail"] == "Invalid token"
 
 
-async def test_sign_in_with_bcrypt_password(
+async def test_sign_in_replaces_bcrypt_hash(
     client: AsyncClient, db: AsyncSession
 ) -> None:
     person = await sign_up(client)
@@ -108,7 +108,14 @@ async def test_sign_in_with_bcrypt_password(
     )
     await db.commit()
 
-    # The first sign-in replaces the hash, the second one uses the replacement
-    for _ in range(2):
-        r = await sign_in(client, email=person.email, password=person.password)
-        assert r.status_code == 200
+    r = await sign_in(client, email=person.email, password=person.password)
+    assert r.status_code == 200
+
+    # No response shows which hash is stored, so this one check reads the table
+    stored_hash = await db.scalar(
+        text('SELECT hashed_password FROM "user" WHERE email = :email'),
+        {"email": person.email},
+    )
+    assert stored_hash.startswith("$argon2")
+    r = await sign_in(client, email=person.email, password=person.password)
+    assert r.status_code == 200

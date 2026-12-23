@@ -60,6 +60,7 @@ select = [
     "UP",  # pyupgrade
     "ARG001", # unused arguments in functions
     "T201",   # print statements are not allowed
+    "INP001", # a folder without __init__.py is invisible to Import Linter
 ]
 ignore = [
     "E501",  # line too long, handled by black
@@ -92,7 +93,10 @@ depth = 0
 [[tool.importlinter.contracts]]
 name = "Rule 6: use cases -> modules -> core"
 type = "layers"
-layers = ["app.main", "app.api", "(app.use_cases)", "app.modules", "app.core"]
+containers = ["app"]
+layers = ["main", "api", "(use_cases)", "modules", "core"]
+# Anything new directly under app/ must be given a layer here
+exhaustive = true
 
 [tool.coverage.run]
 source = ["app"]
