@@ -71,7 +71,7 @@ After changing an endpoint or schema, run `make openapi` from the root. It rewri
 ## Requests from the web app
 
 - The session is in two `HttpOnly`, `Secure` cookies, `access_token` and `refresh_token`.
-- The access token lives 10 minutes. After a `not_signed_in` answer the web app calls `POST /api/v1/auth/refresh`, which replaces both cookies, and repeats the request. If the refresh gets the same answer, the person has to sign in again.
+- The access token lives 10 minutes. After a `not_signed_in` answer the web app must call `POST /api/v1/auth/refresh`, which replaces both cookies, and repeat the request. If the refresh gets the same answer, the person has to sign in again.
 - A request that changes data needs an `Origin` header equal to `FRONTEND_HOST`. The "Try it out" button in `/docs` sends the API's own address, so it works only for reading. With curl, add `-H "Origin: http://localhost:3000"`.
 - An expected refusal is answered with `{"code", "message", "fields", "retry_after"}` (`app/core/errors.py`). The web app relies on `code`.
 
