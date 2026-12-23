@@ -1,5 +1,6 @@
 """Limits on repeated actions, counted in PostgreSQL. The caller commits."""
 
+import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from math import ceil
@@ -10,6 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import ErrorCode, Refusal
 from app.modules.auth.models import AttemptCounter, CountedAction
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -23,6 +26,7 @@ LIMITS = {
         Limit(attempts=1, window=timedelta(minutes=1)),
         Limit(attempts=5, window=timedelta(hours=1)),
     ),
+    CountedAction.SIGN_UP: (Limit(attempts=10, window=timedelta(hours=1)),),
 }
 
 
@@ -40,7 +44,8 @@ async def count_attempt(
 ) -> None:
     """Count one more attempt, or refuse it uncounted if it is over a limit.
 
-    `subject` is whose attempts are counted, such as an email in lower case.
+    `subject` is whose attempts are counted, such as an email in lower case
+    or an IP.
     """
     # The update changes nothing, but it locks the row until the transaction ends.
     # Parallel attempts wait here and then see this one.
@@ -72,3 +77,15 @@ async def count_attempt(
         [*(at for at in counter.attempted_at if at > now - longest_window), now]
     )
     await session.flush()
+
+
+async def count_attempt_from_ip(
+    session: AsyncSession, *, action: CountedAction, client_ip: str, now: datetime
+) -> None:
+    """`count_attempt` for a limit on one IP, which logs the address it refuses."""
+    try:
+        await count_attempt(session, action=action, subject=client_ip, now=now)
+    except TooManyAttempts:
+        # Shows whether the real address is counted, or the hosting proxy's
+        logger.warning("Limit on %s reached by IP %s", action, client_ip)
+        raise

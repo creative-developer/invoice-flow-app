@@ -28,8 +28,8 @@ app/
       email_domains.py refuses temporary addresses; holds the exceptions list
       cookies.py  the two session cookies
       emails.py   messages, with their templates in email_templates/
-  core/           settings, DB engine and session, clock, error shape, origin check,
-                  sending email, Sentry
+  core/           settings, DB engine and session, clock, client's IP, error shape,
+                  origin check, sending email, Sentry
   alembic/        migrations
 tests/            pytest suite, runs against PostgreSQL
 scripts/          prestart, lint, format, test
@@ -74,6 +74,10 @@ After changing an endpoint or schema, run `make openapi` from the root. It rewri
 - The access token lives 10 minutes. After a `not_signed_in` answer the web app calls `POST /api/v1/auth/refresh`, which replaces both cookies, and repeats the request. If the refresh gets the same answer, the person has to sign in again.
 - A request that changes data needs an `Origin` header equal to `FRONTEND_HOST`. The "Try it out" button in `/docs` sends the API's own address, so it works only for reading. With curl, add `-H "Origin: http://localhost:3000"`.
 - An expected refusal is answered with `{"code", "message", "fields", "retry_after"}` (`app/core/errors.py`). The web app relies on `code`.
+
+## The client's IP
+
+Limits on one IP take it from the `ClientIp` dependency (`app/core/client_ip.py`): an IPv4 address or an IPv6 `/64` prefix. By default it is the connection's address. A deployment behind a proxy sets either `FORWARDED_ALLOW_IPS` or `CLIENT_IP_HEADER` (`../../.env.example`), or everyone shares one limit. Before launch, run the check in [the research note](../../docs/research/client-ip-behind-proxy.md#pre-launch-check). The counted address is logged whenever a limit on one IP is hit.
 
 ## Temporary email addresses
 

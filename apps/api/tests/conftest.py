@@ -1,6 +1,8 @@
 from collections.abc import AsyncGenerator, Generator
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from ipaddress import IPv4Address
+from itertools import count
 from typing import Any
 
 import pytest
@@ -62,10 +64,17 @@ async def db(engine: AsyncEngine) -> AsyncGenerator[AsyncSession]:
     del app.dependency_overrides[get_db]
 
 
-def open_browser() -> AsyncClient:
-    """A separate device with its own cookies, using our web app."""
+_unused_ips = (str(IPv4Address("10.0.0.0") + n) for n in count(1))
+
+
+def open_browser(*, ip: str | None = None, server: Any = app) -> AsyncClient:
+    """A separate device with its own cookies, using our web app.
+
+    `ip` is the address it connects from. Without it each device gets its own, so
+    that limits for one IP do not add up across tests.
+    """
     return AsyncClient(
-        transport=ASGITransport(app=app),
+        transport=ASGITransport(app=server, client=(ip or next(_unused_ips), 50000)),
         # Secure cookies are only sent over HTTPS
         base_url="https://testserver",
         headers={"Origin": settings.FRONTEND_HOST},

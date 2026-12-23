@@ -14,7 +14,7 @@ from app.core.email import EmailData
 from app.core.errors import ErrorCode, NotSignedIn, Refusal
 from app.modules.auth.email_domains import check_email_domain
 from app.modules.auth.emails import generate_confirm_email_email
-from app.modules.auth.limits import count_attempt
+from app.modules.auth.limits import count_attempt, count_attempt_from_ip
 from app.modules.auth.links import create_link, use_link
 from app.modules.auth.models import (
     CountedAction,
@@ -78,9 +78,23 @@ class SessionTokens:
 
 
 async def create_person(
-    session: AsyncSession, *, name: str, email: str, password: str, now: datetime
+    session: AsyncSession,
+    *,
+    name: str,
+    email: str,
+    password: str,
+    client_ip: str,
+    now: datetime,
 ) -> uuid.UUID:
+    """
+    Create a person, or refuse and leave only the attempt counted.
+
+    Commit also after `EmailTaken` and `DisposableEmail`: they count too.
+    """
     check_new_password(password)
+    await count_attempt_from_ip(
+        session, action=CountedAction.SIGN_UP, client_ip=client_ip, now=now
+    )
     check_email_domain(email)
     # The unique index decides, so of two simultaneous sign-ups one is refused
     person_id: uuid.UUID | None = await session.scalar(
