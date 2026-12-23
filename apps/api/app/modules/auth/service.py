@@ -18,7 +18,9 @@ from app.modules.auth.emails import (
     generate_reset_password_email,
 )
 from app.modules.auth.limits import (
+    PasswordAttempt,
     TooManyAttempts,
+    clear_wrong_passwords,
     count_attempt,
     count_attempt_from_ip,
 )
@@ -195,6 +197,10 @@ async def reset_password(
     person_id = await use_link(
         session, kind=LinkKind.RESET_PASSWORD, token=token, now=now
     )
+    user = await session.get_one(User, person_id)
+    # Before the password: a sign-in locks the count and then the person too, and
+    # in the opposite order the two could deadlock
+    await clear_wrong_passwords(session, email=user.email)
     await session.execute(
         update(User)
         .where(User.id == person_id)
@@ -295,15 +301,22 @@ async def change_password(
     session_id: uuid.UUID,
     current_password: str,
     new_password: str,
+    client_ip: str,
+    now: datetime,
 ) -> None:
-    """Set the new password and end every session except the given one."""
+    """
+    Set the new password and end every session except the given one.
+
+    Commit also after `WrongCurrentPassword`: it is counted as a wrong password.
+    """
     check_new_password(new_password)
-    # The lock makes simultaneous changes and sign-ins take turns
-    await session.refresh(user, with_for_update=True)
-    verified, _ = await run_in_threadpool(
-        verify_password, current_password, user.hashed_password
-    )
-    if not verified:
+    if not await _check_password(
+        session,
+        attempt=PasswordAttempt(email=user.email, client_ip=client_ip),
+        user=user,
+        password=current_password,
+        now=now,
+    ):
         raise WrongCurrentPassword
     await set_password(user=user, password=new_password)
     await session.execute(
@@ -328,25 +341,51 @@ DUMMY_HASH = "$argon2id$v=19$m=65536,t=3,p=4$MjQyZWE1MzBjYjJlZTI0Yw$YTU4NGM5ZTZm
 
 
 async def authenticate(
-    *, session: AsyncSession, email: str, password: str
+    session: AsyncSession, *, email: str, password: str, client_ip: str, now: datetime
 ) -> User | None:
+    """
+    The person, or None if the email or the password is wrong.
+
+    Commit in both cases: a wrong password is counted.
+    """
     user = await get_user_by_email(session=session, email=email)
-    if not user:
-        # Prevent timing attacks by running password verification even when user doesn't exist
-        # This ensures the response time is similar whether or not the email exists
-        await run_in_threadpool(verify_password, password, DUMMY_HASH)
+    attempt = PasswordAttempt(email=email, client_ip=client_ip)
+    if not await _check_password(
+        session, attempt=attempt, user=user, password=password, now=now
+    ):
         return None
-    verified, updated_password_hash = await run_in_threadpool(
-        verify_password, password, user.hashed_password
-    )
-    if not verified:
-        return None
-    # The check is slow, and the password may have been changed meanwhile. The lock
-    # lasts until the commit, so a change made after it ends the new session too.
-    checked_hash = user.hashed_password
-    await session.refresh(user, with_for_update=True)
-    if user.hashed_password != checked_hash:
-        return None
-    if updated_password_hash:
-        user.hashed_password = updated_password_hash
+    await clear_wrong_passwords(session, email=email)
     return user
+
+
+async def _check_password(
+    session: AsyncSession,
+    *,
+    attempt: PasswordAttempt,
+    user: User | None,
+    password: str,
+    now: datetime,
+) -> bool:
+    """
+    Whether the password is right. If it is, the person is locked until the commit.
+
+    Commit in both cases: a wrong password is counted.
+    """
+    await attempt.refuse_if_over_limit(session, now)
+    # Prevent timing attacks by running password verification even when user doesn't exist
+    # This ensures the response time is similar whether or not the email exists
+    checked_hash = user.hashed_password if user else DUMMY_HASH
+    verified, updated_password_hash = await run_in_threadpool(
+        verify_password, password, checked_hash
+    )
+    await attempt.lock(session, now)
+    if user and verified:
+        # The check is slow, and the password may have been changed meanwhile. The lock
+        # lasts until the commit, so a change made after it ends the new session too.
+        await session.refresh(user, with_for_update=True)
+        if user.hashed_password == checked_hash:
+            if updated_password_hash:
+                user.hashed_password = updated_password_hash
+            return True
+    await attempt.count_as_wrong(session, now)
+    return False
