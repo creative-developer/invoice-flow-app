@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engin
 
 from app.core.clock import get_now
 from app.core.config import settings
-from app.core.db import Base, get_db
+from app.core.db import Base, get_db, open_session
 from app.main import app
 
 # Tests never touch the database the app is configured with: they run against
@@ -55,7 +55,7 @@ async def engine() -> AsyncGenerator[AsyncEngine]:
 @pytest.fixture(scope="session", autouse=True)
 async def db(engine: AsyncEngine) -> AsyncGenerator[AsyncSession]:
     async def get_test_db() -> AsyncGenerator[AsyncSession]:
-        async with AsyncSession(engine, expire_on_commit=False) as session:
+        async with open_session(engine) as session:
             yield session
 
     app.dependency_overrides[get_db] = get_test_db

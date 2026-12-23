@@ -4,7 +4,7 @@ FastAPI service. Python 3.14, uv, SQLAlchemy 2 Async with asyncpg, Pydantic, Pos
 
 - Run every command from `apps/api/` through `uv run`. Add dependencies with `uv add`, never by editing `uv.lock`.
 - Settings are read in `app/core/config.py` from the repo-root `.env` (`../../.env`). A new setting goes in `app/core/config.py`, `../../.env.example`, and `../../compose.yml` if the container needs it.
-- Code lives in modules under `app/modules/`, by the rules of `../../docs/adr/0001-modular-monolith.md`. Import another module only through its `public.py`; `lint-imports` (part of `scripts/lint.sh`) enforces this. Module functions do not commit: the route or use case commits once.
+- Code lives in modules under `app/modules/`, by the rules of `../../docs/adr/0001-modular-monolith.md`. Import another module only through its `public.py`; `lint-imports` (part of `scripts/lint.sh`) enforces this. Module functions do not commit: the route or use case commits once. The one exception: a `SavedRefusal` (`app/core/errors.py`), such as one that counts an attempt, is committed by the database session itself.
 - In a module, database models live in `models.py`, request and response models (Pydantic) in `schemas.py`. Keep them separate.
 - Refuse an expected case by raising a `Refusal` subclass with a new `ErrorCode` (`app/core/errors.py`), and list it in the route's `responses=describe_refusals(...)`. Codes are stable: never rename one.
 - Take the time from the `Now` dependency (`app/core/clock.py`), never `datetime.now()`, so tests can move it with the `clock` fixture.

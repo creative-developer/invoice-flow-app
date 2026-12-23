@@ -11,7 +11,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.email import EmailData
-from app.core.errors import ErrorCode, NotSignedIn, Refusal
+from app.core.errors import ErrorCode, NotSignedIn, SavedRefusal
 from app.modules.auth.email_domains import check_email_domain
 from app.modules.auth.emails import (
     generate_confirm_email_email,
@@ -52,23 +52,30 @@ REMEMBERED_SESSION_LIFETIME = timedelta(days=30)
 REPLACED_TOKEN_GRACE = timedelta(seconds=10)
 
 
-class EmailTaken(Refusal):
+class EmailTaken(SavedRefusal):
+    # Saved, because the attempt to sign up counts
     status_code = status.HTTP_409_CONFLICT
     code = ErrorCode.EMAIL_TAKEN
     message = "Someone has already signed up with this email"
 
 
-class WrongEmailOrPassword(Refusal):
+class WrongEmailOrPassword(SavedRefusal):
+    # Saved, because the wrong password counts
     # One answer for both, so that it does not reveal who has signed up
     status_code = status.HTTP_401_UNAUTHORIZED
     code = ErrorCode.WRONG_EMAIL_OR_PASSWORD
     message = "The email or the password is wrong"
 
 
-class WrongCurrentPassword(Refusal):
+class WrongCurrentPassword(SavedRefusal):
+    # Saved, because the wrong password counts
     status_code = status.HTTP_400_BAD_REQUEST
     code = ErrorCode.WRONG_CURRENT_PASSWORD
     message = "The current password is wrong"
+
+
+class ReplayedToken(SavedRefusal, NotSignedIn):
+    """Saved, because the replay ends the session. The answer is `NotSignedIn`'s."""
 
 
 @dataclass(frozen=True)
@@ -95,11 +102,7 @@ async def create_person(
     client_ip: str,
     now: datetime,
 ) -> uuid.UUID:
-    """
-    Create a person, or refuse and leave only the attempt counted.
-
-    Commit also after `EmailTaken` and `DisposableEmail`: they count too.
-    """
+    """Create a person, or refuse and leave only the attempt counted."""
     check_new_password(password)
     await count_attempt_from_ip(
         session, action=CountedAction.SIGN_UP, client_ip=client_ip, now=now
@@ -236,12 +239,8 @@ async def start_session(
 
 async def refresh_session(
     session: AsyncSession, *, refresh_token: str, now: datetime
-) -> SessionTokens | None:
-    """
-    New tokens for the session, or None if the token is not valid any more.
-
-    Commit in both cases: a replayed token ends its session.
-    """
+) -> SessionTokens:
+    """New tokens for the session. Replaying an old token ends it."""
     token_hash = hash_random_token(refresh_token)
     # The lock makes simultaneous requests of one session take turns
     user_session = await session.scalar(
@@ -251,15 +250,14 @@ async def refresh_session(
         .with_for_update(of=UserSession)
     )
     if not user_session or now >= user_session.expires_at:
-        return None
+        raise NotSignedIn
     # Read only under the lock, to see what the previous request did to the token
     token = await session.get_one(RefreshToken, token_hash)
     if token.replaced_at is None:
         token.replaced_at = now
     elif now - token.replaced_at > REPLACED_TOKEN_GRACE:
         await session.delete(user_session)
-        await session.flush()
-        return None
+        raise ReplayedToken
     return await _issue_tokens(session, user_session, now=now)
 
 
@@ -307,11 +305,7 @@ async def change_password(
     client_ip: str,
     now: datetime,
 ) -> None:
-    """
-    Set the new password and end every session except the given one.
-
-    Commit also after `WrongCurrentPassword`: it is counted as a wrong password.
-    """
+    """Set the new password and end every session except the given one."""
     check_new_password(new_password)
     if not await _check_password(
         session,
@@ -345,20 +339,17 @@ DUMMY_HASH = "$argon2id$v=19$m=65536,t=3,p=4$MjQyZWE1MzBjYjJlZTI0Yw$YTU4NGM5ZTZm
 
 async def authenticate(
     session: AsyncSession, *, email: str, password: str, client_ip: str, now: datetime
-) -> User | None:
-    """
-    The person, or None if the email or the password is wrong.
-
-    Commit in both cases: a wrong password is counted.
-    """
+) -> uuid.UUID:
+    """The id of the person with this email and password."""
     user = await get_user_by_email(session=session, email=email)
     attempt = PasswordAttempt(email=email, client_ip=client_ip)
-    if not await _check_password(
+    is_right = await _check_password(
         session, attempt=attempt, user=user, password=password, now=now
-    ):
-        return None
+    )
+    if not user or not is_right:
+        raise WrongEmailOrPassword
     await clear_wrong_passwords(session, email=email)
-    return user
+    return user.id
 
 
 async def _check_password(
@@ -372,7 +363,7 @@ async def _check_password(
     """
     Whether the password is right. If it is, the person is locked until the commit.
 
-    Commit in both cases: a wrong password is counted.
+    A wrong one is counted, so answer it with a `SavedRefusal`.
     """
     await attempt.refuse_if_over_limit(session, now)
     # Prevent timing attacks by running password verification even when user doesn't exist

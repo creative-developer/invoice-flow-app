@@ -172,7 +172,7 @@ class PasswordAttempt:
         self._refuse_if_over_limit(await self._lock_counters(session), now)
 
     async def count_as_wrong(self, session: AsyncSession, now: datetime) -> None:
-        """Only after `lock`. Commit it even though the request is refused."""
+        """Only after `lock`. Refuse the request with a `SavedRefusal`."""
         for counter in await self._lock_counters(session):
             _add_attempt(counter, now=now)
         await session.flush()

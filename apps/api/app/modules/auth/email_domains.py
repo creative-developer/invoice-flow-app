@@ -4,7 +4,7 @@ from disposable_email_domains import blocklist
 from email_validator import validate_email
 from fastapi import status
 
-from app.core.errors import ErrorCode, Refusal
+from app.core.errors import ErrorCode, SavedRefusal
 
 # Accepted with their subdomains even if the package lists them. Add a domain here
 # when it was listed by mistake.
@@ -19,7 +19,8 @@ EXCEPTIONS = frozenset(
 )
 
 
-class DisposableEmail(Refusal):
+class DisposableEmail(SavedRefusal):
+    # Saved, because the attempt to sign up counts
     status_code = status.HTTP_422_UNPROCESSABLE_CONTENT
     code = ErrorCode.DISPOSABLE_EMAIL
     message = "Temporary email addresses are not accepted"

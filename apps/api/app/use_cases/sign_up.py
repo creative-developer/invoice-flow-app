@@ -49,19 +49,14 @@ async def sign_up(
 
     The session is in the `access_token` and `refresh_token` cookies.
     """
-    try:
-        person_id = await auth.create_person(
-            session,
-            name=form.name,
-            email=form.email,
-            password=form.password,
-            client_ip=client_ip,
-            now=now,
-        )
-    except auth.EmailTaken, auth.DisposableEmail:
-        # Nothing but the counted attempt is in the session yet
-        await session.commit()
-        raise
+    person_id = await auth.create_person(
+        session,
+        name=form.name,
+        email=form.email,
+        password=form.password,
+        client_ip=client_ip,
+        now=now,
+    )
     await workspaces.create_first_workspace(
         session, owner_id=person_id, owner_name=form.name, now=now
     )
