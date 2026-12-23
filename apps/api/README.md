@@ -14,7 +14,7 @@ app/
                   sign-up, reading the current person
   modules/        one folder per module; other code imports only its public.py
     workspaces/   workspaces and who belongs to them
-    auth/         people, sign-in, passwords, sessions and password recovery
+    auth/         people, passwords, sessions, emailed links, limits and password recovery
       public.py   what the rest of the app may use
       routes.py   endpoints
       deps.py     dependencies: the signed-in person
@@ -23,6 +23,8 @@ app/
       schemas.py  Pydantic models (requests and responses)
       security.py password hashing and tokens
       passwords.py rules for a new password
+      links.py    one-time links sent by email
+      limits.py   limits on repeated actions, counted in PostgreSQL
       email_domains.py refuses temporary addresses; holds the exceptions list
       cookies.py  the two session cookies
       emails.py   messages, with their templates in email_templates/
@@ -71,7 +73,7 @@ After changing an endpoint or schema, run `make openapi` from the root. It rewri
 - The session is in two `HttpOnly`, `Secure` cookies, `access_token` and `refresh_token`.
 - The access token lives 10 minutes. After a `not_signed_in` answer the web app calls `POST /api/v1/auth/refresh`, which replaces both cookies, and repeats the request. If the refresh gets the same answer, the person has to sign in again.
 - A request that changes data needs an `Origin` header equal to `FRONTEND_HOST`. The "Try it out" button in `/docs` sends the API's own address, so it works only for reading. With curl, add `-H "Origin: http://localhost:3000"`.
-- An expected refusal is answered with `{"code", "message", "fields"}` (`app/core/errors.py`). The web app relies on `code`.
+- An expected refusal is answered with `{"code", "message", "fields", "retry_after"}` (`app/core/errors.py`). The web app relies on `code`.
 
 ## Temporary email addresses
 
@@ -79,4 +81,4 @@ Sign-up refuses the domains in the `disposable-email-domains` package, and their
 
 ## Emails
 
-Templates are plain HTML with Jinja placeholders in a module's `email_templates/`, filled in by `generate_*_email()` in its `emails.py` and sent by `app/core/email.py`. In development, Mailpit catches them at http://localhost:8025.
+Templates are plain HTML with Jinja placeholders in a module's `email_templates/`, filled in by `generate_*_email()` in its `emails.py` and sent by `app/core/email.py` as a background task after the commit. A failed send is only logged. In development, Mailpit catches them at http://localhost:8025.

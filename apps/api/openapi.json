@@ -11,7 +11,7 @@
           "auth"
         ],
         "summary": "Sign Up",
-        "description": "Create a person with their own workspace and sign them in.\n\nThe session is in the `access_token` and `refresh_token` cookies.",
+        "description": "Create a person with their own workspace and sign them in.\n\nA message with a link to confirm the email is sent to them.\n\nThe session is in the `access_token` and `refresh_token` cookies.",
         "operationId": "sign_up",
         "requestBody": {
           "content": {
@@ -369,6 +369,111 @@
         ]
       }
     },
+    "/api/v1/auth/confirm-email": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Confirm Email",
+        "description": "Use up the link from the confirmation message.\n\nIt works without a session and does not start one.",
+        "operationId": "confirm_email",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmEmailForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "`foreign_origin`: The Origin header must be the address of the web app",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "`link_expired`: This link has expired, has been used or was never valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`invalid_request`: Some fields are missing or wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/confirmation-message": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Send Confirmation Message",
+        "description": "Send the confirmation message again. The link from the previous one stops working.",
+        "operationId": "send_confirmation_message",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "`not_signed_in`: Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`foreign_origin`: The Origin header must be the address of the web app",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`too_many_attempts`: Too many attempts. Try again after `retry_after` seconds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AccessCookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/password-recovery/{email}": {
       "post": {
         "tags": [
@@ -518,6 +623,20 @@
         ],
         "title": "ChangePasswordForm"
       },
+      "ConfirmEmailForm": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "title": "Token",
+            "description": "The `token` from the address of the emailed link"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "title": "ConfirmEmailForm"
+      },
       "CurrentPerson": {
         "properties": {
           "id": {
@@ -585,10 +704,12 @@
           "email_taken",
           "foreign_origin",
           "invalid_request",
+          "link_expired",
           "not_signed_in",
           "password_too_common",
           "password_too_long",
           "password_too_short",
+          "too_many_attempts",
           "wrong_current_password",
           "wrong_email_or_password"
         ],
@@ -610,13 +731,25 @@
             },
             "type": "array",
             "title": "Fields"
+          },
+          "retry_after": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retry After"
           }
         },
         "type": "object",
         "required": [
           "code",
           "message",
-          "fields"
+          "fields",
+          "retry_after"
         ],
         "title": "ErrorResponse"
       },

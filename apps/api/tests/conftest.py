@@ -102,7 +102,8 @@ class SentEmail:
     html: str
 
 
-@pytest.fixture
+# Used by every test, so that none of them sends real email
+@pytest.fixture(autouse=True)
 def outbox(monkeypatch: pytest.MonkeyPatch) -> list[SentEmail]:
     """Every email the app sends during the test, kept here instead of going out."""
     sent: list[SentEmail] = []

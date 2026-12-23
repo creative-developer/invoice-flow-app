@@ -21,6 +21,18 @@ export type ChangePasswordForm = {
 };
 
 /**
+ * ConfirmEmailForm
+ */
+export type ConfirmEmailForm = {
+    /**
+     * Token
+     *
+     * The `token` from the address of the emailed link
+     */
+    token: string;
+};
+
+/**
  * CurrentPerson
  */
 export type CurrentPerson = {
@@ -66,7 +78,7 @@ export type CurrentPersonWorkspace = {
  *
  * Stable: the web app turns these into text. Never rename one.
  */
-export type ErrorCode = 'disposable_email' | 'email_taken' | 'foreign_origin' | 'invalid_request' | 'not_signed_in' | 'password_too_common' | 'password_too_long' | 'password_too_short' | 'wrong_current_password' | 'wrong_email_or_password';
+export type ErrorCode = 'disposable_email' | 'email_taken' | 'foreign_origin' | 'invalid_request' | 'link_expired' | 'not_signed_in' | 'password_too_common' | 'password_too_long' | 'password_too_short' | 'too_many_attempts' | 'wrong_current_password' | 'wrong_email_or_password';
 
 /**
  * ErrorResponse
@@ -81,6 +93,10 @@ export type ErrorResponse = {
      * Fields
      */
     fields: Array<string>;
+    /**
+     * Retry After
+     */
+    retry_after: number | null;
 };
 
 /**
@@ -388,6 +404,72 @@ export type ChangePasswordResponses = {
 };
 
 export type ChangePasswordResponse = ChangePasswordResponses[keyof ChangePasswordResponses];
+
+export type ConfirmEmailData = {
+    body: ConfirmEmailForm;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/confirm-email';
+};
+
+export type ConfirmEmailErrors = {
+    /**
+     * `foreign_origin`: The Origin header must be the address of the web app
+     */
+    403: ErrorResponse;
+    /**
+     * `link_expired`: This link has expired, has been used or was never valid
+     */
+    410: ErrorResponse;
+    /**
+     * `invalid_request`: Some fields are missing or wrong
+     */
+    422: ErrorResponse;
+};
+
+export type ConfirmEmailError = ConfirmEmailErrors[keyof ConfirmEmailErrors];
+
+export type ConfirmEmailResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type ConfirmEmailResponse = ConfirmEmailResponses[keyof ConfirmEmailResponses];
+
+export type SendConfirmationMessageData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/confirmation-message';
+};
+
+export type SendConfirmationMessageErrors = {
+    /**
+     * `not_signed_in`: Sign in first
+     */
+    401: ErrorResponse;
+    /**
+     * `foreign_origin`: The Origin header must be the address of the web app
+     */
+    403: ErrorResponse;
+    /**
+     * `too_many_attempts`: Too many attempts. Try again after `retry_after` seconds
+     */
+    429: ErrorResponse;
+};
+
+export type SendConfirmationMessageError = SendConfirmationMessageErrors[keyof SendConfirmationMessageErrors];
+
+export type SendConfirmationMessageResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type SendConfirmationMessageResponse = SendConfirmationMessageResponses[keyof SendConfirmationMessageResponses];
 
 export type RecoverPasswordData = {
     body?: never;

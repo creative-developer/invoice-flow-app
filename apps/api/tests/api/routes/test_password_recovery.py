@@ -16,6 +16,7 @@ async def test_recover_and_reset_password(
     client: AsyncClient, outbox: list[SentEmail]
 ) -> None:
     person = await sign_up(client)
+    outbox.clear()
     new_password = random_lower_string()
 
     r = await client.post(f"{settings.API_V1_STR}/password-recovery/{person.email}")

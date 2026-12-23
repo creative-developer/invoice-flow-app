@@ -50,6 +50,14 @@ class ChangePasswordForm(BaseModel):
     new_password: NewPasswordText
 
 
+class ConfirmEmailForm(BaseModel):
+    token: Annotated[
+        str,
+        AfterValidator(_check_encodable),
+        Field(description="The `token` from the address of the emailed link"),
+    ]
+
+
 # Generic message
 class Message(BaseModel):
     message: str

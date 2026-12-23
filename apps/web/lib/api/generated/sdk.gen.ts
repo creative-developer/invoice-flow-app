@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, HealthCheckData, HealthCheckResponses, ReadCurrentPersonData, ReadCurrentPersonErrors, ReadCurrentPersonResponses, RecoverPasswordData, RecoverPasswordErrors, RecoverPasswordResponses, RefreshSessionData, RefreshSessionErrors, RefreshSessionResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, SignInData, SignInErrors, SignInResponses, SignOutData, SignOutErrors, SignOutOnAllDevicesData, SignOutOnAllDevicesErrors, SignOutOnAllDevicesResponses, SignOutResponses, SignUpData, SignUpErrors, SignUpResponses } from './types.gen';
+import type { ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, ConfirmEmailData, ConfirmEmailErrors, ConfirmEmailResponses, HealthCheckData, HealthCheckResponses, ReadCurrentPersonData, ReadCurrentPersonErrors, ReadCurrentPersonResponses, RecoverPasswordData, RecoverPasswordErrors, RecoverPasswordResponses, RefreshSessionData, RefreshSessionErrors, RefreshSessionResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, SendConfirmationMessageData, SendConfirmationMessageErrors, SendConfirmationMessageResponses, SignInData, SignInErrors, SignInResponses, SignOutData, SignOutErrors, SignOutOnAllDevicesData, SignOutOnAllDevicesErrors, SignOutOnAllDevicesResponses, SignOutResponses, SignUpData, SignUpErrors, SignUpResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -22,6 +22,8 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
  * Sign Up
  *
  * Create a person with their own workspace and sign them in.
+ *
+ * A message with a link to confirm the email is sent to them.
  *
  * The session is in the `access_token` and `refresh_token` cookies.
  */
@@ -137,6 +139,37 @@ export const changePassword = <ThrowOnError extends boolean = false>(options: Op
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+/**
+ * Confirm Email
+ *
+ * Use up the link from the confirmation message.
+ *
+ * It works without a session and does not start one.
+ */
+export const confirmEmail = <ThrowOnError extends boolean = false>(options: Options<ConfirmEmailData, ThrowOnError>): RequestResult<ConfirmEmailResponses, ConfirmEmailErrors, ThrowOnError> => (options.client ?? client).post<ConfirmEmailResponses, ConfirmEmailErrors, ThrowOnError>({
+    url: '/api/v1/auth/confirm-email',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Send Confirmation Message
+ *
+ * Send the confirmation message again. The link from the previous one stops working.
+ */
+export const sendConfirmationMessage = <ThrowOnError extends boolean = false>(options?: Options<SendConfirmationMessageData, ThrowOnError>): RequestResult<SendConfirmationMessageResponses, SendConfirmationMessageErrors, ThrowOnError> => (options?.client ?? client).post<SendConfirmationMessageResponses, SendConfirmationMessageErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'access_token',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/auth/confirmation-message',
+    ...options
 });
 
 /**

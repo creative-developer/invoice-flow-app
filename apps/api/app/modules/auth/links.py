@@ -1,0 +1,63 @@
+"""One-time links sent by email. The caller commits.
+
+A person has at most one working link of each kind: a new one takes the place of
+the previous one, and using a link deletes it.
+"""
+
+import uuid
+from datetime import datetime, timedelta
+
+from fastapi import status
+from sqlalchemy import delete
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.errors import ErrorCode, Refusal
+from app.modules.auth.models import EmailedLink, LinkKind
+from app.modules.auth.security import create_random_token, hash_random_token
+
+LINK_LIFETIMES = {LinkKind.CONFIRM_EMAIL: timedelta(hours=24)}
+
+
+class LinkExpired(Refusal):
+    status_code = status.HTTP_410_GONE
+    code = ErrorCode.LINK_EXPIRED
+    message = "This link has expired, has been used or was never valid"
+
+
+async def create_link(
+    session: AsyncSession, *, kind: LinkKind, person_id: uuid.UUID, now: datetime
+) -> str:
+    """The token to put in the link. It cancels the person's previous link."""
+    token = create_random_token()
+    values = {
+        "token_hash": hash_random_token(token),
+        "expires_at": now + LINK_LIFETIMES[kind],
+    }
+    await session.execute(
+        insert(EmailedLink)
+        .values(person_id=person_id, kind=kind, **values)
+        .on_conflict_do_update(
+            index_elements=[EmailedLink.person_id, EmailedLink.kind], set_=values
+        )
+    )
+    return token
+
+
+async def use_link(
+    session: AsyncSession, *, kind: LinkKind, token: str, now: datetime
+) -> uuid.UUID:
+    """The person the link was sent to. The link does not work again."""
+    # One statement, so of two simultaneous requests only one gets the person
+    person_id: uuid.UUID | None = await session.scalar(
+        delete(EmailedLink)
+        .where(
+            EmailedLink.kind == kind,
+            EmailedLink.token_hash == hash_random_token(token),
+            EmailedLink.expires_at > now,
+        )
+        .returning(EmailedLink.person_id)
+    )
+    if not person_id:
+        raise LinkExpired
+    return person_id
