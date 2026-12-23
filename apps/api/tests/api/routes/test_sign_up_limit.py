@@ -5,7 +5,7 @@ import pytest
 from httpx import AsyncClient, Response
 
 from tests.conftest import Clock, open_browser
-from tests.utils.user import read_me, send_sign_up
+from tests.utils.user import read_me, send_sign_up, use_up_the_sign_up_limit
 from tests.utils.utils import (
     assert_too_many_attempts,
     random_email,
@@ -15,12 +15,6 @@ from tests.utils.utils import (
 
 async def try_sign_up(client: AsyncClient) -> Response:
     return await send_sign_up(client, email=random_email())
-
-
-async def use_up_the_limit(client: AsyncClient) -> None:
-    for _ in range(10):
-        r = await try_sign_up(client)
-        assert r.status_code == 201, r.text
 
 
 async def test_ten_sign_ups_an_hour_from_one_ip(clock: Clock) -> None:
@@ -76,7 +70,7 @@ async def test_invalid_form_and_refused_password_do_not_count(
         r = await send_sign_up(client, email="not-an-email")
         assert r.json()["code"] == "invalid_request"
 
-    await use_up_the_limit(client)
+    await use_up_the_sign_up_limit(client)
     assert_too_many_attempts(await try_sign_up(client), retry_after=timedelta(hours=1))
 
 

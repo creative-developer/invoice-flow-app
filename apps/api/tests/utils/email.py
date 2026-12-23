@@ -1,5 +1,7 @@
 import re
 
+from httpx import Response
+
 from app.core.config import settings
 from tests.conftest import SentEmail
 
@@ -12,3 +14,8 @@ def token_from_link(email: SentEmail, *, page: str) -> str:
     )
     assert link, email.html
     return link[1]
+
+
+def assert_link_expired(r: Response) -> None:
+    assert r.status_code == 410
+    assert r.json()["code"] == "link_expired"

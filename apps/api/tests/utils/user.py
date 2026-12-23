@@ -43,6 +43,15 @@ async def sign_up(client: AsyncClient) -> Person:
     return person
 
 
+async def use_up_the_sign_up_limit(
+    client: AsyncClient, headers: dict[str, str] | None = None
+) -> None:
+    client.headers.update(headers or {})
+    for _ in range(10):
+        r = await send_sign_up(client, email=random_email())
+        assert r.status_code == 201, r.text
+
+
 async def read_me(client: AsyncClient) -> Response:
     return await client.get(f"{settings.API_V1_STR}/me")
 

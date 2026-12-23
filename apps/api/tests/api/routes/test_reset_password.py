@@ -4,16 +4,23 @@ from typing import Any
 
 import pytest
 from emails.message import Message as OutgoingEmail
-from httpx import ASGITransport, AsyncClient, Response
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncEngine
 from starlette.types import Message, Receive, Scope, Send
 
 from app.main import app
 from tests.conftest import Clock, SentEmail, open_browser
-from tests.utils.email import token_from_link
+from tests.utils.email import assert_link_expired, token_from_link
 from tests.utils.reset import NEW_PASSWORD, ask_for_reset, get_reset_token, reset
-from tests.utils.user import read_me, refresh, send_sign_up, sign_in, sign_up
+from tests.utils.user import (
+    assert_not_signed_in,
+    read_me,
+    refresh,
+    send_sign_up,
+    sign_in,
+    sign_up,
+)
 from tests.utils.utils import random_email, random_lower_string
 
 
@@ -33,7 +40,7 @@ async def test_link_from_the_message_sets_a_new_password_on_any_device(
 
         assert r.status_code == 204, r.text
         assert "set-cookie" not in r.headers
-        assert (await read_me(phone)).status_code == 401
+        assert_not_signed_in(await read_me(phone))
         old = await sign_in(phone, email=person.email, password=person.password)
         assert old.status_code == 401
         new = await sign_in(phone, email=person.email, password=NEW_PASSWORD)
@@ -58,9 +65,7 @@ async def test_reset_shuts_out_a_stranger_who_signed_up_with_the_email(
         assert (await reset(client, token)).status_code == 204
 
         for device in (strangers_phone, strangers_laptop):
-            r = await refresh(device)
-            assert r.status_code == 401
-            assert r.json()["code"] == "not_signed_in"
+            assert_not_signed_in(await refresh(device))
             r = await sign_in(device, email=stranger.email, password=stranger.password)
             assert r.status_code == 401
             assert r.json()["code"] == "wrong_email_or_password"
@@ -97,7 +102,7 @@ async def test_simultaneous_sign_in_with_the_old_password_does_not_survive(
         )
         assert r.status_code == 204
         for device in devices:
-            assert (await refresh(device)).status_code == 401
+            assert_not_signed_in(await refresh(device))
 
 
 async def test_answer_is_the_same_and_sent_first_for_known_and_unknown_emails(
@@ -216,11 +221,6 @@ async def test_parallel_requests_send_one_message(
 
     assert [r.status_code for r in answers] == [204] * 5
     assert len(outbox) == 1
-
-
-def assert_link_expired(r: Response) -> None:
-    assert r.status_code == 410
-    assert r.json()["code"] == "link_expired"
 
 
 async def test_link_works_once(client: AsyncClient, outbox: list[SentEmail]) -> None:

@@ -9,19 +9,10 @@ from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 from app.core.config import settings
 from app.main import app
 from tests.conftest import open_browser
-from tests.utils.user import send_sign_up
+from tests.utils.user import send_sign_up, use_up_the_sign_up_limit
 from tests.utils.utils import random_email
 
 PROXY = "192.0.2.10"
-
-
-async def use_up_the_limit(
-    client: AsyncClient, headers: dict[str, str] | None = None
-) -> None:
-    client.headers.update(headers or {})
-    for _ in range(10):
-        r = await send_sign_up(client, email=random_email())
-        assert r.status_code == 201, r.text
 
 
 async def is_over_the_limit(
@@ -64,7 +55,7 @@ async def test_ipv4_counts_by_address_and_ipv6_by_64_prefix(
     one: str, other: str, together: bool
 ) -> None:
     async with open_browser(ip=one) as first, open_browser(ip=other) as second:
-        await use_up_the_limit(first)
+        await use_up_the_sign_up_limit(first)
 
         assert await is_over_the_limit(second) is together
 
@@ -77,7 +68,7 @@ async def test_ipv4_counts_by_address_and_ipv6_by_64_prefix(
 async def test_forged_address_does_not_avoid_the_limit(
     client: AsyncClient, header: str
 ) -> None:
-    await use_up_the_limit(client)
+    await use_up_the_sign_up_limit(client)
 
     value = "for=6.6.6.6" if header == "Forwarded" else "6.6.6.6"
     assert await is_over_the_limit(client, {header: value})
@@ -86,7 +77,7 @@ async def test_forged_address_does_not_avoid_the_limit(
 @pytest.mark.usefixtures("clock")
 async def test_header_of_the_host_gives_the_address(client_ip_header: str) -> None:
     async with open_browser(ip=PROXY) as host:
-        await use_up_the_limit(host, {client_ip_header: "203.0.113.20"})
+        await use_up_the_sign_up_limit(host, {client_ip_header: "203.0.113.20"})
 
         assert await is_over_the_limit(host, {"X-Forwarded-For": "6.6.6.6"})
         assert not await is_over_the_limit(host, {client_ip_header: "203.0.113.21"})
@@ -97,7 +88,7 @@ async def test_header_without_one_valid_address_is_ignored(
     client: AsyncClient, client_ip_header: str
 ) -> None:
     # The connection's address is counted instead
-    await use_up_the_limit(client)
+    await use_up_the_sign_up_limit(client)
 
     for value in ("junk", "", "6.6.6.6, 7.7.7.7", "6.6.6.6/8"):
         assert await is_over_the_limit(client, {client_ip_header: value})
@@ -116,7 +107,7 @@ async def test_header_without_one_valid_address_is_ignored(
 
 @pytest.mark.usefixtures("clock")
 async def test_configured_proxy_gives_the_address(behind_proxy: AsyncClient) -> None:
-    await use_up_the_limit(behind_proxy, {"X-Forwarded-For": "203.0.113.30"})
+    await use_up_the_sign_up_limit(behind_proxy, {"X-Forwarded-For": "203.0.113.30"})
 
     # A proxy keeps what the client sent on the left and adds the real address
     forged = {"X-Forwarded-For": "6.6.6.6, 203.0.113.30"}
@@ -129,7 +120,7 @@ async def test_configured_proxy_gives_the_address(behind_proxy: AsyncClient) -> 
 async def test_different_values_that_are_not_addresses_count_together(
     behind_proxy: AsyncClient,
 ) -> None:
-    await use_up_the_limit(behind_proxy, {"X-Forwarded-For": "junk"})
+    await use_up_the_sign_up_limit(behind_proxy, {"X-Forwarded-For": "junk"})
 
     assert await is_over_the_limit(behind_proxy, {"X-Forwarded-For": "rubbish"})
 
@@ -143,7 +134,7 @@ async def test_counted_address_is_logged_when_the_limit_is_hit(
     caplog: pytest.LogCaptureFixture, ip: str, logged: str
 ) -> None:
     async with open_browser(ip=ip) as c:
-        await use_up_the_limit(c)
+        await use_up_the_sign_up_limit(c)
         assert logged not in caplog.text
 
         assert await is_over_the_limit(c)

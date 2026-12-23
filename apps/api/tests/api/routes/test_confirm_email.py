@@ -9,8 +9,8 @@ from httpx import AsyncClient, Response
 
 from app.core.config import settings
 from tests.conftest import Clock, SentEmail, open_browser
-from tests.utils.email import token_from_link
-from tests.utils.user import read_me, refresh, sign_up
+from tests.utils.email import assert_link_expired, token_from_link
+from tests.utils.user import assert_not_signed_in, read_me, refresh, sign_up
 from tests.utils.utils import assert_too_many_attempts
 
 
@@ -40,13 +40,8 @@ async def test_link_from_the_sign_up_message_confirms_the_email_on_any_device(
 
         assert r.status_code == 204, r.text
         assert "set-cookie" not in r.headers
-        assert (await read_me(phone)).status_code == 401
+        assert_not_signed_in(await read_me(phone))
     assert await is_confirmed(client) is True
-
-
-def assert_link_expired(r: Response) -> None:
-    assert r.status_code == 410
-    assert r.json()["code"] == "link_expired"
 
 
 async def test_link_works_once(client: AsyncClient, outbox: list[SentEmail]) -> None:
@@ -140,8 +135,7 @@ async def test_asking_again_requires_being_signed_in(
 ) -> None:
     r = await ask_again(client)
 
-    assert r.status_code == 401
-    assert r.json()["code"] == "not_signed_in"
+    assert_not_signed_in(r)
     assert outbox == []
 
 
