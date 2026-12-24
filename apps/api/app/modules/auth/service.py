@@ -23,7 +23,12 @@ from app.modules.auth.limits import (
     clear_wrong_passwords,
     count_attempt,
 )
-from app.modules.auth.links import create_link, use_link
+from app.modules.auth.links import (
+    cancel_link,
+    create_link,
+    find_link_person,
+    use_link,
+)
 from app.modules.auth.models import (
     CountedAction,
     LinkKind,
@@ -201,13 +206,16 @@ async def reset_password(
 ) -> None:
     # Before the link is used, so that a refused password leaves it working
     check_new_password(new_password)
-    person_id = await use_link(
+    person_id = await find_link_person(
         session, kind=LinkKind.RESET_PASSWORD, token=token, now=now
     )
     user = await session.get_one(User, person_id)
-    # Before the password: a sign-in locks the count and then the person too, and
-    # in the opposite order the two could deadlock
+    # The count, then the person, then the link: a sign-in and a password change lock
+    # them in this order too, and in another order two of them could deadlock
     await clear_wrong_passwords(session, email=user.email)
+    await session.refresh(user, with_for_update=True)
+    # Refused if the link was used or cancelled while this request waited
+    await use_link(session, kind=LinkKind.RESET_PASSWORD, token=token, now=now)
     await session.execute(
         update(User)
         .where(User.id == person_id)
@@ -306,7 +314,7 @@ async def change_password(
     client_ip: str,
     now: datetime,
 ) -> None:
-    """Set the new password and end every session except the given one."""
+    """Set the new password, end every other session and cancel the reset link."""
     check_new_password(new_password)
     if not await _check_password(
         session,
@@ -322,6 +330,8 @@ async def change_password(
             UserSession.person_id == user.id, UserSession.id != session_id
         )
     )
+    # Otherwise whoever reads the person's mail could undo the change
+    await cancel_link(session, kind=LinkKind.RESET_PASSWORD, person_id=user.id)
 
 
 async def get_user_by_email(*, session: AsyncSession, email: str) -> User | None:

@@ -127,7 +127,8 @@ export const signOutOnAllDevices = <ThrowOnError extends boolean = false>(option
 /**
  * Change Password
  *
- * Change the password and end every other session. This one goes on.
+ * Change the password and end every other session. This one goes on. A link to
+ * reset the password that was sent before stops working.
  *
  * A wrong current password counts towards the same limits as one at sign-in, and
  * during a block even the correct one is refused.

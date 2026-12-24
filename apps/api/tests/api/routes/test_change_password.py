@@ -1,9 +1,11 @@
 import asyncio
 
 import pytest
-from httpx import AsyncClient
+from httpx import AsyncClient, Response
 
-from tests.conftest import open_browser
+from tests.conftest import SentEmail, open_browser
+from tests.utils.email import assert_link_expired
+from tests.utils.reset import get_reset_token, reset
 from tests.utils.user import (
     assert_not_signed_in,
     change_password,
@@ -54,6 +56,62 @@ async def test_only_the_new_password_signs_in_after_the_change(
         assert old.status_code == 401
         new = await sign_in(other_device, email=person.email, password=NEW_PASSWORD)
         assert new.status_code == 204
+
+
+async def test_changing_the_password_cancels_the_reset_link(
+    client: AsyncClient, outbox: list[SentEmail]
+) -> None:
+    person = await sign_up(client)
+    token = await get_reset_token(client, outbox, person.email)
+
+    r = await change_password(client, current=person.password, new=NEW_PASSWORD)
+    assert r.status_code == 204, r.text
+
+    assert_link_expired(await reset(client, token, "a-password-from-the-link"))
+    r = await sign_in(client, email=person.email, password=NEW_PASSWORD)
+    assert r.status_code == 204
+
+
+async def test_wrong_current_password_keeps_the_reset_link(
+    client: AsyncClient, outbox: list[SentEmail]
+) -> None:
+    person = await sign_up(client)
+    token = await get_reset_token(client, outbox, person.email)
+
+    r = await change_password(client, current="not-the-password", new=NEW_PASSWORD)
+    assert r.status_code == 400
+
+    assert (await reset(client, token)).status_code == 204
+
+
+# Spread over the change, so that the reset meets each of its steps
+@pytest.mark.parametrize("delay", [n * 0.015 for n in range(10)])
+async def test_only_one_of_a_simultaneous_change_and_reset_succeeds(
+    client: AsyncClient, outbox: list[SentEmail], delay: float
+) -> None:
+    person = await sign_up(client)
+    token = await get_reset_token(client, outbox, person.email)
+    password_from_link = "a-password-from-the-link"
+
+    async def reset_a_little_later() -> Response:
+        await asyncio.sleep(delay)
+        return await reset(client, token, password_from_link)
+
+    # A deadlock between them would be an error of the server
+    changed, was_reset = await asyncio.gather(
+        change_password(client, current=person.password, new=NEW_PASSWORD),
+        reset_a_little_later(),
+    )
+
+    if changed.status_code == 204:
+        assert_link_expired(was_reset)
+        password = NEW_PASSWORD
+    else:
+        assert changed.status_code == 400
+        assert was_reset.status_code == 204
+        password = password_from_link
+    r = await sign_in(client, email=person.email, password=password)
+    assert r.status_code == 204
 
 
 async def test_wrong_current_password_changes_nothing(client: AsyncClient) -> None:

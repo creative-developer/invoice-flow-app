@@ -1,14 +1,14 @@
 """One-time links sent by email. The caller commits.
 
 A person has at most one working link of each kind: a new one takes the place of
-the previous one, and using a link deletes it.
+the previous one, and using or cancelling a link deletes it.
 """
 
 import uuid
 from datetime import datetime, timedelta
 
 from fastapi import status
-from sqlalchemy import delete
+from sqlalchemy import ColumnElement, and_, delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -47,6 +47,26 @@ async def create_link(
     return token
 
 
+def _is_working_link(kind: LinkKind, token: str, now: datetime) -> ColumnElement[bool]:
+    return and_(
+        EmailedLink.kind == kind,
+        EmailedLink.token_hash == hash_random_token(token),
+        EmailedLink.expires_at > now,
+    )
+
+
+async def find_link_person(
+    session: AsyncSession, *, kind: LinkKind, token: str, now: datetime
+) -> uuid.UUID:
+    """The person the link was sent to. It goes on working, so `use_link` decides."""
+    person_id = await session.scalar(
+        select(EmailedLink.person_id).where(_is_working_link(kind, token, now))
+    )
+    if not person_id:
+        raise LinkExpired
+    return person_id
+
+
 async def use_link(
     session: AsyncSession, *, kind: LinkKind, token: str, now: datetime
 ) -> uuid.UUID:
@@ -54,13 +74,20 @@ async def use_link(
     # One statement, so of two simultaneous requests only one gets the person
     person_id: uuid.UUID | None = await session.scalar(
         delete(EmailedLink)
-        .where(
-            EmailedLink.kind == kind,
-            EmailedLink.token_hash == hash_random_token(token),
-            EmailedLink.expires_at > now,
-        )
+        .where(_is_working_link(kind, token, now))
         .returning(EmailedLink.person_id)
     )
     if not person_id:
         raise LinkExpired
     return person_id
+
+
+async def cancel_link(
+    session: AsyncSession, *, kind: LinkKind, person_id: uuid.UUID
+) -> None:
+    """Make the person's link stop working, if there is one."""
+    await session.execute(
+        delete(EmailedLink).where(
+            EmailedLink.person_id == person_id, EmailedLink.kind == kind
+        )
+    )
