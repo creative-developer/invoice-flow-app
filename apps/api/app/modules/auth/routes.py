@@ -1,122 +1,272 @@
-from typing import Annotated, Any
+from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Response, status
 from fastapi.concurrency import run_in_threadpool
-from fastapi.security import OAuth2PasswordRequestForm
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.client_ip import ClientIp
 from app.core.clock import Now
 from app.core.db import SessionDep
 from app.core.email import send_email
-from app.core.errors import InvalidRequest, describe_refusals
+from app.core.errors import InvalidRequest, NotSignedIn, describe_refusals
 from app.core.origin import ForeignOrigin
-from app.modules.auth import security, service
-from app.modules.auth.deps import CurrentUser
-from app.modules.auth.emails import generate_reset_password_email
+from app.modules.auth import service
+from app.modules.auth.cookies import clear_session_cookies, set_session_cookies
+from app.modules.auth.deps import (
+    CurrentSignIn,
+    CurrentUser,
+    RefreshTokenCookie,
+    SignedInPersonId,
+)
+from app.modules.auth.limits import TooManyAttempts
+from app.modules.auth.links import LinkExpired
+from app.modules.auth.passwords import PASSWORD_REFUSALS
 from app.modules.auth.schemas import (
-    Message,
-    NewPassword,
-    Token,
-    UpdatePassword,
-    UserPublic,
+    ChangePasswordForm,
+    ConfirmEmailForm,
+    RequestPasswordResetForm,
+    ResetPasswordForm,
+    SignInForm,
 )
 
-# Shared by the template's routes until later tickets replace them
-REFUSALS = describe_refusals(ForeignOrigin, InvalidRequest)
-
-login_router = APIRouter(tags=["login"], responses=REFUSALS)
-users_router = APIRouter(prefix="/users", tags=["users"], responses=REFUSALS)
+confirmation_router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-@login_router.post("/login/access-token")
-async def login_access_token(
+@confirmation_router.post(
+    "/confirm-email",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=describe_refusals(ForeignOrigin, LinkExpired, InvalidRequest),
+)
+async def confirm_email(session: SessionDep, form: ConfirmEmailForm, now: Now) -> None:
+    """
+    Use up the link from the confirmation message.
+
+    It works without a session and does not start one.
+    """
+    await service.confirm_email(session, token=form.token, now=now)
+    await session.commit()
+
+
+@confirmation_router.post(
+    "/confirmation-message",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=describe_refusals(NotSignedIn, ForeignOrigin, TooManyAttempts),
+)
+async def send_confirmation_message(
     session: SessionDep,
-    form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
+    person_id: SignedInPersonId,
+    background_tasks: BackgroundTasks,
     now: Now,
-) -> Token:
+) -> None:
     """
-    OAuth2 compatible token login, get an access token for future requests
+    Send the confirmation message again. The link from the previous one stops working.
     """
-    user = await service.authenticate(
-        session=session, email=form_data.username, password=form_data.password
+    message = await service.create_confirmation_message(
+        session, person_id=person_id, now=now
     )
-    if not user:
-        raise HTTPException(status_code=400, detail="Incorrect email or password")
-    # Signing in may have replaced an outdated password hash
     await session.commit()
-    return Token(access_token=security.create_access_token(user.id, now=now))
+    background_tasks.add_task(send_email, message)
 
 
-@login_router.post("/login/test-token", response_model=UserPublic)
-async def test_token(current_user: CurrentUser) -> Any:
+password_reset_router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+@password_reset_router.post(
+    "/request-password-reset",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=describe_refusals(ForeignOrigin, InvalidRequest),
+)
+async def request_password_reset(
+    session: SessionDep,
+    form: RequestPasswordResetForm,
+    background_tasks: BackgroundTasks,
+    now: Now,
+) -> None:
     """
-    Test access token
+    Send a message with a link to set a new password. The link from the previous
+    one stops working.
+
+    The answer is always the same. It does not tell whether anyone has signed up
+    with this email, or that no message was sent because of the limit: 1 a minute
+    and 5 an hour.
     """
-    return current_user
+    # Everything that depends on the email happens after the answer is sent, so
+    # the time to answer does not reveal whether the email is known either
+    background_tasks.add_task(_send_reset_message, session, email=form.email, now=now)
 
 
-@login_router.post("/password-recovery/{email}")
-async def recover_password(email: str, session: SessionDep) -> Message:
-    """
-    Password Recovery
-    """
-    user = await service.get_user_by_email(session=session, email=email)
+async def _send_reset_message(
+    session: AsyncSession, *, email: str, now: datetime
+) -> None:
+    message = await service.create_reset_message(session, email=email, now=now)
+    if message:
+        await session.commit()
+        await run_in_threadpool(send_email, message)
 
-    # Always return the same response to prevent email enumeration attacks
-    # Only send email if user actually exists
-    if user:
-        password_reset_token = security.generate_password_reset_token(email=email)
-        email_data = generate_reset_password_email(
-            email_to=user.email, email=email, token=password_reset_token
-        )
-        await run_in_threadpool(
-            send_email,
-            email_to=user.email,
-            subject=email_data.subject,
-            html_content=email_data.html_content,
-        )
-    return Message(
-        message="If that email is registered, we sent a password recovery link"
+
+@password_reset_router.post(
+    "/reset-password",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=describe_refusals(
+        ForeignOrigin, LinkExpired, InvalidRequest, *PASSWORD_REFUSALS
+    ),
+)
+async def reset_password(
+    session: SessionDep, form: ResetPasswordForm, now: Now
+) -> None:
+    """
+    Set a new password and use up the link from the reset message.
+
+    It also confirms the email, ends every session of the person and clears the
+    wrong passwords counted for the email, with any block. It works without a
+    session and does not start one.
+    """
+    await service.reset_password(
+        session, token=form.token, new_password=form.new_password, now=now
     )
-
-
-@login_router.post("/reset-password/")
-async def reset_password(session: SessionDep, body: NewPassword) -> Message:
-    """
-    Reset password
-    """
-    email = security.verify_password_reset_token(token=body.token)
-    if not email:
-        raise HTTPException(status_code=400, detail="Invalid token")
-    user = await service.get_user_by_email(session=session, email=email)
-    if not user:
-        # Don't reveal that the user doesn't exist - use same error as invalid token
-        raise HTTPException(status_code=400, detail="Invalid token")
-    await service.set_password(user=user, password=body.new_password)
     await session.commit()
-    return Message(message="Password updated successfully")
 
 
-@users_router.patch("/me/password", response_model=Message)
-async def update_password_me(
-    *, session: SessionDep, body: UpdatePassword, current_user: CurrentUser
-) -> Any:
+session_router = APIRouter(
+    prefix="/auth", tags=["auth"], responses=describe_refusals(ForeignOrigin)
+)
+
+
+@session_router.post(
+    "/sign-in",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=describe_refusals(
+        service.WrongEmailOrPassword, InvalidRequest, TooManyAttempts
+    ),
+)
+async def sign_in(
+    session: SessionDep,
+    form: SignInForm,
+    response: Response,
+    client_ip: ClientIp,
+    now: Now,
+) -> None:
     """
-    Update own password.
+    Sign in with an email and a password.
+
+    10 wrong passwords in a row block the email for 1 hour, and each further 10 for
+    24 hours. During a block even the correct password is refused. Resetting the
+    password ends it. One IP can send 50 wrong passwords in 15 minutes.
+
+    The session is in the `access_token` and `refresh_token` cookies.
     """
-    verified, _ = await run_in_threadpool(
-        security.verify_password, body.current_password, current_user.hashed_password
+    person_id = await service.authenticate(
+        session,
+        email=form.email,
+        password=form.password,
+        client_ip=client_ip,
+        now=now,
     )
-    if not verified:
-        raise HTTPException(status_code=400, detail="Incorrect password")
-    if body.current_password == body.new_password:
-        raise HTTPException(
-            status_code=400, detail="New password cannot be the same as the current one"
-        )
-    await service.set_password(user=current_user, password=body.new_password)
+    tokens = await service.start_session(
+        session, person_id=person_id, now=now, remember_me=form.remember_me
+    )
     await session.commit()
-    return Message(message="Password updated successfully")
+    set_session_cookies(response, tokens)
+
+
+@session_router.post(
+    "/refresh",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=describe_refusals(NotSignedIn),
+)
+async def refresh_session(
+    session: SessionDep, refresh_token: RefreshTokenCookie, response: Response, now: Now
+) -> None:
+    """
+    Renew the session: both cookies are replaced.
+
+    A refresh token works once. Using it again later than 10 seconds after that
+    ends the session.
+    """
+    if not refresh_token:
+        raise NotSignedIn
+    tokens = await service.refresh_session(
+        session, refresh_token=refresh_token, now=now
+    )
+    await session.commit()
+    set_session_cookies(response, tokens)
+
+
+@session_router.post("/sign-out", status_code=status.HTTP_204_NO_CONTENT)
+async def sign_out(
+    session: SessionDep, refresh_token: RefreshTokenCookie, response: Response
+) -> None:
+    """
+    End the current session and clear its cookies.
+
+    Only the refresh token is needed. Without one, or if the session has already
+    ended, the cookies are cleared all the same.
+    """
+    if refresh_token:
+        await service.end_session(session, refresh_token=refresh_token)
+        await session.commit()
+    clear_session_cookies(response)
+
+
+@session_router.post(
+    "/sign-out-on-all-devices",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=describe_refusals(NotSignedIn),
+)
+async def sign_out_on_all_devices(
+    session: SessionDep, person_id: SignedInPersonId, response: Response
+) -> None:
+    """
+    End every session of the person and clear this device's cookies.
+
+    Another device can keep working until its access token expires, up to 10 minutes.
+    """
+    await service.end_all_sessions(session, person_id=person_id)
+    await session.commit()
+    clear_session_cookies(response)
+
+
+@session_router.post(
+    "/change-password",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=describe_refusals(
+        NotSignedIn,
+        service.WrongCurrentPassword,
+        InvalidRequest,
+        *PASSWORD_REFUSALS,
+        TooManyAttempts,
+    ),
+)
+async def change_password(
+    session: SessionDep,
+    form: ChangePasswordForm,
+    signed_in: CurrentSignIn,
+    user: CurrentUser,
+    client_ip: ClientIp,
+    now: Now,
+) -> None:
+    """
+    Change the password and end every other session. This one goes on. A link to
+    reset the password that was sent before stops working.
+
+    A wrong current password counts towards the same limits as one at sign-in, and
+    during a block even the correct one is refused.
+
+    Another device can keep working until its access token expires, up to 10 minutes.
+    """
+    await service.change_password(
+        session,
+        user=user,
+        session_id=signed_in.session_id,
+        current_password=form.current_password,
+        new_password=form.new_password,
+        client_ip=client_ip,
+        now=now,
+    )
+    await session.commit()
 
 
 router = APIRouter()
-router.include_router(login_router)
-router.include_router(users_router)
+router.include_router(session_router)
+router.include_router(confirmation_router)
+router.include_router(password_reset_router)

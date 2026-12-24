@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from http.cookies import SimpleCookie
 
 from httpx import AsyncClient, Response
 
@@ -42,18 +43,58 @@ async def sign_up(client: AsyncClient) -> Person:
     return person
 
 
+async def use_up_the_sign_up_limit(
+    client: AsyncClient, headers: dict[str, str] | None = None
+) -> None:
+    client.headers.update(headers or {})
+    for _ in range(10):
+        r = await send_sign_up(client, email=random_email())
+        assert r.status_code == 201, r.text
+
+
 async def read_me(client: AsyncClient) -> Response:
     return await client.get(f"{settings.API_V1_STR}/me")
 
 
-async def sign_in(client: AsyncClient, *, email: str, password: str) -> Response:
+def read_cookies(response: Response) -> SimpleCookie:
+    """The cookies this response sets, with their attributes."""
+    cookies = SimpleCookie()
+    for header in response.headers.get_list("set-cookie"):
+        cookies.load(header)
+    return cookies
+
+
+async def sign_in(
+    client: AsyncClient, *, email: str, password: str, remember_me: bool | None = None
+) -> Response:
+    form: dict[str, str | bool] = {"email": email, "password": password}
+    if remember_me is not None:
+        form["remember_me"] = remember_me
+    return await client.post(f"{settings.API_V1_STR}/auth/sign-in", json=form)
+
+
+async def refresh(client: AsyncClient, *, token: str | None = None) -> Response:
+    """Renew the client's session, or the one of an older token if it is given."""
+    # Not taken from the client's cookies, where the two would be sent together
+    headers = {"Cookie": f"refresh_token={token}"} if token else None
+    return await client.post(f"{settings.API_V1_STR}/auth/refresh", headers=headers)
+
+
+async def sign_out(client: AsyncClient) -> Response:
+    return await client.post(f"{settings.API_V1_STR}/auth/sign-out")
+
+
+def assert_not_signed_in(r: Response) -> None:
+    assert r.status_code == 401
+    assert r.json()["code"] == "not_signed_in"
+
+
+async def sign_out_on_all_devices(client: AsyncClient) -> Response:
+    return await client.post(f"{settings.API_V1_STR}/auth/sign-out-on-all-devices")
+
+
+async def change_password(client: AsyncClient, *, current: str, new: str) -> Response:
     return await client.post(
-        f"{settings.API_V1_STR}/login/access-token",
-        data={"username": email, "password": password},
+        f"{settings.API_V1_STR}/auth/change-password",
+        json={"current_password": current, "new_password": new},
     )
-
-
-async def auth_headers(client: AsyncClient, person: Person) -> dict[str, str]:
-    r = await sign_in(client, email=person.email, password=person.password)
-    assert r.status_code == 200, r.text
-    return {"Authorization": f"Bearer {r.json()['access_token']}"}

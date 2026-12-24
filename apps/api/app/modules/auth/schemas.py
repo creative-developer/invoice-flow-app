@@ -1,11 +1,8 @@
-import uuid
-from datetime import datetime
 from typing import Annotated
 
 from pydantic import (
     AfterValidator,
     BaseModel,
-    ConfigDict,
     EmailStr,
     Field,
     StringConstraints,
@@ -30,41 +27,44 @@ def _check_encodable(value: str) -> str:
     return value
 
 
+PasswordText = Annotated[str, AfterValidator(_check_encodable)]
+
 # The length and the common passwords are checked by check_new_password(),
 # because each has its own error code
 NewPasswordText = Annotated[
-    str,
-    AfterValidator(_check_encodable),
+    PasswordText,
     Field(description="8 to 128 characters, and not one of the most common passwords"),
 ]
 
 
-class UpdatePassword(BaseModel):
-    current_password: str = Field(min_length=8, max_length=128)
-    new_password: str = Field(min_length=8, max_length=128)
+class SignInForm(BaseModel):
+    email: EmailStr
+    password: PasswordText
+    remember_me: bool = Field(
+        default=False, description="Stay signed in for 30 days instead of 1"
+    )
 
 
-# Properties to return via API, id is always required
-class UserPublic(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    email: EmailStr = Field(max_length=255)
-    full_name: str | None = Field(default=None, max_length=255)
-    id: uuid.UUID
-    created_at: datetime | None = None
+class ChangePasswordForm(BaseModel):
+    current_password: PasswordText
+    new_password: NewPasswordText
 
 
-# Generic message
-class Message(BaseModel):
-    message: str
+LinkToken = Annotated[
+    str,
+    AfterValidator(_check_encodable),
+    Field(description="The `token` from the address of the emailed link"),
+]
 
 
-# JSON payload containing access token
-class Token(BaseModel):
-    access_token: str
-    token_type: str = "bearer"
+class ConfirmEmailForm(BaseModel):
+    token: LinkToken
 
 
-class NewPassword(BaseModel):
-    token: str
-    new_password: str = Field(min_length=8, max_length=128)
+class RequestPasswordResetForm(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordForm(BaseModel):
+    token: LinkToken
+    new_password: NewPasswordText

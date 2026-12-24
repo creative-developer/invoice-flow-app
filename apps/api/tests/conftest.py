@@ -1,6 +1,8 @@
 from collections.abc import AsyncGenerator, Generator
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from ipaddress import IPv4Address
+from itertools import count
 from typing import Any
 
 import pytest
@@ -11,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engin
 
 from app.core.clock import get_now
 from app.core.config import settings
-from app.core.db import Base, get_db
+from app.core.db import Base, get_db, open_session
 from app.main import app
 
 # Tests never touch the database the app is configured with: they run against
@@ -53,7 +55,7 @@ async def engine() -> AsyncGenerator[AsyncEngine]:
 @pytest.fixture(scope="session", autouse=True)
 async def db(engine: AsyncEngine) -> AsyncGenerator[AsyncSession]:
     async def get_test_db() -> AsyncGenerator[AsyncSession]:
-        async with AsyncSession(engine, expire_on_commit=False) as session:
+        async with open_session(engine) as session:
             yield session
 
     app.dependency_overrides[get_db] = get_test_db
@@ -62,10 +64,17 @@ async def db(engine: AsyncEngine) -> AsyncGenerator[AsyncSession]:
     del app.dependency_overrides[get_db]
 
 
-def open_browser() -> AsyncClient:
-    """A separate device with its own cookies, using our web app."""
+_unused_ips = (str(IPv4Address("10.0.0.0") + n) for n in count(1))
+
+
+def open_browser(*, ip: str | None = None, server: Any = app) -> AsyncClient:
+    """A separate device with its own cookies, using our web app.
+
+    `ip` is the address it connects from. Without it each device gets its own, so
+    that limits for one IP do not add up across tests.
+    """
     return AsyncClient(
-        transport=ASGITransport(app=app),
+        transport=ASGITransport(app=server, client=(ip or next(_unused_ips), 50000)),
         # Secure cookies are only sent over HTTPS
         base_url="https://testserver",
         headers={"Origin": settings.FRONTEND_HOST},
@@ -102,7 +111,8 @@ class SentEmail:
     html: str
 
 
-@pytest.fixture
+# Used by every test, so that none of them sends real email
+@pytest.fixture(autouse=True)
 def outbox(monkeypatch: pytest.MonkeyPatch) -> list[SentEmail]:
     """Every email the app sends during the test, kept here instead of going out."""
     sent: list[SentEmail] = []

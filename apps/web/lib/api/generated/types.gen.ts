@@ -5,33 +5,31 @@ export type ClientOptions = {
 };
 
 /**
- * Body_login_access_token
+ * ChangePasswordForm
  */
-export type BodyLoginAccessToken = {
+export type ChangePasswordForm = {
     /**
-     * Grant Type
+     * Current Password
      */
-    grant_type?: string | null;
+    current_password: string;
     /**
-     * Username
+     * New Password
+     *
+     * 8 to 128 characters, and not one of the most common passwords
      */
-    username: string;
+    new_password: string;
+};
+
+/**
+ * ConfirmEmailForm
+ */
+export type ConfirmEmailForm = {
     /**
-     * Password
+     * Token
+     *
+     * The `token` from the address of the emailed link
      */
-    password: string;
-    /**
-     * Scope
-     */
-    scope?: string;
-    /**
-     * Client Id
-     */
-    client_id?: string | null;
-    /**
-     * Client Secret
-     */
-    client_secret?: string | null;
+    token: string;
 };
 
 /**
@@ -80,7 +78,7 @@ export type CurrentPersonWorkspace = {
  *
  * Stable: the web app turns these into text. Never rename one.
  */
-export type ErrorCode = 'email_taken' | 'foreign_origin' | 'invalid_request' | 'not_signed_in' | 'password_too_common' | 'password_too_long' | 'password_too_short';
+export type ErrorCode = 'disposable_email' | 'email_taken' | 'foreign_origin' | 'invalid_request' | 'link_expired' | 'not_signed_in' | 'password_too_common' | 'password_too_long' | 'password_too_short' | 'too_many_attempts' | 'wrong_current_password' | 'wrong_email_or_password';
 
 /**
  * ErrorResponse
@@ -95,28 +93,36 @@ export type ErrorResponse = {
      * Fields
      */
     fields: Array<string>;
-};
-
-/**
- * Message
- */
-export type Message = {
     /**
-     * Message
+     * Retry After
      */
-    message: string;
+    retry_after: number | null;
 };
 
 /**
- * NewPassword
+ * RequestPasswordResetForm
  */
-export type NewPassword = {
+export type RequestPasswordResetForm = {
+    /**
+     * Email
+     */
+    email: string;
+};
+
+/**
+ * ResetPasswordForm
+ */
+export type ResetPasswordForm = {
     /**
      * Token
+     *
+     * The `token` from the address of the emailed link
      */
     token: string;
     /**
      * New Password
+     *
+     * 8 to 128 characters, and not one of the most common passwords
      */
     new_password: string;
 };
@@ -125,6 +131,26 @@ export type NewPassword = {
  * Role
  */
 export type Role = 'owner' | 'member';
+
+/**
+ * SignInForm
+ */
+export type SignInForm = {
+    /**
+     * Email
+     */
+    email: string;
+    /**
+     * Password
+     */
+    password: string;
+    /**
+     * Remember Me
+     *
+     * Stay signed in for 30 days instead of 1
+     */
+    remember_me?: boolean;
+};
 
 /**
  * SignUpForm
@@ -144,56 +170,6 @@ export type SignUpForm = {
      * 8 to 128 characters, and not one of the most common passwords
      */
     password: string;
-};
-
-/**
- * Token
- */
-export type Token = {
-    /**
-     * Access Token
-     */
-    access_token: string;
-    /**
-     * Token Type
-     */
-    token_type?: string;
-};
-
-/**
- * UpdatePassword
- */
-export type UpdatePassword = {
-    /**
-     * Current Password
-     */
-    current_password: string;
-    /**
-     * New Password
-     */
-    new_password: string;
-};
-
-/**
- * UserPublic
- */
-export type UserPublic = {
-    /**
-     * Email
-     */
-    email: string;
-    /**
-     * Full Name
-     */
-    full_name?: string | null;
-    /**
-     * Id
-     */
-    id: string;
-    /**
-     * Created At
-     */
-    created_at?: string | null;
 };
 
 export type SignUpData = {
@@ -220,8 +196,14 @@ export type SignUpErrors = {
      * `password_too_long`: The password must have at most 128 characters
      *
      * `password_too_common`: The password is one of the most common ones
+     *
+     * `disposable_email`: Temporary email addresses are not accepted
      */
     422: ErrorResponse;
+    /**
+     * `too_many_attempts`: Too many attempts. Try again after `retry_after` seconds
+     */
+    429: ErrorResponse;
 };
 
 export type SignUpError = SignUpErrors[keyof SignUpErrors];
@@ -260,14 +242,18 @@ export type ReadCurrentPersonResponses = {
 
 export type ReadCurrentPersonResponse = ReadCurrentPersonResponses[keyof ReadCurrentPersonResponses];
 
-export type LoginAccessTokenData = {
-    body: BodyLoginAccessToken;
+export type SignInData = {
+    body: SignInForm;
     path?: never;
     query?: never;
-    url: '/api/v1/login/access-token';
+    url: '/api/v1/auth/sign-in';
 };
 
-export type LoginAccessTokenErrors = {
+export type SignInErrors = {
+    /**
+     * `wrong_email_or_password`: The email or the password is wrong
+     */
+    401: ErrorResponse;
     /**
      * `foreign_origin`: The Origin header must be the address of the web app
      */
@@ -276,61 +262,227 @@ export type LoginAccessTokenErrors = {
      * `invalid_request`: Some fields are missing or wrong
      */
     422: ErrorResponse;
+    /**
+     * `too_many_attempts`: Too many attempts. Try again after `retry_after` seconds
+     */
+    429: ErrorResponse;
 };
 
-export type LoginAccessTokenError = LoginAccessTokenErrors[keyof LoginAccessTokenErrors];
+export type SignInError = SignInErrors[keyof SignInErrors];
 
-export type LoginAccessTokenResponses = {
+export type SignInResponses = {
     /**
      * Successful Response
      */
-    200: Token;
+    204: void;
 };
 
-export type LoginAccessTokenResponse = LoginAccessTokenResponses[keyof LoginAccessTokenResponses];
+export type SignInResponse = SignInResponses[keyof SignInResponses];
 
-export type TestTokenData = {
+export type RefreshSessionData = {
     body?: never;
     path?: never;
     query?: never;
-    url: '/api/v1/login/test-token';
+    url: '/api/v1/auth/refresh';
 };
 
-export type TestTokenErrors = {
+export type RefreshSessionErrors = {
+    /**
+     * `not_signed_in`: Sign in first
+     */
+    401: ErrorResponse;
     /**
      * `foreign_origin`: The Origin header must be the address of the web app
      */
     403: ErrorResponse;
-    /**
-     * `invalid_request`: Some fields are missing or wrong
-     */
-    422: ErrorResponse;
 };
 
-export type TestTokenError = TestTokenErrors[keyof TestTokenErrors];
+export type RefreshSessionError = RefreshSessionErrors[keyof RefreshSessionErrors];
 
-export type TestTokenResponses = {
+export type RefreshSessionResponses = {
     /**
      * Successful Response
      */
-    200: UserPublic;
+    204: void;
 };
 
-export type TestTokenResponse = TestTokenResponses[keyof TestTokenResponses];
+export type RefreshSessionResponse = RefreshSessionResponses[keyof RefreshSessionResponses];
 
-export type RecoverPasswordData = {
+export type SignOutData = {
     body?: never;
-    path: {
-        /**
-         * Email
-         */
-        email: string;
-    };
+    path?: never;
     query?: never;
-    url: '/api/v1/password-recovery/{email}';
+    url: '/api/v1/auth/sign-out';
 };
 
-export type RecoverPasswordErrors = {
+export type SignOutErrors = {
+    /**
+     * `foreign_origin`: The Origin header must be the address of the web app
+     */
+    403: ErrorResponse;
+};
+
+export type SignOutError = SignOutErrors[keyof SignOutErrors];
+
+export type SignOutResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type SignOutResponse = SignOutResponses[keyof SignOutResponses];
+
+export type SignOutOnAllDevicesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/sign-out-on-all-devices';
+};
+
+export type SignOutOnAllDevicesErrors = {
+    /**
+     * `not_signed_in`: Sign in first
+     */
+    401: ErrorResponse;
+    /**
+     * `foreign_origin`: The Origin header must be the address of the web app
+     */
+    403: ErrorResponse;
+};
+
+export type SignOutOnAllDevicesError = SignOutOnAllDevicesErrors[keyof SignOutOnAllDevicesErrors];
+
+export type SignOutOnAllDevicesResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type SignOutOnAllDevicesResponse = SignOutOnAllDevicesResponses[keyof SignOutOnAllDevicesResponses];
+
+export type ChangePasswordData = {
+    body: ChangePasswordForm;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/change-password';
+};
+
+export type ChangePasswordErrors = {
+    /**
+     * `wrong_current_password`: The current password is wrong
+     */
+    400: ErrorResponse;
+    /**
+     * `not_signed_in`: Sign in first
+     */
+    401: ErrorResponse;
+    /**
+     * `foreign_origin`: The Origin header must be the address of the web app
+     */
+    403: ErrorResponse;
+    /**
+     * `invalid_request`: Some fields are missing or wrong
+     *
+     * `password_too_short`: The password must have at least 8 characters
+     *
+     * `password_too_long`: The password must have at most 128 characters
+     *
+     * `password_too_common`: The password is one of the most common ones
+     */
+    422: ErrorResponse;
+    /**
+     * `too_many_attempts`: Too many attempts. Try again after `retry_after` seconds
+     */
+    429: ErrorResponse;
+};
+
+export type ChangePasswordError = ChangePasswordErrors[keyof ChangePasswordErrors];
+
+export type ChangePasswordResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type ChangePasswordResponse = ChangePasswordResponses[keyof ChangePasswordResponses];
+
+export type ConfirmEmailData = {
+    body: ConfirmEmailForm;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/confirm-email';
+};
+
+export type ConfirmEmailErrors = {
+    /**
+     * `foreign_origin`: The Origin header must be the address of the web app
+     */
+    403: ErrorResponse;
+    /**
+     * `link_expired`: This link has expired, has been used or was never valid
+     */
+    410: ErrorResponse;
+    /**
+     * `invalid_request`: Some fields are missing or wrong
+     */
+    422: ErrorResponse;
+};
+
+export type ConfirmEmailError = ConfirmEmailErrors[keyof ConfirmEmailErrors];
+
+export type ConfirmEmailResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type ConfirmEmailResponse = ConfirmEmailResponses[keyof ConfirmEmailResponses];
+
+export type SendConfirmationMessageData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/confirmation-message';
+};
+
+export type SendConfirmationMessageErrors = {
+    /**
+     * `not_signed_in`: Sign in first
+     */
+    401: ErrorResponse;
+    /**
+     * `foreign_origin`: The Origin header must be the address of the web app
+     */
+    403: ErrorResponse;
+    /**
+     * `too_many_attempts`: Too many attempts. Try again after `retry_after` seconds
+     */
+    429: ErrorResponse;
+};
+
+export type SendConfirmationMessageError = SendConfirmationMessageErrors[keyof SendConfirmationMessageErrors];
+
+export type SendConfirmationMessageResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type SendConfirmationMessageResponse = SendConfirmationMessageResponses[keyof SendConfirmationMessageResponses];
+
+export type RequestPasswordResetData = {
+    body: RequestPasswordResetForm;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/request-password-reset';
+};
+
+export type RequestPasswordResetErrors = {
     /**
      * `foreign_origin`: The Origin header must be the address of the web app
      */
@@ -341,22 +493,22 @@ export type RecoverPasswordErrors = {
     422: ErrorResponse;
 };
 
-export type RecoverPasswordError = RecoverPasswordErrors[keyof RecoverPasswordErrors];
+export type RequestPasswordResetError = RequestPasswordResetErrors[keyof RequestPasswordResetErrors];
 
-export type RecoverPasswordResponses = {
+export type RequestPasswordResetResponses = {
     /**
      * Successful Response
      */
-    200: Message;
+    204: void;
 };
 
-export type RecoverPasswordResponse = RecoverPasswordResponses[keyof RecoverPasswordResponses];
+export type RequestPasswordResetResponse = RequestPasswordResetResponses[keyof RequestPasswordResetResponses];
 
 export type ResetPasswordData = {
-    body: NewPassword;
+    body: ResetPasswordForm;
     path?: never;
     query?: never;
-    url: '/api/v1/reset-password/';
+    url: '/api/v1/auth/reset-password';
 };
 
 export type ResetPasswordErrors = {
@@ -365,7 +517,17 @@ export type ResetPasswordErrors = {
      */
     403: ErrorResponse;
     /**
+     * `link_expired`: This link has expired, has been used or was never valid
+     */
+    410: ErrorResponse;
+    /**
      * `invalid_request`: Some fields are missing or wrong
+     *
+     * `password_too_short`: The password must have at least 8 characters
+     *
+     * `password_too_long`: The password must have at most 128 characters
+     *
+     * `password_too_common`: The password is one of the most common ones
      */
     422: ErrorResponse;
 };
@@ -376,39 +538,10 @@ export type ResetPasswordResponses = {
     /**
      * Successful Response
      */
-    200: Message;
+    204: void;
 };
 
 export type ResetPasswordResponse = ResetPasswordResponses[keyof ResetPasswordResponses];
-
-export type UpdatePasswordMeData = {
-    body: UpdatePassword;
-    path?: never;
-    query?: never;
-    url: '/api/v1/users/me/password';
-};
-
-export type UpdatePasswordMeErrors = {
-    /**
-     * `foreign_origin`: The Origin header must be the address of the web app
-     */
-    403: ErrorResponse;
-    /**
-     * `invalid_request`: Some fields are missing or wrong
-     */
-    422: ErrorResponse;
-};
-
-export type UpdatePasswordMeError = UpdatePasswordMeErrors[keyof UpdatePasswordMeErrors];
-
-export type UpdatePasswordMeResponses = {
-    /**
-     * Successful Response
-     */
-    200: Message;
-};
-
-export type UpdatePasswordMeResponse = UpdatePasswordMeResponses[keyof UpdatePasswordMeResponses];
 
 export type HealthCheckData = {
     body?: never;

@@ -16,6 +16,11 @@ def set_session_cookies(response: Response, tokens: SessionTokens) -> None:
     )
 
 
+def clear_session_cookies(response: Response) -> None:
+    for name in (ACCESS_COOKIE, REFRESH_COOKIE):
+        _set_cookie(response, name, "", timedelta(0))
+
+
 def _set_cookie(response: Response, name: str, value: str, lifetime: timedelta) -> None:
     response.set_cookie(
         name,

@@ -11,7 +11,7 @@
           "auth"
         ],
         "summary": "Sign Up",
-        "description": "Create a person with their own workspace and sign them in.\n\nThe session is in the `access_token` and `refresh_token` cookies.",
+        "description": "Create a person with their own workspace and sign them in.\n\nA message with a link to confirm the email is sent to them.\n\nThe session is in the `access_token` and `refresh_token` cookies.",
         "operationId": "sign_up",
         "requestBody": {
           "content": {
@@ -55,7 +55,17 @@
             }
           },
           "422": {
-            "description": "`invalid_request`: Some fields are missing or wrong\n\n`password_too_short`: The password must have at least 8 characters\n\n`password_too_long`: The password must have at most 128 characters\n\n`password_too_common`: The password is one of the most common ones",
+            "description": "`invalid_request`: Some fields are missing or wrong\n\n`password_too_short`: The password must have at least 8 characters\n\n`password_too_long`: The password must have at most 128 characters\n\n`password_too_common`: The password is one of the most common ones\n\n`disposable_email`: Temporary email addresses are not accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`too_many_attempts`: Too many attempts. Try again after `retry_after` seconds",
             "content": {
               "application/json": {
                 "schema": {
@@ -99,39 +109,32 @@
         },
         "security": [
           {
-            "APIKeyCookie": []
+            "AccessCookie": []
           }
         ]
       }
     },
-    "/api/v1/login/access-token": {
+    "/api/v1/auth/sign-in": {
       "post": {
         "tags": [
-          "login"
+          "auth"
         ],
-        "summary": "Login Access Token",
-        "description": "OAuth2 compatible token login, get an access token for future requests",
-        "operationId": "login_access_token",
+        "summary": "Sign In",
+        "description": "Sign in with an email and a password.\n\n10 wrong passwords in a row block the email for 1 hour, and each further 10 for\n24 hours. During a block even the correct password is refused. Resetting the\npassword ends it. One IP can send 50 wrong passwords in 15 minutes.\n\nThe session is in the `access_token` and `refresh_token` cookies.",
+        "operationId": "sign_in",
         "requestBody": {
           "content": {
-            "application/x-www-form-urlencoded": {
+            "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Body_login_access_token"
+                "$ref": "#/components/schemas/SignInForm"
               }
             }
           },
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Token"
-                }
-              }
-            }
+          "204": {
+            "description": "Successful Response"
           },
           "403": {
             "description": "`foreign_origin`: The Origin header must be the address of the web app",
@@ -143,8 +146,28 @@
               }
             }
           },
+          "401": {
+            "description": "`wrong_email_or_password`: The email or the password is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "`invalid_request`: Some fields are missing or wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`too_many_attempts`: Too many attempts. Try again after `retry_after` seconds",
             "content": {
               "application/json": {
                 "schema": {
@@ -156,24 +179,17 @@
         }
       }
     },
-    "/api/v1/login/test-token": {
+    "/api/v1/auth/refresh": {
       "post": {
         "tags": [
-          "login"
+          "auth"
         ],
-        "summary": "Test Token",
-        "description": "Test access token",
-        "operationId": "test_token",
+        "summary": "Refresh Session",
+        "description": "Renew the session: both cookies are replaced.\n\nA refresh token works once. Using it again later than 10 seconds after that\nends the session.",
+        "operationId": "refresh_session",
         "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserPublic"
-                }
-              }
-            }
+          "204": {
+            "description": "Successful Response"
           },
           "403": {
             "description": "`foreign_origin`: The Origin header must be the address of the web app",
@@ -185,8 +201,8 @@
               }
             }
           },
-          "422": {
-            "description": "`invalid_request`: Some fields are missing or wrong",
+          "401": {
+            "description": "`not_signed_in`: Sign in first",
             "content": {
               "application/json": {
                 "schema": {
@@ -198,40 +214,287 @@
         },
         "security": [
           {
-            "OAuth2PasswordBearer": []
+            "RefreshCookie": []
           }
         ]
       }
     },
-    "/api/v1/password-recovery/{email}": {
+    "/api/v1/auth/sign-out": {
       "post": {
         "tags": [
-          "login"
+          "auth"
         ],
-        "summary": "Recover Password",
-        "description": "Password Recovery",
-        "operationId": "recover_password",
-        "parameters": [
-          {
-            "name": "email",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Email"
-            }
-          }
-        ],
+        "summary": "Sign Out",
+        "description": "End the current session and clear its cookies.\n\nOnly the refresh token is needed. Without one, or if the session has already\nended, the cookies are cleared all the same.",
+        "operationId": "sign_out",
         "responses": {
-          "200": {
-            "description": "Successful Response",
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "`foreign_origin`: The Origin header must be the address of the web app",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Message"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
+          }
+        },
+        "security": [
+          {
+            "RefreshCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/sign-out-on-all-devices": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Sign Out On All Devices",
+        "description": "End every session of the person and clear this device's cookies.\n\nAnother device can keep working until its access token expires, up to 10 minutes.",
+        "operationId": "sign_out_on_all_devices",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "`foreign_origin`: The Origin header must be the address of the web app",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`not_signed_in`: Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AccessCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/change-password": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Change Password",
+        "description": "Change the password and end every other session. This one goes on. A link to\nreset the password that was sent before stops working.\n\nA wrong current password counts towards the same limits as one at sign-in, and\nduring a block even the correct one is refused.\n\nAnother device can keep working until its access token expires, up to 10 minutes.",
+        "operationId": "change_password",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "`foreign_origin`: The Origin header must be the address of the web app",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`not_signed_in`: Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`wrong_current_password`: The current password is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`invalid_request`: Some fields are missing or wrong\n\n`password_too_short`: The password must have at least 8 characters\n\n`password_too_long`: The password must have at most 128 characters\n\n`password_too_common`: The password is one of the most common ones",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`too_many_attempts`: Too many attempts. Try again after `retry_after` seconds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AccessCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/confirm-email": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Confirm Email",
+        "description": "Use up the link from the confirmation message.\n\nIt works without a session and does not start one.",
+        "operationId": "confirm_email",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmEmailForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "`foreign_origin`: The Origin header must be the address of the web app",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "`link_expired`: This link has expired, has been used or was never valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`invalid_request`: Some fields are missing or wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/confirmation-message": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Send Confirmation Message",
+        "description": "Send the confirmation message again. The link from the previous one stops working.",
+        "operationId": "send_confirmation_message",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "`not_signed_in`: Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`foreign_origin`: The Origin header must be the address of the web app",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`too_many_attempts`: Too many attempts. Try again after `retry_after` seconds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AccessCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/request-password-reset": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Request Password Reset",
+        "description": "Send a message with a link to set a new password. The link from the previous\none stops working.\n\nThe answer is always the same. It does not tell whether anyone has signed up\nwith this email, or that no message was sent because of the limit: 1 a minute\nand 5 an hour.",
+        "operationId": "request_password_reset",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestPasswordResetForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "403": {
             "description": "`foreign_origin`: The Origin header must be the address of the web app",
@@ -256,34 +519,27 @@
         }
       }
     },
-    "/api/v1/reset-password/": {
+    "/api/v1/auth/reset-password": {
       "post": {
         "tags": [
-          "login"
+          "auth"
         ],
         "summary": "Reset Password",
-        "description": "Reset password",
+        "description": "Set a new password and use up the link from the reset message.\n\nIt also confirms the email, ends every session of the person and clears the\nwrong passwords counted for the email, with any block. It works without a\nsession and does not start one.",
         "operationId": "reset_password",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NewPassword"
+                "$ref": "#/components/schemas/ResetPasswordForm"
               }
             }
           },
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Message"
-                }
-              }
-            }
+          "204": {
+            "description": "Successful Response"
           },
           "403": {
             "description": "`foreign_origin`: The Origin header must be the address of the web app",
@@ -295,8 +551,18 @@
               }
             }
           },
+          "410": {
+            "description": "`link_expired`: This link has expired, has been used or was never valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
-            "description": "`invalid_request`: Some fields are missing or wrong",
+            "description": "`invalid_request`: Some fields are missing or wrong\n\n`password_too_short`: The password must have at least 8 characters\n\n`password_too_long`: The password must have at most 128 characters\n\n`password_too_common`: The password is one of the most common ones",
             "content": {
               "application/json": {
                 "schema": {
@@ -306,63 +572,6 @@
             }
           }
         }
-      }
-    },
-    "/api/v1/users/me/password": {
-      "patch": {
-        "tags": [
-          "users"
-        ],
-        "summary": "Update Password Me",
-        "description": "Update own password.",
-        "operationId": "update_password_me",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdatePassword"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Message"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "`foreign_origin`: The Origin header must be the address of the web app",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "`invalid_request`: Some fields are missing or wrong",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ]
       }
     },
     "/api/v1/utils/health-check/": {
@@ -390,64 +599,38 @@
   },
   "components": {
     "schemas": {
-      "Body_login_access_token": {
+      "ChangePasswordForm": {
         "properties": {
-          "grant_type": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^password$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Grant Type"
-          },
-          "username": {
+          "current_password": {
             "type": "string",
-            "title": "Username"
+            "title": "Current Password"
           },
-          "password": {
+          "new_password": {
             "type": "string",
-            "format": "password",
-            "title": "Password"
-          },
-          "scope": {
-            "type": "string",
-            "title": "Scope",
-            "default": ""
-          },
-          "client_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Client Id"
-          },
-          "client_secret": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "format": "password",
-            "title": "Client Secret"
+            "title": "New Password",
+            "description": "8 to 128 characters, and not one of the most common passwords"
           }
         },
         "type": "object",
         "required": [
-          "username",
-          "password"
+          "current_password",
+          "new_password"
         ],
-        "title": "Body_login_access_token"
+        "title": "ChangePasswordForm"
+      },
+      "ConfirmEmailForm": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "title": "Token",
+            "description": "The `token` from the address of the emailed link"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "title": "ConfirmEmailForm"
       },
       "CurrentPerson": {
         "properties": {
@@ -512,13 +695,18 @@
       "ErrorCode": {
         "type": "string",
         "enum": [
+          "disposable_email",
           "email_taken",
           "foreign_origin",
           "invalid_request",
+          "link_expired",
           "not_signed_in",
           "password_too_common",
           "password_too_long",
-          "password_too_short"
+          "password_too_short",
+          "too_many_attempts",
+          "wrong_current_password",
+          "wrong_email_or_password"
         ],
         "title": "ErrorCode",
         "description": "Stable: the web app turns these into text. Never rename one."
@@ -538,40 +726,53 @@
             },
             "type": "array",
             "title": "Fields"
+          },
+          "retry_after": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retry After"
           }
         },
         "type": "object",
         "required": [
           "code",
           "message",
-          "fields"
+          "fields",
+          "retry_after"
         ],
         "title": "ErrorResponse"
       },
-      "Message": {
+      "RequestPasswordResetForm": {
         "properties": {
-          "message": {
+          "email": {
             "type": "string",
-            "title": "Message"
+            "format": "email",
+            "title": "Email"
           }
         },
         "type": "object",
         "required": [
-          "message"
+          "email"
         ],
-        "title": "Message"
+        "title": "RequestPasswordResetForm"
       },
-      "NewPassword": {
+      "ResetPasswordForm": {
         "properties": {
           "token": {
             "type": "string",
-            "title": "Token"
+            "title": "Token",
+            "description": "The `token` from the address of the emailed link"
           },
           "new_password": {
             "type": "string",
-            "maxLength": 128,
-            "minLength": 8,
-            "title": "New Password"
+            "title": "New Password",
+            "description": "8 to 128 characters, and not one of the most common passwords"
           }
         },
         "type": "object",
@@ -579,7 +780,7 @@
           "token",
           "new_password"
         ],
-        "title": "NewPassword"
+        "title": "ResetPasswordForm"
       },
       "Role": {
         "type": "string",
@@ -588,6 +789,31 @@
           "member"
         ],
         "title": "Role"
+      },
+      "SignInForm": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email"
+          },
+          "password": {
+            "type": "string",
+            "title": "Password"
+          },
+          "remember_me": {
+            "type": "boolean",
+            "title": "Remember Me",
+            "description": "Stay signed in for 30 days instead of 1",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "SignInForm"
       },
       "SignUpForm": {
         "properties": {
@@ -616,107 +842,18 @@
           "password"
         ],
         "title": "SignUpForm"
-      },
-      "Token": {
-        "properties": {
-          "access_token": {
-            "type": "string",
-            "title": "Access Token"
-          },
-          "token_type": {
-            "type": "string",
-            "title": "Token Type",
-            "default": "bearer"
-          }
-        },
-        "type": "object",
-        "required": [
-          "access_token"
-        ],
-        "title": "Token"
-      },
-      "UpdatePassword": {
-        "properties": {
-          "current_password": {
-            "type": "string",
-            "maxLength": 128,
-            "minLength": 8,
-            "title": "Current Password"
-          },
-          "new_password": {
-            "type": "string",
-            "maxLength": 128,
-            "minLength": 8,
-            "title": "New Password"
-          }
-        },
-        "type": "object",
-        "required": [
-          "current_password",
-          "new_password"
-        ],
-        "title": "UpdatePassword"
-      },
-      "UserPublic": {
-        "properties": {
-          "email": {
-            "type": "string",
-            "maxLength": 255,
-            "format": "email",
-            "title": "Email"
-          },
-          "full_name": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 255
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Full Name"
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "created_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Created At"
-          }
-        },
-        "type": "object",
-        "required": [
-          "email",
-          "id"
-        ],
-        "title": "UserPublic"
       }
     },
     "securitySchemes": {
-      "APIKeyCookie": {
+      "AccessCookie": {
         "type": "apiKey",
         "in": "cookie",
         "name": "access_token"
       },
-      "OAuth2PasswordBearer": {
-        "type": "oauth2",
-        "flows": {
-          "password": {
-            "scopes": {},
-            "tokenUrl": "/api/v1/login/access-token"
-          }
-        }
+      "RefreshCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "refresh_token"
       }
     }
   }
