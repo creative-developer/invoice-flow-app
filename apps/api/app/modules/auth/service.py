@@ -24,6 +24,7 @@ from app.modules.auth.limits import (
     count_attempt,
 )
 from app.modules.auth.links import (
+    LinkForAnotherAccount,
     cancel_link,
     create_link,
     find_link_person,
@@ -162,10 +163,17 @@ async def create_confirmation_message(
     return generate_confirm_email_email(email_to=person.email, token=token)
 
 
-async def confirm_email(session: AsyncSession, *, token: str, now: datetime) -> None:
-    person_id = await use_link(
+async def confirm_email(
+    session: AsyncSession, *, person_id: uuid.UUID, token: str, now: datetime
+) -> None:
+    """Confirm the email of the signed-in person, if the link was sent to them."""
+    # Before the link is used, so that it goes on working for its holder
+    link_person_id = await find_link_person(
         session, kind=LinkKind.CONFIRM_EMAIL, token=token, now=now
     )
+    if link_person_id != person_id:
+        raise LinkForAnotherAccount
+    await use_link(session, kind=LinkKind.CONFIRM_EMAIL, token=token, now=now)
     # A confirmed person can use another link, and the first date stays
     await session.execute(
         update(User)
@@ -304,6 +312,17 @@ async def end_all_sessions(session: AsyncSession, *, person_id: uuid.UUID) -> No
     await session.execute(delete(UserSession).where(UserSession.person_id == person_id))
 
 
+async def end_other_sessions(
+    session: AsyncSession, *, person_id: uuid.UUID, session_id: uuid.UUID
+) -> None:
+    """End every session of the person except this one."""
+    await session.execute(
+        delete(UserSession).where(
+            UserSession.person_id == person_id, UserSession.id != session_id
+        )
+    )
+
+
 async def _issue_tokens(
     session: AsyncSession,
     user_session: UserSession,
@@ -334,13 +353,12 @@ async def change_password(
     session: AsyncSession,
     *,
     user: User,
-    session_id: uuid.UUID,
     current_password: str,
     new_password: str,
     client_ip: str,
     now: datetime,
 ) -> None:
-    """Set the new password, end every other session and cancel the reset link."""
+    """Set the new password and cancel the reset link. Every session goes on."""
     check_new_password(new_password)
     if not await _check_password(
         session,
@@ -351,11 +369,6 @@ async def change_password(
     ):
         raise WrongCurrentPassword
     user.hashed_password = await _hash_password(new_password)
-    await session.execute(
-        delete(UserSession).where(
-            UserSession.person_id == user.id, UserSession.id != session_id
-        )
-    )
     # Otherwise whoever reads the person's mail could undo the change
     await cancel_link(session, kind=LinkKind.RESET_PASSWORD, person_id=user.id)
 
@@ -408,7 +421,7 @@ async def _check_password(
     await attempt.lock(session, now)
     if user and verified:
         # The check is slow, and the password may have been changed meanwhile. The lock
-        # lasts until the commit, so a change made after it ends the new session too.
+        # lasts until the commit, so a reset made after it ends the new session too.
         await session.refresh(user, with_for_update=True)
         if user.hashed_password == checked_hash:
             if updated_password_hash:

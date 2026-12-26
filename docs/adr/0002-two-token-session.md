@@ -9,7 +9,7 @@ A signed-in browser holds two `HttpOnly` cookies: an access token that lives 10 
 
 ## Consequences
 
-- After sign-out, a copied access token keeps working for up to 10 minutes. The same holds for other devices after "sign out on all devices" or a password change.
+- After sign-out, a copied access token keeps working for up to 10 minutes. The same holds for other devices after "sign out on all devices", "sign out on the other devices" or a password reset. Changing the password ends no session: the person chooses afterwards whether to sign out on the other devices.
 - The browser must renew the session, and everything that sets or clears its cookies takes turns across tabs. Otherwise a late answer to a refresh undoes a sign-out. The rules are in `apps/web/docs/WEB-ARCHITECTURE.md`.
 - The previous refresh token must work until the new one is used. Otherwise a lost answer to a refresh signs the person out.
-- That rule notices fewer thefts, and we accept it. If a thief uses a stolen refresh token before the person uses the token that replaced it, both get working tokens, and both can stay signed in until the session expires, up to 30 days. Signing out, a password reset, or a password change on another device ends the session earlier. We did not switch off the other replacements once one is used, because that would complicate the rule for two tabs that refresh together.
+- That rule notices fewer thefts, and we accept it. If a thief uses a stolen refresh token before the person uses the token that replaced it, both get working tokens, and both can stay signed in until the session expires, up to 30 days. Signing out on that device or on all devices, "sign out on the other devices" from another one, or a password reset ends the session earlier. A password change alone does not. We did not switch off the other replacements once one is used, because that would complicate the rule for two tabs that refresh together.

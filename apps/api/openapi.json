@@ -289,13 +289,53 @@
         ]
       }
     },
+    "/api/v1/auth/sign-out-on-other-devices": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Sign Out On Other Devices",
+        "description": "End every session of the person except the current one.\n\nAnother device can keep working until its access token expires, up to 10 minutes.",
+        "operationId": "sign_out_on_other_devices",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "`foreign_origin`: The Origin header must be the address of the web app",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`not_signed_in`: Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AccessCookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/auth/change-password": {
       "post": {
         "tags": [
           "auth"
         ],
         "summary": "Change Password",
-        "description": "Change the password and end every other session. This one goes on. A link to\nreset the password that was sent before stops working.\n\nA wrong current password counts towards the same limits as one at sign-in, and\nduring a block even the correct one is refused.\n\nAnother device can keep working until its access token expires, up to 10 minutes.",
+        "description": "Change the password. A link to reset it that was sent before stops working.\n\nEvery session goes on. To end the others, sign out on the other devices.\n\nA wrong current password counts towards the same limits as one at sign-in, and\nduring a block even the correct one is refused.",
         "operationId": "change_password",
         "requestBody": {
           "content": {
@@ -375,7 +415,7 @@
           "auth"
         ],
         "summary": "Confirm Email",
-        "description": "Use up the link from the confirmation message.\n\nIt works without a session and does not start one.",
+        "description": "Use up the link from the confirmation message.\n\nOnly the person it was sent to can use it, signed in on any device. After a\nrefusal to a guest or to another person the link keeps working.",
         "operationId": "confirm_email",
         "requestBody": {
           "content": {
@@ -391,8 +431,18 @@
           "204": {
             "description": "Successful Response"
           },
+          "401": {
+            "description": "`not_signed_in`: Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "`foreign_origin`: The Origin header must be the address of the web app",
+            "description": "`foreign_origin`: The Origin header must be the address of the web app\n\n`link_for_another_account`: This link is for a different account",
             "content": {
               "application/json": {
                 "schema": {
@@ -421,7 +471,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "AccessCookie": []
+          }
+        ]
       }
     },
     "/api/v1/auth/confirmation-message": {
@@ -574,6 +629,66 @@
         }
       }
     },
+    "/api/v1/auth/change-name": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Change Name",
+        "description": "Change the name of the signed-in person. Their workspace keeps its name.",
+        "operationId": "change_name",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeNameForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "`not_signed_in`: Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`foreign_origin`: The Origin header must be the address of the web app",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`invalid_request`: Some fields are missing or wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AccessCookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/utils/health-check/": {
       "get": {
         "tags": [
@@ -599,6 +714,22 @@
   },
   "components": {
     "schemas": {
+      "ChangeNameForm": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f]*$",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ChangeNameForm"
+      },
       "ChangePasswordForm": {
         "properties": {
           "current_password": {
@@ -700,6 +831,7 @@
           "foreign_origin",
           "invalid_request",
           "link_expired",
+          "link_for_another_account",
           "not_signed_in",
           "password_too_common",
           "password_too_long",

@@ -388,6 +388,7 @@ const messages: Messages = {
   foreign_origin: GENERAL_MESSAGE,
   invalid_request: "Check the highlighted fields.",
   link_expired: "This link has expired or has already been used.",
+  link_for_another_account: "This link is for a different account.",
   not_signed_in: "Please sign in again.",
   password_too_common: "This password is too common.",
   password_too_long: "The password must have at most 128 characters.",
@@ -778,7 +779,7 @@ The component registers the fields, shows `errors.<field>` under each and `error
 
 - Field names stay as in the API, so that `fields` in its refusal match the form.
 - After an action, the feature that ran it refreshes the reads it changed, using the generated key functions.
-- **The email confirmation link is used without a button, once we know that a person is signed in.** A guest signs in first and comes back to it. It works once, and React runs effects twice in development, so send it only once. After success, refresh the current person. This needs the [API change](https://github.com/creative-developer/invoice-flow-app/issues/51).
+- **The email confirmation link is used without a button, once we know that a person is signed in.** A guest signs in first and comes back to it. It works once, and React runs effects twice in development, so send it only once. After success, refresh the current person. A link for another account is refused with `link_for_another_account` and keeps working for its holder.
 - Known limit: the generated check accepts only Latin email addresses, while the API also accepts addresses such as `анна@почта.рф`.
 
 ### Slots

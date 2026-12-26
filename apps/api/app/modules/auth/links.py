@@ -28,6 +28,12 @@ class LinkExpired(Refusal):
     message = "This link has expired, has been used or was never valid"
 
 
+class LinkForAnotherAccount(Refusal):
+    status_code = status.HTTP_403_FORBIDDEN
+    code = ErrorCode.LINK_FOR_ANOTHER_ACCOUNT
+    message = "This link is for a different account"
+
+
 async def create_link(
     session: AsyncSession, *, kind: LinkKind, person_id: uuid.UUID, now: datetime
 ) -> str:

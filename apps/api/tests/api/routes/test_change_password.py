@@ -9,7 +9,6 @@ from tests.utils.reset import get_reset_token, reset
 from tests.utils.user import (
     assert_not_signed_in,
     change_password,
-    read_me,
     refresh,
     sign_in,
     sign_up,
@@ -18,30 +17,18 @@ from tests.utils.user import (
 NEW_PASSWORD = "a-brand-new-password"
 
 
-async def test_changing_the_password_ends_every_other_session(
-    client: AsyncClient,
-) -> None:
+async def test_changing_the_password_keeps_every_session(client: AsyncClient) -> None:
     person = await sign_up(client)
 
-    async with (
-        open_browser() as phone,
-        open_browser() as tablet,
-        open_browser() as someone_else,
-    ):
-        for device in (phone, tablet):
-            await sign_in(device, email=person.email, password=person.password)
-        await sign_up(someone_else)
-        # The kept session is the one that asks, not the oldest or the newest
-        assert (await refresh(phone)).status_code == 204
+    async with open_browser() as phone:
+        await sign_in(phone, email=person.email, password=person.password)
 
         r = await change_password(phone, current=person.password, new=NEW_PASSWORD)
 
         assert r.status_code == 204, r.text
-        assert (await read_me(phone)).status_code == 200
+        assert "set-cookie" not in r.headers
         assert (await refresh(phone)).status_code == 204
-        assert_not_signed_in(await refresh(client))
-        assert_not_signed_in(await refresh(tablet))
-        assert (await refresh(someone_else)).status_code == 204
+        assert (await refresh(client)).status_code == 204
 
 
 async def test_only_the_new_password_signs_in_after_the_change(
@@ -162,25 +149,3 @@ async def test_changing_the_password_needs_a_signed_in_person(
     r = await change_password(client, current="a-long-password", new=NEW_PASSWORD)
 
     assert_not_signed_in(r)
-
-
-async def test_sign_in_with_the_old_password_cannot_outlive_the_change(
-    client: AsyncClient,
-) -> None:
-    person = await sign_up(client)
-    devices = [open_browser() for _ in range(8)]
-
-    async def sign_in_a_little_later(device: AsyncClient, delay: float) -> None:
-        await asyncio.sleep(delay)
-        await sign_in(device, email=person.email, password=person.password)
-
-    # Spread over the change, so that some check the old password just before it
-    await asyncio.gather(
-        change_password(client, current=person.password, new=NEW_PASSWORD),
-        *(sign_in_a_little_later(d, i * 0.015) for i, d in enumerate(devices)),
-    )
-
-    for device in devices:
-        assert_not_signed_in(await refresh(device))
-        await device.aclose()
-    assert (await refresh(client)).status_code == 204
