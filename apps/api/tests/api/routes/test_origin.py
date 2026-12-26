@@ -65,10 +65,14 @@ async def test_sign_in_and_refresh_from_another_site_change_nothing(
         assert r.json()["code"] == "foreign_origin"
         assert "set-cookie" not in r.headers
 
-    # The refresh token was not used up, or this would be a late replay
     clock.advance(timedelta(minutes=1))
     client.headers["origin"] = our_origin
+    token = client.cookies["refresh_token"]
     assert (await refresh(client)).status_code == 204
+    assert (await refresh(client)).status_code == 204
+    # The refused request did not use the token, so its 10 seconds start only now.
+    # Otherwise this would be a late replay.
+    assert (await refresh(client, token=token)).status_code == 204
 
 
 @foreign_origins

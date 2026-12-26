@@ -108,6 +108,8 @@ async def test_token_works_until_an_answer_to_it_arrives(
     client: AsyncClient, clock: Clock
 ) -> None:
     await sign_up(client)
+    # So that the token is itself a replacement
+    assert (await refresh(client)).status_code == 204
     token = client.cookies["refresh_token"]
 
     # The new cookies go to a browser that is thrown away, as if they were lost
@@ -120,6 +122,9 @@ async def test_token_works_until_an_answer_to_it_arrives(
     assert (await read_me(client)).status_code == 200
     clock.advance(timedelta(minutes=11))
     assert (await refresh(client)).status_code == 204
+    # The last answer has arrived, so now the old token is a replay
+    assert_not_signed_in(await refresh(client, token=token))
+    assert_not_signed_in(await refresh(client))
 
 
 async def test_replaying_a_token_later_ends_only_its_session(

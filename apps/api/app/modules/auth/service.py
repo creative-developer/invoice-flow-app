@@ -253,7 +253,8 @@ async def refresh_session(
     New tokens for the session.
 
     A replaced token works until one issued for it is used, because the answer with
-    the new one may be lost. Replaying it after that ends the session.
+    the new one may be lost. Replaying it after that ends the session, except within
+    `REPLACED_TOKEN_GRACE` of its first use.
     """
     token_hash = hash_random_token(refresh_token)
     # The lock makes simultaneous requests of one session take turns
