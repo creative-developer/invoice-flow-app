@@ -349,6 +349,10 @@ async def _issue_tokens(
     )
 
 
+def change_name(user: User, *, name: str) -> None:
+    user.full_name = name
+
+
 async def change_password(
     session: AsyncSession,
     *,

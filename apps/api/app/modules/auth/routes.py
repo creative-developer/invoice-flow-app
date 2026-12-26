@@ -303,7 +303,7 @@ async def change_name(
     """
     Change the name of the signed-in person. Their workspace keeps its name.
     """
-    user.full_name = form.name
+    service.change_name(user, name=form.name)
     await session.commit()
 
 
