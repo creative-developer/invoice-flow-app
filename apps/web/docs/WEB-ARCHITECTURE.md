@@ -1015,8 +1015,6 @@ Playwright runs against the real API and a separate database:
 
 **Later:** resetting and changing the password, signing out on all devices, widgets, a store, and everything about invoices. Do not show "Forgot password?" until its page exists.
 
-Before the sign-in screen, the API must let the previous refresh token work until the new one is used. Until then, a person whose connection drops during a refresh can be signed out.
-
 ### Moving from the current code
 
 1. Raise `engines.node` to `>=22.19`, which Orval needs. Install `axios`, `zod`, `@tanstack/react-query`, `react-hook-form` and `@hookform/resolvers`; for development `orval`, `vitest`, `jsdom`, `msw`, `@testing-library/react` and `@playwright/test`.

@@ -185,7 +185,7 @@
           "auth"
         ],
         "summary": "Refresh Session",
-        "description": "Renew the session: both cookies are replaced.\n\nA refresh token works once. Using it again later than 10 seconds after that\nends the session.",
+        "description": "Renew the session: both cookies are replaced.\n\nThe previous refresh token keeps working until a token issued in exchange for\nit is used to refresh, so a lost answer does not sign the person out. Using it\nafter that, and more than 10 seconds after its first use, ends the session.",
         "operationId": "refresh_session",
         "responses": {
           "204": {

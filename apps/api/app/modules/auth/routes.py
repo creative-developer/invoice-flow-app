@@ -180,8 +180,9 @@ async def refresh_session(
     """
     Renew the session: both cookies are replaced.
 
-    A refresh token works once. Using it again later than 10 seconds after that
-    ends the session.
+    The previous refresh token keeps working until a token issued in exchange for
+    it is used to refresh, so a lost answer does not sign the person out. Using it
+    after that, and more than 10 seconds after its first use, ends the session.
     """
     if not refresh_token:
         raise NotSignedIn
