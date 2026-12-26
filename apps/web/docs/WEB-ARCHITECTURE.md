@@ -511,7 +511,10 @@ export function watchSessionChange() {
 | --- | --- | --- |
 | `/` and the rest of the app | Opens | Goes to `/sign-in` |
 | `/sign-in`, `/sign-up`, `/request-password-reset` | Goes to `/` | Opens |
-| `/confirm-email`, `/reset-password` | Opens | Opens |
+| `/confirm-email` | Opens | Goes to `/sign-in`, then back |
+| `/reset-password` | Opens | Opens |
+
+After signing in, the person returns to the page they were sent from, but only to an address inside the app. If their session ended and someone else signs in, they go to `/`. Never put the token of a link into the address of `/sign-in`.
 
 While we do not know, the page shows loading. If the API does not answer, it shows the error and a retry button. **A signed-in person never sees the sign-in or sign-up form, not even for a moment.**
 
@@ -775,7 +778,7 @@ The component registers the fields, shows `errors.<field>` under each and `error
 
 - Field names stay as in the API, so that `fields` in its refusal match the form.
 - After an action, the feature that ran it refreshes the reads it changed, using the generated key functions.
-- **The email confirmation link is used by a button, never on opening the page.** It works once, and React runs effects twice in development. After success, refresh the current person.
+- **The email confirmation link is used without a button, once we know that a person is signed in.** A guest signs in first and comes back to it. It works once, and React runs effects twice in development, so send it only once. After success, refresh the current person. This needs the [API change](https://github.com/creative-developer/invoice-flow-app/issues/51).
 - Known limit: the generated check accepts only Latin email addresses, while the API also accepts addresses such as `анна@почта.рф`.
 
 ### Slots
