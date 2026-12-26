@@ -91,6 +91,8 @@ async def test_replaced_token_works_for_10_more_seconds(
     await sign_up(client)
     token = client.cookies["refresh_token"]
     assert (await refresh(client)).status_code == 204
+    # The new token is used too, so only the 10 seconds keep the old one working
+    assert (await refresh(client)).status_code == 204
 
     async with open_browser() as other_tab:
         clock.advance(timedelta(seconds=10))
@@ -102,6 +104,24 @@ async def test_replaced_token_works_for_10_more_seconds(
             assert (await read_me(tab)).status_code == 200
 
 
+async def test_token_works_until_an_answer_to_it_arrives(
+    client: AsyncClient, clock: Clock
+) -> None:
+    await sign_up(client)
+    token = client.cookies["refresh_token"]
+
+    # The new cookies go to a browser that is thrown away, as if they were lost
+    for _ in range(3):
+        async with open_browser() as lost:
+            assert (await refresh(lost, token=token)).status_code == 204
+        clock.advance(timedelta(minutes=11))
+
+    assert (await refresh(client, token=token)).status_code == 204
+    assert (await read_me(client)).status_code == 200
+    clock.advance(timedelta(minutes=11))
+    assert (await refresh(client)).status_code == 204
+
+
 async def test_replaying_a_token_later_ends_only_its_session(
     client: AsyncClient, clock: Clock
 ) -> None:
@@ -111,7 +131,9 @@ async def test_replaying_a_token_later_ends_only_its_session(
     async with open_browser() as other_device, open_browser() as thief:
         await sign_in(other_device, email=person.email, password=person.password)
         assert (await refresh(client)).status_code == 204
-        # Using the token again does not restart its 10 seconds
+        # The answer has arrived, because the token from it is used
+        assert (await refresh(client)).status_code == 204
+        # Using the old token again does not restart its 10 seconds
         clock.advance(timedelta(seconds=6))
         assert (await refresh(thief, token=stolen)).status_code == 204
         clock.advance(timedelta(seconds=5))

@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 
 from fastapi import status
 from fastapi.concurrency import run_in_threadpool
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, exists, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -249,7 +249,12 @@ async def start_session(
 async def refresh_session(
     session: AsyncSession, *, refresh_token: str, now: datetime
 ) -> SessionTokens:
-    """New tokens for the session. Replaying an old token ends it."""
+    """
+    New tokens for the session.
+
+    A replaced token works until one issued for it is used, because the answer with
+    the new one may be lost. Replaying it after that ends the session.
+    """
     token_hash = hash_random_token(refresh_token)
     # The lock makes simultaneous requests of one session take turns
     user_session = await session.scalar(
@@ -264,10 +269,24 @@ async def refresh_session(
     token = await session.get_one(RefreshToken, token_hash)
     if token.replaced_at is None:
         token.replaced_at = now
-    elif now - token.replaced_at > REPLACED_TOKEN_GRACE:
+    elif now - token.replaced_at > REPLACED_TOKEN_GRACE and await _is_replacement_used(
+        session, token
+    ):
         await session.delete(user_session)
         raise ReplayedToken
-    return await _issue_tokens(session, user_session, now=now)
+    return await _issue_tokens(session, user_session, now=now, issued_for=token_hash)
+
+
+async def _is_replacement_used(session: AsyncSession, token: RefreshToken) -> bool:
+    is_used = await session.scalar(
+        select(
+            exists().where(
+                RefreshToken.issued_for == token.token_hash,
+                RefreshToken.replaced_at.is_not(None),
+            )
+        )
+    )
+    return bool(is_used)
 
 
 async def end_session(session: AsyncSession, *, refresh_token: str) -> None:
@@ -285,12 +304,18 @@ async def end_all_sessions(session: AsyncSession, *, person_id: uuid.UUID) -> No
 
 
 async def _issue_tokens(
-    session: AsyncSession, user_session: UserSession, *, now: datetime
+    session: AsyncSession,
+    user_session: UserSession,
+    *,
+    now: datetime,
+    issued_for: str | None = None,
 ) -> SessionTokens:
     refresh_token = create_random_token()
     session.add(
         RefreshToken(
-            token_hash=hash_random_token(refresh_token), session_id=user_session.id
+            token_hash=hash_random_token(refresh_token),
+            session_id=user_session.id,
+            issued_for=issued_for,
         )
     )
     await session.flush()

@@ -45,7 +45,7 @@ class UserSession(Base):
 
 
 class RefreshToken(Base):
-    """A token that renews a session once, kept afterwards to notice a replay."""
+    """A token that renews a session, kept after it is replaced to notice a replay."""
 
     __tablename__ = "refresh_token"
 
@@ -55,7 +55,13 @@ class RefreshToken(Base):
     session_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("user_session.id", ondelete="CASCADE"), index=True
     )
+    # The first time it was used to refresh
     replaced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The token it was issued in exchange for. A sign-in's first token has none.
+    # One token may have several replacements, if answers with them were lost.
+    issued_for: Mapped[str | None] = mapped_column(
+        ForeignKey("refresh_token.token_hash"), index=True
+    )
 
 
 class LinkKind(StrEnum):
