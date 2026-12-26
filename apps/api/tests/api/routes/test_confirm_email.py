@@ -11,7 +11,7 @@ from tests.utils.email import (
     mail_server_down,
     token_from_link,
 )
-from tests.utils.user import assert_not_signed_in, read_me, refresh, sign_up
+from tests.utils.user import assert_not_signed_in, read_me, refresh, sign_in, sign_up
 from tests.utils.utils import assert_too_many_attempts
 
 
@@ -28,21 +28,69 @@ async def is_confirmed(client: AsyncClient) -> bool:
     return confirmed
 
 
-async def test_link_from_the_sign_up_message_confirms_the_email_on_any_device(
+async def test_link_from_the_sign_up_message_confirms_the_email(
     client: AsyncClient, outbox: list[SentEmail]
 ) -> None:
     person = await sign_up(client)
     [email] = outbox
     assert email.to == person.email
+    assert "signed in" in email.html
     assert await is_confirmed(client) is False
 
-    async with open_browser() as phone:
-        r = await confirm(phone, token_from_link(email, page="confirm-email"))
+    r = await confirm(client, token_from_link(email, page="confirm-email"))
 
-        assert r.status_code == 204, r.text
-        assert "set-cookie" not in r.headers
-        assert_not_signed_in(await read_me(phone))
+    assert r.status_code == 204, r.text
+    assert "set-cookie" not in r.headers
     assert await is_confirmed(client) is True
+
+
+async def test_holder_of_the_address_cannot_confirm_a_strangers_sign_up_as_a_guest(
+    client: AsyncClient, outbox: list[SentEmail]
+) -> None:
+    # The client is a stranger who has signed up with Anna's email
+    await sign_up(client)
+    token = token_from_link(outbox[-1], page="confirm-email")
+
+    async with open_browser() as anna:
+        assert_not_signed_in(await confirm(anna, token))
+
+    assert await is_confirmed(client) is False
+
+
+async def test_guest_signs_in_and_the_same_link_confirms_the_email(
+    client: AsyncClient, outbox: list[SentEmail]
+) -> None:
+    person = await sign_up(client)
+    token = token_from_link(outbox[-1], page="confirm-email")
+
+    async with open_browser() as phone:
+        assert_not_signed_in(await confirm(phone, token))
+        await sign_in(phone, email=person.email, password=person.password)
+
+        assert (await confirm(phone, token)).status_code == 204
+        assert await is_confirmed(phone) is True
+
+
+async def test_link_for_another_account_is_refused_and_works_for_its_holder(
+    client: AsyncClient, outbox: list[SentEmail]
+) -> None:
+    await sign_up(client)
+    token = token_from_link(outbox[-1], page="confirm-email")
+
+    async with open_browser() as someone_else:
+        await sign_up(someone_else)
+
+        r = await confirm(someone_else, token)
+
+        assert r.status_code == 403
+        assert r.json()["code"] == "link_for_another_account"
+        assert await is_confirmed(someone_else) is False
+        assert await is_confirmed(client) is False
+
+        assert (await confirm(client, token)).status_code == 204
+        assert await is_confirmed(client) is True
+        # A used link is dead for everyone
+        assert_link_expired(await confirm(someone_else, token))
 
 
 async def test_link_works_once(client: AsyncClient, outbox: list[SentEmail]) -> None:
@@ -72,21 +120,26 @@ async def test_link_lives_24_hours(
     client: AsyncClient, outbox: list[SentEmail], clock: Clock
 ) -> None:
     signed_up_at = clock.now
-    await sign_up(client)
+    person = await sign_up(client)
     token = token_from_link(outbox[-1], page="confirm-email")
     async with open_browser() as other:
-        await sign_up(other)
-    other_token = token_from_link(outbox[-1], page="confirm-email")
+        other_person = await sign_up(other)
+        other_token = token_from_link(outbox[-1], page="confirm-email")
 
-    clock.now = signed_up_at + timedelta(hours=24) - timedelta(seconds=1)
-    assert (await confirm(client, token)).status_code == 204
+        # Signing in again, because the access tokens have expired by now
+        clock.now = signed_up_at + timedelta(hours=24) - timedelta(seconds=1)
+        await sign_in(client, email=person.email, password=person.password)
+        assert (await confirm(client, token)).status_code == 204
 
-    clock.now = signed_up_at + timedelta(hours=24)
-    assert_link_expired(await confirm(client, other_token))
+        clock.now = signed_up_at + timedelta(hours=24)
+        await sign_in(other, email=other_person.email, password=other_person.password)
+        assert_link_expired(await confirm(other, other_token))
 
 
 @pytest.mark.parametrize("token", ["", "unknown", "x" * 10_000])
 async def test_unknown_link_is_refused(client: AsyncClient, token: str) -> None:
+    await sign_up(client)
+
     assert_link_expired(await confirm(client, token))
 
 

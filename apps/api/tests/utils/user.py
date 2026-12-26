@@ -93,6 +93,10 @@ async def sign_out_on_all_devices(client: AsyncClient) -> Response:
     return await client.post(f"{settings.API_V1_STR}/auth/sign-out-on-all-devices")
 
 
+async def sign_out_on_other_devices(client: AsyncClient) -> Response:
+    return await client.post(f"{settings.API_V1_STR}/auth/sign-out-on-other-devices")
+
+
 async def change_password(client: AsyncClient, *, current: str, new: str) -> Response:
     return await client.post(
         f"{settings.API_V1_STR}/auth/change-password",

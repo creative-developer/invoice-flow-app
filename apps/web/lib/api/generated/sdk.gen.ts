@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, ConfirmEmailData, ConfirmEmailErrors, ConfirmEmailResponses, HealthCheckData, HealthCheckResponses, ReadCurrentPersonData, ReadCurrentPersonErrors, ReadCurrentPersonResponses, RefreshSessionData, RefreshSessionErrors, RefreshSessionResponses, RequestPasswordResetData, RequestPasswordResetErrors, RequestPasswordResetResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, SendConfirmationMessageData, SendConfirmationMessageErrors, SendConfirmationMessageResponses, SignInData, SignInErrors, SignInResponses, SignOutData, SignOutErrors, SignOutOnAllDevicesData, SignOutOnAllDevicesErrors, SignOutOnAllDevicesResponses, SignOutResponses, SignUpData, SignUpErrors, SignUpResponses } from './types.gen';
+import type { ChangeNameData, ChangeNameErrors, ChangeNameResponses, ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, ConfirmEmailData, ConfirmEmailErrors, ConfirmEmailResponses, HealthCheckData, HealthCheckResponses, ReadCurrentPersonData, ReadCurrentPersonErrors, ReadCurrentPersonResponses, RefreshSessionData, RefreshSessionErrors, RefreshSessionResponses, RequestPasswordResetData, RequestPasswordResetErrors, RequestPasswordResetResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, SendConfirmationMessageData, SendConfirmationMessageErrors, SendConfirmationMessageResponses, SignInData, SignInErrors, SignInResponses, SignOutData, SignOutErrors, SignOutOnAllDevicesData, SignOutOnAllDevicesErrors, SignOutOnAllDevicesResponses, SignOutOnOtherDevicesData, SignOutOnOtherDevicesErrors, SignOutOnOtherDevicesResponses, SignOutResponses, SignUpData, SignUpErrors, SignUpResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -126,15 +126,31 @@ export const signOutOnAllDevices = <ThrowOnError extends boolean = false>(option
 });
 
 /**
+ * Sign Out On Other Devices
+ *
+ * End every session of the person except the current one.
+ *
+ * Another device can keep working until its access token expires, up to 10 minutes.
+ */
+export const signOutOnOtherDevices = <ThrowOnError extends boolean = false>(options?: Options<SignOutOnOtherDevicesData, ThrowOnError>): RequestResult<SignOutOnOtherDevicesResponses, SignOutOnOtherDevicesErrors, ThrowOnError> => (options?.client ?? client).post<SignOutOnOtherDevicesResponses, SignOutOnOtherDevicesErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'access_token',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/auth/sign-out-on-other-devices',
+    ...options
+});
+
+/**
  * Change Password
  *
- * Change the password and end every other session. This one goes on. A link to
- * reset the password that was sent before stops working.
+ * Change the password. A link to reset it that was sent before stops working.
+ *
+ * Every session goes on. To end the others, sign out on the other devices.
  *
  * A wrong current password counts towards the same limits as one at sign-in, and
  * during a block even the correct one is refused.
- *
- * Another device can keep working until its access token expires, up to 10 minutes.
  */
 export const changePassword = <ThrowOnError extends boolean = false>(options: Options<ChangePasswordData, ThrowOnError>): RequestResult<ChangePasswordResponses, ChangePasswordErrors, ThrowOnError> => (options.client ?? client).post<ChangePasswordResponses, ChangePasswordErrors, ThrowOnError>({
     security: [{
@@ -155,9 +171,15 @@ export const changePassword = <ThrowOnError extends boolean = false>(options: Op
  *
  * Use up the link from the confirmation message.
  *
- * It works without a session and does not start one.
+ * Only the person it was sent to can use it, signed in on any device. After a
+ * refusal to a guest or to another person the link keeps working.
  */
 export const confirmEmail = <ThrowOnError extends boolean = false>(options: Options<ConfirmEmailData, ThrowOnError>): RequestResult<ConfirmEmailResponses, ConfirmEmailErrors, ThrowOnError> => (options.client ?? client).post<ConfirmEmailResponses, ConfirmEmailErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'access_token',
+            type: 'apiKey'
+        }],
     url: '/api/v1/auth/confirm-email',
     ...options,
     headers: {
@@ -211,6 +233,25 @@ export const requestPasswordReset = <ThrowOnError extends boolean = false>(optio
  */
 export const resetPassword = <ThrowOnError extends boolean = false>(options: Options<ResetPasswordData, ThrowOnError>): RequestResult<ResetPasswordResponses, ResetPasswordErrors, ThrowOnError> => (options.client ?? client).post<ResetPasswordResponses, ResetPasswordErrors, ThrowOnError>({
     url: '/api/v1/auth/reset-password',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Change Name
+ *
+ * Change the name of the signed-in person. Their workspace keeps its name.
+ */
+export const changeName = <ThrowOnError extends boolean = false>(options: Options<ChangeNameData, ThrowOnError>): RequestResult<ChangeNameResponses, ChangeNameErrors, ThrowOnError> => (options.client ?? client).post<ChangeNameResponses, ChangeNameErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'access_token',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/auth/change-name',
     ...options,
     headers: {
         'Content-Type': 'application/json',

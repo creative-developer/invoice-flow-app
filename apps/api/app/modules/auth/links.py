@@ -28,6 +28,12 @@ class LinkExpired(Refusal):
     message = "This link has expired, has been used or was never valid"
 
 
+class LinkForAnotherAccount(Refusal):
+    status_code = status.HTTP_403_FORBIDDEN
+    code = ErrorCode.LINK_FOR_ANOTHER_ACCOUNT
+    message = "This link is for a different account"
+
+
 async def create_link(
     session: AsyncSession, *, kind: LinkKind, person_id: uuid.UUID, now: datetime
 ) -> str:
@@ -69,9 +75,9 @@ async def find_link_person(
 
 async def use_link(
     session: AsyncSession, *, kind: LinkKind, token: str, now: datetime
-) -> uuid.UUID:
-    """The person the link was sent to. The link does not work again."""
-    # One statement, so of two simultaneous requests only one gets the person
+) -> None:
+    """Use the link up, or refuse if it does not work. It does not work again."""
+    # One statement, so of two simultaneous requests only one succeeds
     person_id: uuid.UUID | None = await session.scalar(
         delete(EmailedLink)
         .where(_is_working_link(kind, token, now))
@@ -79,7 +85,6 @@ async def use_link(
     )
     if not person_id:
         raise LinkExpired
-    return person_id
 
 
 async def cancel_link(

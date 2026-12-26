@@ -45,6 +45,10 @@ class SignInForm(BaseModel):
     )
 
 
+class ChangeNameForm(BaseModel):
+    name: PersonName
+
+
 class ChangePasswordForm(BaseModel):
     current_password: PasswordText
     new_password: NewPasswordText

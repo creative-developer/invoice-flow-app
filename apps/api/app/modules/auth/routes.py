@@ -19,9 +19,10 @@ from app.modules.auth.deps import (
     SignedInPersonId,
 )
 from app.modules.auth.limits import TooManyAttempts
-from app.modules.auth.links import LinkExpired
+from app.modules.auth.links import LinkExpired, LinkForAnotherAccount
 from app.modules.auth.passwords import PASSWORD_REFUSALS
 from app.modules.auth.schemas import (
+    ChangeNameForm,
     ChangePasswordForm,
     ConfirmEmailForm,
     RequestPasswordResetForm,
@@ -35,15 +36,20 @@ confirmation_router = APIRouter(prefix="/auth", tags=["auth"])
 @confirmation_router.post(
     "/confirm-email",
     status_code=status.HTTP_204_NO_CONTENT,
-    responses=describe_refusals(ForeignOrigin, LinkExpired, InvalidRequest),
+    responses=describe_refusals(
+        NotSignedIn, ForeignOrigin, LinkForAnotherAccount, LinkExpired, InvalidRequest
+    ),
 )
-async def confirm_email(session: SessionDep, form: ConfirmEmailForm, now: Now) -> None:
+async def confirm_email(
+    session: SessionDep, form: ConfirmEmailForm, person_id: SignedInPersonId, now: Now
+) -> None:
     """
     Use up the link from the confirmation message.
 
-    It works without a session and does not start one.
+    Only the person it was sent to can use it, signed in on any device. After a
+    refusal to a guest or to another person the link keeps working.
     """
-    await service.confirm_email(session, token=form.token, now=now)
+    await service.confirm_email(session, person_id=person_id, token=form.token, now=now)
     await session.commit()
 
 
@@ -228,6 +234,25 @@ async def sign_out_on_all_devices(
 
 
 @session_router.post(
+    "/sign-out-on-other-devices",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=describe_refusals(NotSignedIn),
+)
+async def sign_out_on_other_devices(
+    session: SessionDep, signed_in: CurrentSignIn
+) -> None:
+    """
+    End every session of the person except the current one.
+
+    Another device can keep working until its access token expires, up to 10 minutes.
+    """
+    await service.end_other_sessions(
+        session, person_id=signed_in.person_id, session_id=signed_in.session_id
+    )
+    await session.commit()
+
+
+@session_router.post(
     "/change-password",
     status_code=status.HTTP_204_NO_CONTENT,
     responses=describe_refusals(
@@ -241,24 +266,21 @@ async def sign_out_on_all_devices(
 async def change_password(
     session: SessionDep,
     form: ChangePasswordForm,
-    signed_in: CurrentSignIn,
     user: CurrentUser,
     client_ip: ClientIp,
     now: Now,
 ) -> None:
     """
-    Change the password and end every other session. This one goes on. A link to
-    reset the password that was sent before stops working.
+    Change the password. A link to reset it that was sent before stops working.
+
+    Every session goes on. To end the others, sign out on the other devices.
 
     A wrong current password counts towards the same limits as one at sign-in, and
     during a block even the correct one is refused.
-
-    Another device can keep working until its access token expires, up to 10 minutes.
     """
     await service.change_password(
         session,
         user=user,
-        session_id=signed_in.session_id,
         current_password=form.current_password,
         new_password=form.new_password,
         client_ip=client_ip,
@@ -267,7 +289,26 @@ async def change_password(
     await session.commit()
 
 
+profile_router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+@profile_router.post(
+    "/change-name",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=describe_refusals(NotSignedIn, ForeignOrigin, InvalidRequest),
+)
+async def change_name(
+    session: SessionDep, form: ChangeNameForm, user: CurrentUser
+) -> None:
+    """
+    Change the name of the signed-in person. Their workspace keeps its name.
+    """
+    service.change_name(user, name=form.name)
+    await session.commit()
+
+
 router = APIRouter()
 router.include_router(session_router)
 router.include_router(confirmation_router)
 router.include_router(password_reset_router)
+router.include_router(profile_router)
