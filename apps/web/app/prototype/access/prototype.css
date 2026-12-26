@@ -1,0 +1,11 @@
+/* PROTOTYPE: the theme tokens of the Pencil design. On :root because dialogs and
+   menus are rendered outside the page element */
+:root, .dark {
+  color-scheme: light !important;
+  --background: #ffffff; --foreground: #172e2b;
+  --primary: #075b48; --primary-foreground: #ffffff;
+  --muted: #f5f8f6; --muted-foreground: #60716f;
+  --accent: #ddeee6; --accent-foreground: #0e322b;
+  --destructive: #b43331; --border: #dfe6e3; --input: #dfe6e3; --ring: #41a276;
+}
+body { font-family: Inter, sans-serif; }

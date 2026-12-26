@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "next dev",
+    "prototype": "next dev -p 3100",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

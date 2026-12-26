@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-26T16:04:09.169Z",
+        "reason": "Project design decides: InvoiceFlow-v2-1.pen sets Family/Inter for its text styles, and the wayfinder map says the design governs appearance"
+      }
+    ]
+  }
+}
