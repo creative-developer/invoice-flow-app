@@ -236,7 +236,8 @@ features/auth/
     ├── sign-in-form/
     ├── sign-up-form/
     ├── sign-out-button/
-    └── confirm-email/
+    ├── confirm-email/
+    └── confirm-email-reminder/
 ```
 
 A form extends the generated schema with what the contract cannot say, and holds the text for each invalid field: [`sign-in-schema.ts`](../src/features/auth/model/schemas/sign-in-schema.ts), [`sign-up-schema.ts`](../src/features/auth/model/schemas/sign-up-schema.ts).
@@ -251,6 +252,7 @@ The component, such as [`SignUpForm`](../src/features/auth/ui/sign-up-form/sign-
 - Link one access page to another with [`AccessLink`](../src/features/auth/ui/access-link.tsx). It carries the typed email over in memory, never in the address.
 - After an action, the feature that ran it refreshes the reads it changed, using the generated key functions.
 - **The email confirmation link is used without a button, once we know that a person is signed in.** A guest signs in first and comes back to it. It works once, and React runs effects twice in development, so [`use-confirm-email.ts`](../src/features/auth/model/hooks/use-confirm-email.ts) sends it only once. After success it refreshes the current person. After `link_expired` it reads them again too, because only they tell a used link from an expired one. A link for another account is refused with `link_for_another_account` and keeps working for its holder.
+- [`ConfirmEmailReminder`](../src/features/auth/ui/confirm-email-reminder/confirm-email-reminder.tsx) stands once, in the layout of the signed-in pages. Closed, it is back on the next page load, so do not put it on a screen: there it would come back with every page. The layout keeps room for it at the end of the page, so that it covers nothing for good.
 - Known limit: the generated check accepts only Latin email addresses, while the API also accepts addresses such as `анна@почта.рф`.
 
 ### Slots
@@ -275,7 +277,7 @@ app/
 │   ├── sign-in/page.tsx
 │   └── sign-up/page.tsx
 ├── (private)/
-│   ├── layout.tsx           # <SignedInOnly>
+│   ├── layout.tsx           # <SignedInOnly> with <ConfirmEmailReminder>
 │   └── page.tsx             # the address /
 └── confirm-email/page.tsx
 ```

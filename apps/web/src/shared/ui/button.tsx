@@ -10,10 +10,13 @@ const buttonVariants = cva(
         default:
           "bg-primary text-primary-foreground not-data-disabled:hover:bg-primary-hover",
         outline: "border-border bg-background not-data-disabled:hover:bg-muted",
+        link: "text-primary underline underline-offset-4 not-data-disabled:hover:text-primary-hover",
       },
       size: {
         default: "h-11 px-5",
         lg: "h-12 px-5",
+        // In a line of text
+        text: "h-6 border-0",
       },
     },
     defaultVariants: {
