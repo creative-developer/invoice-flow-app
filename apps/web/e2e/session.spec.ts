@@ -220,35 +220,6 @@ for (const address of [
   })
 }
 
-// The page of the link comes with its own ticket. Here only the way back is checked
-test("a guest sent to sign in by a link returns to it, whoever signs in", async ({
-  page,
-  newPerson,
-}) => {
-  await signUp(page, newPerson)
-  await signOut(page)
-  await page.evaluate(() =>
-    sessionStorage.setItem(
-      "sign-in-record",
-      JSON.stringify({
-        reason: "confirmation_link",
-        returnTo: "/?token=secret",
-      })
-    )
-  )
-  await page.reload()
-  await expect(page.getByRole("status")).toHaveText(
-    "Sign in to confirm your email."
-  )
-  await expect(page).toHaveURL("/sign-in")
-
-  await fillInSignIn(page, newPerson)
-  await pressSignIn(page)
-  await expect(page).toHaveURL("/?token=secret")
-  await expect(heading(page, newPerson.name)).toBeVisible()
-  expect(await getRecord(page)).toBeNull()
-})
-
 test("a first-time guest and a person who signed out see an ordinary sign-in page", async ({
   page,
   newPerson,

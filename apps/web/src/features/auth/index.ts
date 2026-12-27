@@ -1,3 +1,4 @@
+export { ConfirmEmail } from "./ui/confirm-email/confirm-email"
 export { GuestsOnly } from "./ui/session-guards/guests-only"
 export { SignedInOnly } from "./ui/session-guards/signed-in-only"
 export { SignInForm } from "./ui/sign-in-form/sign-in-form"
