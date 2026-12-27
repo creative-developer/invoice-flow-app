@@ -835,127 +835,9 @@ A store such as Zustand comes only when something does not fit this table.
 | Function that builds a request body | `to…Body` | `toUpdateInvoiceBody` |
 | Yes-or-no value of our own | `is…`, `has…`, `can…` | `isPending` |
 
-```js
-// eslint/fsd-boundaries.mjs
-import path from "node:path"
+The rule is in [`eslint/fsd-boundaries.mjs`](../eslint/fsd-boundaries.mjs), and its tests are beside it.
 
-const ROOT = path.resolve(import.meta.dirname, "..")
-const LAYERS = ["app", "screens", "widgets", "features", "entities", "shared"]
-const WITH_SLICES = ["screens", "widgets", "features", "entities"]
-
-// "src/features/auth/ui/x.tsx" → { layer: "features", slice: "auth", rest: ["ui", "x.tsx"] }
-function locate(file) {
-  const [src, layer, ...parts] = path.relative(ROOT, file).split(path.sep)
-  if (src !== "src" || !LAYERS.includes(layer)) return null
-  if (!WITH_SLICES.includes(layer)) return { layer, slice: null, rest: parts }
-  return { layer, slice: parts[0], rest: parts.slice(1) }
-}
-
-// An alias and a relative path become the same file path
-function resolveImport(source, fromFile) {
-  if (source.startsWith("."))
-    return path.resolve(path.dirname(fromFile), source)
-  if (source.startsWith("@/")) return path.join(ROOT, source.slice(2))
-  const [alias, ...rest] = source.split("/")
-  const layer = alias.slice(1)
-  return alias.startsWith("@") && LAYERS.includes(layer)
-    ? path.join(ROOT, "src", layer, ...rest)
-    : null
-}
-
-function findViolation(from, to, source) {
-  const isGenerated =
-    to.layer === "shared" && to.rest[0] === "api" && to.rest[1] === "generated"
-  const canUseGenerated =
-    from?.layer === "features" ||
-    from?.layer === "entities" ||
-    (from?.layer === "shared" && from.rest[0] === "api")
-  if (isGenerated && !canUseGenerated) return "generated"
-
-  if (from && from.layer === to.layer && from.slice === to.slice) {
-    return to.slice && !source.startsWith(".") ? "selfAlias" : null
-  }
-  if (from && from.layer === to.layer) return "crossImport"
-  if (from && LAYERS.indexOf(to.layer) < LAYERS.indexOf(from.layer))
-    return "upperLayer"
-
-  const isPublicApi =
-    to.rest.length === 0 || /^index(\.tsx?)?$/.test(to.rest.join("/"))
-  if (to.slice && !isPublicApi) return "publicApi"
-
-  return null
-}
-
-// The path of any kind of import. A computed one gives undefined
-function getSource(node) {
-  const path =
-    node.source ??
-    node.moduleReference?.expression ?? // import x = require("…")
-    node.arguments?.[0] ?? // require("…")
-    node.argument?.literal ??
-    node.argument
-  // A template string without substitutions
-  if (path?.type === "TemplateLiteral" && path.expressions.length === 0) {
-    return path.quasis[0].value.cooked
-  }
-  return path?.value
-}
-
-const boundaries = {
-  meta: {
-    type: "problem",
-    schema: [],
-    messages: {
-      crossImport:
-        "{{from}} cannot import {{to}}: they are on one layer. Join them in a layer above.",
-      upperLayer: "{{from}} cannot import {{to}}: it is a layer above.",
-      publicApi: "Import {{to}} only through its index.ts.",
-      selfAlias: "Inside a slice, use a relative path.",
-      generated:
-        "Only entities, features and shared/api can use the code from Orval.",
-    },
-  },
-  create(context) {
-    const from = locate(context.filename)
-    const name = (place) =>
-      place ? [place.layer, place.slice].filter(Boolean).join("/") : "app"
-
-    function check(node) {
-      const source = getSource(node)
-      if (typeof source !== "string") return
-      const file = resolveImport(source, context.filename)
-      const to = file && locate(file)
-      const messageId = to && findViolation(from, to, source)
-      if (messageId)
-        context.report({
-          node,
-          messageId,
-          data: { from: name(from), to: name(to) },
-        })
-    }
-
-    return {
-      ImportDeclaration: check,
-      ImportExpression: check,
-      ExportNamedDeclaration: check,
-      ExportAllDeclaration: check,
-      TSImportType: check,
-      TSImportEqualsDeclaration: check,
-      'CallExpression[callee.name="require"]': check,
-    }
-  },
-}
-
-export const fsdBoundaries = {
-  files: ["app/**/*.{ts,tsx}", "src/**/*.{ts,tsx}"],
-  // eslint-disable comments have no effect in these files
-  linterOptions: { noInlineConfig: true },
-  plugins: { fsd: { rules: { boundaries } } },
-  rules: { "fsd/boundaries": "error" },
-}
-```
-
-Add `fsdBoundaries` to `eslint.config.mjs` after the Next.js configs. `eslint-disable` comments do not work in `app/` and `src/`; a rare exception goes in the config, where review sees it. If the aliases change, change `resolveImport` too.
+`eslint-disable` comments do not work in `app/` and `src/`; a rare exception goes in the config, where review sees it. If the layers or aliases change, change the rule too.
 
 When the rule stops you: join the slices in a layer above, move the common code down, or merge two slices that always change together.
 
@@ -968,38 +850,7 @@ When the rule stops you: join the slices in a layer above, move the common code 
 | Vitest with ESLint's `RuleTester` | The import rule: each kind of import, aliases and relative paths |
 | Playwright | The session, because several tabs and real cookies exist only in a browser |
 
-```ts
-// vitest.config.mts
-import { defineConfig } from "vitest/config"
-
-export default defineConfig({
-  resolve: { tsconfigPaths: true },
-  test: {
-    environment: "jsdom",
-    // The address of the jsdom page itself, so that CORS does not get in the way
-    env: { NEXT_PUBLIC_API_URL: "http://localhost:3000" },
-    include: ["src/**/*.test.{ts,tsx}", "eslint/**/*.test.mjs"],
-    setupFiles: ["./vitest.setup.ts"],
-  },
-})
-```
-
-```ts
-// vitest.setup.ts
-// jsdom has no Web Locks. One queue is enough for one tab; the tabs themselves are
-// tested in Playwright
-let queue: Promise<unknown> = Promise.resolve()
-
-Object.defineProperty(navigator, "locks", {
-  value: {
-    request: (_name: string, action: () => Promise<unknown>) => {
-      const result = queue.then(action)
-      queue = result.catch(() => undefined)
-      return result
-    },
-  },
-})
-```
+Vitest is set up in [`vitest.config.mts`](../vitest.config.mts) and [`vitest.setup.ts`](../vitest.setup.ts).
 
 Playwright runs against the real API and a separate database:
 
@@ -1018,23 +869,13 @@ Playwright runs against the real API and a separate database:
 
 ### Moving from the current code
 
-1. Raise `engines.node` to `>=22.19`, which Orval needs. Install `axios`, `zod`, `@tanstack/react-query`, `react-hook-form` and `@hookform/resolvers`; for development `orval`, `vitest`, `jsdom`, `msw`, `@testing-library/react` and `@playwright/test`.
-2. Add the aliases, the ESLint rule and its tests, so that every moved file is checked.
-3. Move the files:
+The files are in their layers, and the aliases, the import rule and Vitest work. What is left:
 
-   | Now | Then |
-   | --- | --- |
-   | `components/ui/` | `src/shared/ui/` |
-   | `components/theme-provider.tsx` | `src/app/providers/theme-provider.tsx` |
-   | `lib/utils.ts` | `src/shared/lib/utils.ts` |
-   | `app/globals.css` | `src/app/styles/globals.css` |
-   | `lib/api/` | Deleted. Orval writes to `src/shared/api/generated/` |
-
-4. Update the paths in `components.json`, `tailwindStylesheet` in `.prettierrc`, and the generated folder in `eslint.config.mjs` and `.prettierignore`.
-5. Add the Orval config and the files of sections 5 and 6. Point `generate:api` to `orval`, run `make openapi`, then remove `@hey-api/openapi-ts` and its config.
-6. Add `pnpm test` to `package.json` and to the `web` job in CI, and a `test-web` target to the `Makefile`. Leave `make test` as it is: CI runs it where there is no Node.js. Playwright gets its own CI job.
-7. Update `apps/web/AGENTS.md`: the new SDK path, the test command and a link to this document.
-8. Build the slice.
+1. Install `axios`, `zod`, `@tanstack/react-query`, `react-hook-form` and `@hookform/resolvers`; for development `orval`, `msw`, `@testing-library/react` and `@playwright/test`. Each comes with the first code that uses it.
+2. Replace the old API client. Until then it is in `src/shared/api/`: `config.ts` and `generated/`. Add the Orval config and the files of sections 5 and 6. Point `generate:api` to `orval`, run `make openapi`, then remove `config.ts`, `@hey-api/openapi-ts` and its config.
+3. Give Playwright its own CI job.
+4. Update `apps/web/AGENTS.md` with the new client.
+5. Build the slice.
 
 If shadcn adds `use-mobile.ts`, it fails our lint: rewrite it with `useSyncExternalStore`.
 

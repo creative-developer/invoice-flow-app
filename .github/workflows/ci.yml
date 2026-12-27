@@ -49,7 +49,7 @@ jobs:
         working-directory: apps/api
 
   web:
-    name: Web lint, types and build
+    name: Web lint, types, tests and build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -70,6 +70,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
+      - run: pnpm test
       - run: pnpm build
 
   contract:

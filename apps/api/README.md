@@ -66,7 +66,7 @@ Review and commit the generated file in `app/alembic/versions/`.
 
 ## API contract
 
-After changing an endpoint or schema, run `make openapi` from the root. It rewrites `openapi.json` and regenerates the client in `apps/web/lib/api/generated/`. Commit both.
+After changing an endpoint or schema, run `make openapi` from the root. It rewrites `openapi.json` and regenerates the client in `apps/web/src/shared/api/generated/`. Commit both.
 
 ## Requests from the web app
 

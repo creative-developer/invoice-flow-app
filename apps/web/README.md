@@ -1,21 +1,17 @@
-# Next.js template
+# web
 
-This is a Next.js template with shadcn/ui.
+The InvoiceFlow web app: Next.js, Tailwind CSS and shadcn/ui. [How the code is organised](docs/WEB-ARCHITECTURE.md).
+
+Run it with `make web` from the repo root, and its tests with `make test-web`.
 
 ## Adding components
 
-To add components to your app, run the following command:
-
 ```bash
-npx shadcn@latest add button
+pnpm dlx shadcn@latest add button
 ```
 
-This will place the ui components in the `components` directory.
-
-## Using components
-
-To use the components in your app, import them as follows:
+This puts the component in `src/shared/ui`. Import it from its file:
 
 ```tsx
-import { Button } from "@/components/ui/button";
+import { Button } from "@shared/ui/button"
 ```
