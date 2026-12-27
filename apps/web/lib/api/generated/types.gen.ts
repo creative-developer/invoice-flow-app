@@ -5,6 +5,16 @@ export type ClientOptions = {
 };
 
 /**
+ * ChangeNameForm
+ */
+export type ChangeNameForm = {
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
  * ChangePasswordForm
  */
 export type ChangePasswordForm = {
@@ -78,7 +88,7 @@ export type CurrentPersonWorkspace = {
  *
  * Stable: the web app turns these into text. Never rename one.
  */
-export type ErrorCode = 'disposable_email' | 'email_taken' | 'foreign_origin' | 'invalid_request' | 'link_expired' | 'not_signed_in' | 'password_too_common' | 'password_too_long' | 'password_too_short' | 'too_many_attempts' | 'wrong_current_password' | 'wrong_email_or_password';
+export type ErrorCode = 'disposable_email' | 'email_taken' | 'foreign_origin' | 'invalid_request' | 'link_expired' | 'link_for_another_account' | 'not_signed_in' | 'password_too_common' | 'password_too_long' | 'password_too_short' | 'too_many_attempts' | 'wrong_current_password' | 'wrong_email_or_password';
 
 /**
  * ErrorResponse
@@ -362,6 +372,35 @@ export type SignOutOnAllDevicesResponses = {
 
 export type SignOutOnAllDevicesResponse = SignOutOnAllDevicesResponses[keyof SignOutOnAllDevicesResponses];
 
+export type SignOutOnOtherDevicesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/sign-out-on-other-devices';
+};
+
+export type SignOutOnOtherDevicesErrors = {
+    /**
+     * `not_signed_in`: Sign in first
+     */
+    401: ErrorResponse;
+    /**
+     * `foreign_origin`: The Origin header must be the address of the web app
+     */
+    403: ErrorResponse;
+};
+
+export type SignOutOnOtherDevicesError = SignOutOnOtherDevicesErrors[keyof SignOutOnOtherDevicesErrors];
+
+export type SignOutOnOtherDevicesResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type SignOutOnOtherDevicesResponse = SignOutOnOtherDevicesResponses[keyof SignOutOnOtherDevicesResponses];
+
 export type ChangePasswordData = {
     body: ChangePasswordForm;
     path?: never;
@@ -418,7 +457,13 @@ export type ConfirmEmailData = {
 
 export type ConfirmEmailErrors = {
     /**
+     * `not_signed_in`: Sign in first
+     */
+    401: ErrorResponse;
+    /**
      * `foreign_origin`: The Origin header must be the address of the web app
+     *
+     * `link_for_another_account`: This link is for a different account
      */
     403: ErrorResponse;
     /**
@@ -542,6 +587,39 @@ export type ResetPasswordResponses = {
 };
 
 export type ResetPasswordResponse = ResetPasswordResponses[keyof ResetPasswordResponses];
+
+export type ChangeNameData = {
+    body: ChangeNameForm;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/change-name';
+};
+
+export type ChangeNameErrors = {
+    /**
+     * `not_signed_in`: Sign in first
+     */
+    401: ErrorResponse;
+    /**
+     * `foreign_origin`: The Origin header must be the address of the web app
+     */
+    403: ErrorResponse;
+    /**
+     * `invalid_request`: Some fields are missing or wrong
+     */
+    422: ErrorResponse;
+};
+
+export type ChangeNameError = ChangeNameErrors[keyof ChangeNameErrors];
+
+export type ChangeNameResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type ChangeNameResponse = ChangeNameResponses[keyof ChangeNameResponses];
 
 export type HealthCheckData = {
     body?: never;

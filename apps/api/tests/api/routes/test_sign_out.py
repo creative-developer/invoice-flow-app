@@ -13,6 +13,7 @@ from tests.utils.user import (
     sign_in,
     sign_out,
     sign_out_on_all_devices,
+    sign_out_on_other_devices,
     sign_up,
 )
 
@@ -118,3 +119,70 @@ async def test_sign_out_on_all_devices_needs_a_signed_in_person(
     assert_not_signed_in(r)
     assert "set-cookie" not in r.headers
     assert (await refresh(client)).status_code == 204
+
+
+async def test_sign_out_on_other_devices_keeps_only_the_current_session(
+    client: AsyncClient,
+) -> None:
+    person = await sign_up(client)
+
+    async with (
+        open_browser() as phone,
+        open_browser() as tablet,
+        open_browser() as someone_else,
+    ):
+        for device in (phone, tablet):
+            await sign_in(device, email=person.email, password=person.password)
+        await sign_up(someone_else)
+
+        # The kept session is the one that asks, not the oldest or the newest
+        r = await sign_out_on_other_devices(phone)
+
+        assert r.status_code == 204, r.text
+        assert "set-cookie" not in r.headers
+        assert (await read_me(phone)).status_code == 200
+        assert (await refresh(phone)).status_code == 204
+        assert_not_signed_in(await refresh(client))
+        assert_not_signed_in(await refresh(tablet))
+        assert (await refresh(someone_else)).status_code == 204
+
+
+async def test_sign_out_on_other_devices_needs_a_signed_in_person(
+    client: AsyncClient,
+) -> None:
+    assert_not_signed_in(await sign_out_on_other_devices(client))
+
+
+async def test_signed_out_device_cannot_sign_out_the_others(
+    client: AsyncClient,
+) -> None:
+    person = await sign_up(client)
+
+    async with open_browser() as lost_phone:
+        await sign_in(lost_phone, email=person.email, password=person.password)
+        assert (await sign_out_on_other_devices(client)).status_code == 204
+        # Its access token has not expired yet
+        assert (await read_me(lost_phone)).status_code == 200
+
+        assert_not_signed_in(await sign_out_on_other_devices(lost_phone))
+
+        assert (await refresh(client)).status_code == 204
+
+
+async def test_devices_that_sign_each_other_out_at_once_leave_one_signed_in(
+    client: AsyncClient,
+) -> None:
+    person = await sign_up(client)
+
+    async with open_browser() as phone:
+        for _ in range(10):
+            for device in (client, phone):
+                await sign_in(device, email=person.email, password=person.password)
+
+            answers = await asyncio.gather(
+                sign_out_on_other_devices(client), sign_out_on_other_devices(phone)
+            )
+
+            assert sorted(r.status_code for r in answers) == [204, 401]
+            for device, answer in zip((client, phone), answers, strict=True):
+                assert (await refresh(device)).status_code == answer.status_code

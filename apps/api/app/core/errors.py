@@ -17,6 +17,7 @@ class ErrorCode(StrEnum):
     FOREIGN_ORIGIN = "foreign_origin"
     INVALID_REQUEST = "invalid_request"
     LINK_EXPIRED = "link_expired"
+    LINK_FOR_ANOTHER_ACCOUNT = "link_for_another_account"
     NOT_SIGNED_IN = "not_signed_in"
     PASSWORD_TOO_COMMON = "password_too_common"
     PASSWORD_TOO_LONG = "password_too_long"

@@ -388,6 +388,7 @@ const messages: Messages = {
   foreign_origin: GENERAL_MESSAGE,
   invalid_request: "Check the highlighted fields.",
   link_expired: "This link has expired or has already been used.",
+  link_for_another_account: "This link is for a different account.",
   not_signed_in: "Please sign in again.",
   password_too_common: "This password is too common.",
   password_too_long: "The password must have at most 128 characters.",
@@ -503,7 +504,7 @@ export function watchSessionChange() {
 2. **After sign-in, sign-up, sign-out and the end of a session, load the page anew** with `leaveTo`, never with the Next.js router. Memory is then empty, and nothing of the previous person can appear.
 3. **Other tabs reload at once** when someone signs in or out. When a person returns to a tab, it also checks again who is signed in.
 4. **If sign-out fails, the person stays**, with a message that does not vanish and a way to try again.
-5. **After a request that ends sessions without the lock, call sign-out too**: signing out on all devices, and resetting the password. It clears the cookies in turn. If that call fails, do not report the reset as failed.
+5. **After a request that ends sessions without the lock, call sign-out too**: signing out on all devices, and resetting the password. It clears the cookies in turn. If that call fails, do not report the reset as failed. Signing out on the other devices is not such a request: this session goes on, so do not call sign-out after it.
 
 ### Who may open a page
 
@@ -778,7 +779,7 @@ The component registers the fields, shows `errors.<field>` under each and `error
 
 - Field names stay as in the API, so that `fields` in its refusal match the form.
 - After an action, the feature that ran it refreshes the reads it changed, using the generated key functions.
-- **The email confirmation link is used without a button, once we know that a person is signed in.** A guest signs in first and comes back to it. It works once, and React runs effects twice in development, so send it only once. After success, refresh the current person. This needs the [API change](https://github.com/creative-developer/invoice-flow-app/issues/51).
+- **The email confirmation link is used without a button, once we know that a person is signed in.** A guest signs in first and comes back to it. It works once, and React runs effects twice in development, so send it only once. After success, refresh the current person. A link for another account is refused with `link_for_another_account` and keeps working for its holder.
 - Known limit: the generated check accepts only Latin email addresses, while the API also accepts addresses such as `анна@почта.рф`.
 
 ### Slots
@@ -1013,7 +1014,7 @@ Playwright runs against the real API and a separate database:
 
 **In:** sign-up, sign-in, sign-out, email confirmation, and a home page with the person's name. Email confirmation is in because the API sends that link right after sign-up.
 
-**Later:** resetting and changing the password, signing out on all devices, widgets, a store, and everything about invoices. Do not show "Forgot password?" until its page exists.
+**Later:** resetting and changing the password, changing the name, signing out on all or on the other devices, widgets, a store, and everything about invoices. Do not show "Forgot password?" until its page exists.
 
 ### Moving from the current code
 
