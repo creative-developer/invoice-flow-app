@@ -170,14 +170,6 @@ describe("a refusal that belongs to a field appears under it", () => {
   })
 })
 
-test("a taken email is told without links", async () => {
-  answerSignUp(() => refuse(409, "email_taken"))
-  await signUp(anna)
-
-  await screen.findByRole("alert")
-  expect(screen.queryByRole("link")).toBeNull()
-})
-
 test("the support address can be written to", async () => {
   answerSignUp(() => refuse(422, "disposable_email"))
   await signUp(anna)

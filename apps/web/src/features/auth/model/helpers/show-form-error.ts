@@ -5,8 +5,9 @@ import type { ErrorCode } from "@shared/api/generated/model"
 import { ApiError } from "@shared/api/http-client"
 
 type FormErrorOptions<Values extends FieldValues> = {
-  // The text under each field that `invalid_request` names
-  fieldTexts: Record<keyof Values, string>
+  // The text under each field that `invalid_request` names. A field without one
+  // cannot be wrong, such as a checkbox
+  fieldTexts: Partial<Record<keyof Values, string>>
   // The other codes that belong to a field
   fieldByCode?: Partial<Record<ErrorCode, Path<Values>>>
 }

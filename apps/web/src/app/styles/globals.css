@@ -29,6 +29,7 @@
   --input: #dfe6e3;
   --ring: #41a276;
   --panel: #102f2a;
+  --backdrop: #102821;
   --notice-error: #fdebe9;
   --notice-error-foreground: #7d2122;
   --radius: 0.625rem;
@@ -56,6 +57,7 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-panel: var(--panel);
+  --color-backdrop: var(--backdrop);
   --color-notice-error: var(--notice-error);
   --color-notice-error-foreground: var(--notice-error-foreground);
   --radius-sm: calc(var(--radius) * 0.6);

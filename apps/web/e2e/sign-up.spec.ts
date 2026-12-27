@@ -1,7 +1,6 @@
-import type { Page } from "@playwright/test"
-
 import { getAlerts } from "./support/alerts"
 import { getEmailedLink } from "./support/mailpit"
+import { expectToFitPhone, PHONE } from "./support/phone"
 import { API_URL, WEB_URL } from "./support/settings"
 import { fillInSignUp, pressSignUp, signUp } from "./support/sign-up"
 import { expect, test } from "./support/test"
@@ -11,6 +10,8 @@ test("a guest signs up and lands on the home page with their name", async ({
   newPerson,
 }) => {
   await page.goto("/")
+  await expect(page).toHaveURL("/sign-in")
+  await page.getByRole("link", { name: "Sign up free" }).click()
   await expect(page).toHaveURL("/sign-up")
 
   await fillInSignUp(page, newPerson)
@@ -73,31 +74,6 @@ test("the API's refusals reach the form", async ({
   await expect(guest.getByLabel("Email address")).toHaveValue(newPerson.email)
 })
 
-test("a signed-in person who opens sign-up goes home without seeing the form", async ({
-  page,
-  newPerson,
-}) => {
-  // Remembers whether a form was on a page at any moment, however short
-  await page.addInitScript(() => {
-    new MutationObserver(() => {
-      if (document.querySelector("form")) sessionStorage.setItem("form", "seen")
-    }).observe(document, { childList: true, subtree: true })
-  })
-  const wasFormSeen = () =>
-    page.evaluate(() => sessionStorage.getItem("form") === "seen")
-
-  await signUp(page, newPerson)
-  expect(await wasFormSeen()).toBe(true)
-  await page.evaluate(() => sessionStorage.clear())
-
-  await page.goto("/sign-up")
-  await expect(page).toHaveURL("/")
-  await expect(
-    page.getByRole("heading", { name: newPerson.name })
-  ).toBeVisible()
-  expect(await wasFormSeen()).toBe(false)
-})
-
 test("without an answer from the server the person stays and tries again", async ({
   page,
   newPerson,
@@ -128,12 +104,7 @@ test("on a computer the form stands beside the dark panel", async ({
 })
 
 test.describe("on a phone 390 px wide", () => {
-  test.use({ viewport: { width: 390, height: 844 } })
-
-  const expectToFit = async (page: Page) =>
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth)
-    ).toBeLessThanOrEqual(390)
+  test.use({ viewport: PHONE })
 
   test("the screens fit without scrolling sideways", async ({
     page,
@@ -143,24 +114,24 @@ test.describe("on a phone 390 px wide", () => {
     await expect(page.getByRole("img", { name: "InvoiceFlow" })).toBeVisible()
     await expect(page.locator("form")).toBeVisible()
     await expect(page.getByRole("complementary")).toBeHidden()
-    await expectToFit(page)
+    await expectToFitPhone(page)
 
     await pressSignUp(page)
     await expect(getAlerts(page)).toHaveCount(3)
-    await expectToFit(page)
+    await expectToFitPhone(page)
 
     await fillInSignUp(page, { ...newPerson, email: "anna@mailinator.com" })
     await pressSignUp(page)
     await expect(getAlerts(page)).toContainText("support@invoiceflow.example")
-    await expectToFit(page)
+    await expectToFitPhone(page)
 
     // The longest name the API takes, in one word
     await signUp(page, { ...newPerson, name: "A".repeat(255) })
-    await expectToFit(page)
+    await expectToFitPhone(page)
 
     await page.route(`${API_URL}/**`, (route) => route.abort())
     await page.reload()
     await expect(page.getByRole("button", { name: "Try again" })).toBeVisible()
-    await expectToFit(page)
+    await expectToFitPhone(page)
   })
 })

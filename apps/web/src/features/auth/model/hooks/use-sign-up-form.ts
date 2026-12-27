@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form"
 import { useSignUp } from "@shared/api/generated/endpoints/auth/auth"
 import { leaveTo } from "@shared/api/session"
 
+import { getCarriedEmail } from "../helpers/carried-email"
 import { showFormError } from "../helpers/show-form-error"
 import { signUpFieldTexts, signUpSchema } from "../schemas/sign-up-schema"
 
@@ -14,7 +15,7 @@ export function useSignUpForm() {
       error: ({ path }) =>
         signUpFieldTexts[path?.[0] as keyof typeof signUpFieldTexts],
     }),
-    defaultValues: { name: "", email: "", password: "" },
+    defaultValues: { name: "", email: getCarriedEmail(), password: "" },
   })
   // The second press can come before the button is drawn as disabled
   const isSent = useRef(false)

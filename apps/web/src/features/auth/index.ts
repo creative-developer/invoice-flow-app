@@ -1,3 +1,5 @@
 export { GuestsOnly } from "./ui/session-guards/guests-only"
 export { SignedInOnly } from "./ui/session-guards/signed-in-only"
+export { SignInForm } from "./ui/sign-in-form/sign-in-form"
+export { SignOutButton } from "./ui/sign-out-button/sign-out-button"
 export { SignUpForm } from "./ui/sign-up-form/sign-up-form"

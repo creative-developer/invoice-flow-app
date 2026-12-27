@@ -176,7 +176,7 @@ After signing in, the person returns to the page they were sent from, but only t
 
 While we do not know, the page shows loading. If the API does not answer, it shows the error and a retry button. **A signed-in person never sees the sign-in or sign-up form, not even for a moment.**
 
-Two components in `features/auth` do this. Until `/sign-in` exists, a guest is sent to `/sign-up`.
+Two components in `features/auth` do this.
 
 - [`SignedInOnly`](../src/features/auth/ui/session-guards/signed-in-only.tsx) also reloads the page when it notices that someone else has signed in. A failed check in the background does not close a page that is already open.
 - [`GuestsOnly`](../src/features/auth/ui/session-guards/guests-only.tsx) keeps the form on the page once it knows that this is a guest, so that a later check does not lose what they typed.
@@ -227,31 +227,16 @@ features/auth/
     └── confirm-email/
 ```
 
-A form extends the generated schema with what the contract cannot say:
+A form extends the generated schema with what the contract cannot say, and holds the text for each invalid field: [`sign-in-schema.ts`](../src/features/auth/model/schemas/sign-in-schema.ts), [`sign-up-schema.ts`](../src/features/auth/model/schemas/sign-up-schema.ts).
 
-```ts
-// src/features/auth/model/schemas/sign-in-schema.ts
-import { z } from "zod"
-
-import { SignInForm as signInRequest } from "@shared/api/generated/model"
-
-export const signInSchema = signInRequest.extend({
-  // The API counts an empty password as a wrong one, and ten block the email
-  password: z.string().min(1, "Enter your password."),
-})
-```
-
-[`sign-up-schema.ts`](../src/features/auth/model/schemas/sign-up-schema.ts) does the same for sign-up, and holds the text for each invalid field.
-
-A hook joins the form and the generated mutation: [`use-sign-up-form.ts`](../src/features/auth/model/hooks/use-sign-up-form.ts). Its `isSent` stops a second press that comes before the button is drawn as disabled.
-
-`use-sign-in-form.ts` is the same with `useSignIn`, `signInSchema`, the values `email`, `password` and `remember_me`, and no codes tied to a field.
+A hook joins the form and the generated mutation: [`use-sign-up-form.ts`](../src/features/auth/model/hooks/use-sign-up-form.ts), [`use-sign-in-form.ts`](../src/features/auth/model/hooks/use-sign-in-form.ts). Its `isSent` stops a second press that comes before the button is drawn as disabled.
 
 Every form shows API errors in one way: under a field if the error belongs to it, otherwise above the form. [`show-form-error.ts`](../src/features/auth/model/helpers/show-form-error.ts) does it.
 
 The component, such as [`SignUpForm`](../src/features/auth/ui/sign-up-form/sign-up-form.tsx), registers the fields, shows `errors.<field>` under each and `errors.root?.api` above the form, and disables the button while `isPending`. When a second feature has a form, move `showFormError` to `shared/api`.
 
 - Field names stay as in the API, so that `fields` in its refusal match the form.
+- Link one access page to another with [`AccessLink`](../src/features/auth/ui/access-link.tsx). It carries the typed email over in memory, never in the address.
 - After an action, the feature that ran it refreshes the reads it changed, using the generated key functions.
 - **The email confirmation link is used without a button, once we know that a person is signed in.** A guest signs in first and comes back to it. It works once, and React runs effects twice in development, so send it only once. After success, refresh the current person. A link for another account is refused with `link_for_another_account` and keeps working for its holder.
 - Known limit: the generated check accepts only Latin email addresses, while the API also accepts addresses such as `анна@почта.рф`.
@@ -347,7 +332,7 @@ These session scenarios belong there:
 
 ### Moving from the current code
 
-The files are in their layers, and the tools and sign-up with the home page work. The rest of the slice is left.
+The files are in their layers, and the tools, sign-up, sign-in, sign-out and the home page work. The rest of the slice is left.
 
 If shadcn adds `use-mobile.ts`, it fails our lint: rewrite it with `useSyncExternalStore`.
 

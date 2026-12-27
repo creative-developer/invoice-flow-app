@@ -18,8 +18,7 @@ export function SignedInOnly({ children }: { children: ReactNode }) {
   const shownPersonId = useRef<string>(undefined)
 
   useEffect(() => watchSessionChange(), [])
-  // To /sign-in as soon as that page exists
-  useEffect(() => onSessionExpired(() => leaveTo("/sign-up")), [])
+  useEffect(() => onSessionExpired(() => leaveTo("/sign-in")), [])
 
   // The query runs again when the person returns to the tab. If a message from
   // another tab was lost, this still notices that someone else has signed in
