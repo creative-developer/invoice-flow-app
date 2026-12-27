@@ -90,7 +90,10 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
           cache-dependency-path: apps/web/pnpm-lock.yaml
-      - run: cp .env.example .env
+      - run: |
+          cp .env.example .env
+          # The API warns about the placeholder
+          sed -i 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=browser-tests-only/' .env
       - run: make services
       - run: uv sync --locked
         working-directory: apps/api

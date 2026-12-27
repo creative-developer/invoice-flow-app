@@ -33,6 +33,8 @@ export default defineConfig({
         FASTAPI_ENV: "development",
         FRONTEND_HOST: WEB_URL,
         CLIENT_IP_HEADER,
+        // Only for this API. The one in .env can be the placeholder of .env.example
+        SECRET_KEY: "browser-tests-only-not-a-secret-0123456789",
         // Mailpit, whatever .env says: tests must not send real mail
         SMTP_HOST: "localhost",
         SMTP_PORT: "1025",
