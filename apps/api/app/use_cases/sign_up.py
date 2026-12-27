@@ -49,11 +49,17 @@ async def sign_up(
 
     The session is in the `access_token` and `refresh_token` cookies.
     """
+    await auth.start_sign_up(
+        session, password=form.password, client_ip=client_ip, now=now
+    )
+    # Gives the connection back while the slow hashing runs
+    await session.close()
+    hashed_password = await auth.hash_password(form.password)
     person_id = await auth.create_person(
         session,
         name=form.name,
         email=form.email,
-        password=form.password,
+        hashed_password=hashed_password,
         client_ip=client_ip,
         now=now,
     )

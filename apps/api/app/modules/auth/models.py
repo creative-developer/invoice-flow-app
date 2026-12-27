@@ -89,6 +89,7 @@ class EmailedLink(Base):
 class CountedAction(StrEnum):
     CONFIRMATION_MESSAGE = "confirmation_message"
     RESET_MESSAGE = "reset_message"
+    RESET_REQUEST_FROM_IP = "reset_request_from_ip"
     SIGN_UP = "sign_up"
     WRONG_PASSWORD_FOR_EMAIL = "wrong_password_for_email"
     WRONG_PASSWORD_FROM_IP = "wrong_password_from_ip"

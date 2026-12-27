@@ -1,5 +1,6 @@
 # Local stack. Based on fastapi/full-stack-fastapi-template (Traefik and the
 # Playwright service were dropped; the Next.js app in apps/web runs with `pnpm dev`).
+# Ports are open only to this machine: Mailpit shows every emailed link without a password.
 services:
   db:
     image: postgres:18
@@ -16,7 +17,7 @@ services:
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Variable not set}
       - POSTGRES_DB=app
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
 
   adminer:
     image: adminer
@@ -25,13 +26,13 @@ services:
     environment:
       - ADMINER_DESIGN=pepa-linha-dark
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
 
   mailpit:
     image: axllent/mailpit
     ports:
-      - "8025:8025"
-      - "1025:1025"
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
 
   api:
     build:
@@ -57,7 +58,7 @@ services:
       SENTRY_DSN: ${SENTRY_DSN:-}
     command: ["fastapi", "dev", "--host", "0.0.0.0"]
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/utils/health-check/"]
       interval: 10s

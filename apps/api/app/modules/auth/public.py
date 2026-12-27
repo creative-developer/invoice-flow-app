@@ -12,7 +12,9 @@ from app.modules.auth.service import (
     create_confirmation_message,
     create_person,
     get_person,
+    hash_password,
     start_session,
+    start_sign_up,
 )
 
 __all__ = [
@@ -26,7 +28,9 @@ __all__ = [
     "create_confirmation_message",
     "create_person",
     "get_person",
+    "hash_password",
     "router",
     "set_session_cookies",
     "start_session",
+    "start_sign_up",
 ]

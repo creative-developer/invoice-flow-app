@@ -86,6 +86,7 @@ async def request_password_reset(
     session: SessionDep,
     form: RequestPasswordResetForm,
     background_tasks: BackgroundTasks,
+    client_ip: ClientIp,
     now: Now,
 ) -> None:
     """
@@ -93,20 +94,24 @@ async def request_password_reset(
     one stops working.
 
     The answer is always the same. It does not tell whether anyone has signed up
-    with this email, or that no message was sent because of the limit: 1 a minute
-    and 5 an hour.
+    with this email, or that no message was sent because of a limit: 1 a minute and
+    5 an hour for one email, 20 requests an hour from one IP.
     """
     # Everything that depends on the email happens after the answer is sent, so
     # the time to answer does not reveal whether the email is known either
-    background_tasks.add_task(_send_reset_message, session, email=form.email, now=now)
+    background_tasks.add_task(
+        _send_reset_message, session, email=form.email, client_ip=client_ip, now=now
+    )
 
 
 async def _send_reset_message(
-    session: AsyncSession, *, email: str, now: datetime
+    session: AsyncSession, *, email: str, client_ip: str, now: datetime
 ) -> None:
-    message = await service.create_reset_message(session, email=email, now=now)
+    message = await service.create_reset_message(
+        session, email=email, client_ip=client_ip, now=now
+    )
+    await session.commit()
     if message:
-        await session.commit()
         await run_in_threadpool(send_email, message)
 
 
@@ -127,8 +132,13 @@ async def reset_password(
     wrong passwords counted for the email, with any block. It works without a
     session and does not start one.
     """
-    await service.reset_password(
+    await service.start_password_reset(
         session, token=form.token, new_password=form.new_password, now=now
+    )
+    await session.close()
+    hashed_password = await service.hash_password(form.new_password)
+    await service.reset_password(
+        session, token=form.token, hashed_password=hashed_password, now=now
     )
     await session.commit()
 
@@ -161,13 +171,12 @@ async def sign_in(
 
     The session is in the `access_token` and `refresh_token` cookies.
     """
-    person_id = await service.authenticate(
-        session,
-        email=form.email,
-        password=form.password,
-        client_ip=client_ip,
-        now=now,
+    check = await service.start_sign_in(
+        session, email=form.email, client_ip=client_ip, now=now
     )
+    await session.close()
+    checked = await service.check_password(check, form.password)
+    person_id = await service.authenticate(session, checked=checked, now=now)
     tokens = await service.start_session(
         session, person_id=person_id, now=now, remember_me=form.remember_me
     )
@@ -279,13 +288,18 @@ async def change_password(
     A wrong current password counts towards the same limits as one at sign-in, and
     during a block even the correct one is refused.
     """
-    await service.change_password(
+    check = await service.start_password_change(
         session,
         user=user,
-        current_password=form.current_password,
         new_password=form.new_password,
         client_ip=client_ip,
         now=now,
+    )
+    await session.close()
+    checked = await service.check_password(check, form.current_password)
+    hashed_password = await service.hash_password(form.new_password)
+    await service.change_password(
+        session, checked=checked, hashed_password=hashed_password, now=now
     )
     await session.commit()
 

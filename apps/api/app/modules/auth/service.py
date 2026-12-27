@@ -1,11 +1,19 @@
-"""What the module does with people and passwords. The caller commits."""
+"""What the module does with people and passwords. The caller commits.
+
+Hashing a password is slow, and requests that hold a database connection meanwhile soon
+take all of them. So a route that needs it goes in three steps:
+
+1. `start_...` refuses what it can without hashing, and changes nothing.
+2. The route closes the session, which gives the connection back, and then calls
+   `hash_password` or `check_password`. The session takes a connection again by itself.
+3. The function that makes the change looks at everything again, under a lock.
+"""
 
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from fastapi import status
-from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import delete, exists, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,6 +30,7 @@ from app.modules.auth.limits import (
     TooManyAttempts,
     clear_wrong_passwords,
     count_attempt,
+    refuse_if_over_limit,
 )
 from app.modules.auth.links import (
     LinkForAnotherAccount,
@@ -44,6 +53,7 @@ from app.modules.auth.security import (
     create_random_token,
     get_password_hash,
     hash_random_token,
+    run_hashing,
     verify_password,
 )
 
@@ -94,10 +104,44 @@ class SessionTokens:
     refresh_token_lifetime: timedelta
 
 
-async def _hash_password(password: str) -> str:
-    # Slow on purpose, so it runs in a thread: on the event loop it would hold up
-    # every other request
-    return await run_in_threadpool(get_password_hash, password)
+@dataclass(frozen=True)
+class PasswordCheck:
+    """What `check_password` needs, read before the session is closed."""
+
+    attempt: PasswordAttempt
+    # None if nobody has signed up with the email
+    person_id: uuid.UUID | None
+    hashed_password: str
+
+
+@dataclass(frozen=True)
+class CheckedPassword:
+    check: PasswordCheck
+    is_right: bool
+    # Set if the password should be saved with newer hashing settings
+    updated_hash: str | None
+
+
+async def hash_password(password: str) -> str:
+    """Slow. Close the session first."""
+    return await run_hashing(get_password_hash, password)
+
+
+async def check_password(check: PasswordCheck, password: str) -> CheckedPassword:
+    """Slow. Close the session first."""
+    is_right, updated_hash = await run_hashing(
+        verify_password, password, check.hashed_password
+    )
+    return CheckedPassword(check=check, is_right=is_right, updated_hash=updated_hash)
+
+
+async def start_sign_up(
+    session: AsyncSession, *, password: str, client_ip: str, now: datetime
+) -> None:
+    check_new_password(password)
+    await refuse_if_over_limit(
+        session, action=CountedAction.SIGN_UP, subject=client_ip, now=now
+    )
 
 
 async def create_person(
@@ -105,12 +149,12 @@ async def create_person(
     *,
     name: str,
     email: str,
-    password: str,
+    hashed_password: str,
     client_ip: str,
     now: datetime,
 ) -> uuid.UUID:
-    """Create a person, or refuse and leave only the attempt counted."""
-    check_new_password(password)
+    """After `start_sign_up`. Create a person, or refuse and leave only the attempt
+    counted."""
     await count_attempt(
         session, action=CountedAction.SIGN_UP, subject=client_ip, now=now
     )
@@ -121,7 +165,7 @@ async def create_person(
         .values(
             email=email,
             full_name=name,
-            hashed_password=await _hash_password(password),
+            hashed_password=hashed_password,
             created_at=now,
         )
         .on_conflict_do_nothing(index_elements=[func.lower(User.email)])
@@ -183,14 +227,24 @@ async def confirm_email(
 
 
 async def create_reset_message(
-    session: AsyncSession, *, email: str, now: datetime
+    session: AsyncSession, *, email: str, client_ip: str, now: datetime
 ) -> EmailData | None:
     """
     Count the message and create its link. Send the message after the commit.
 
-    None if nobody has signed up with the email or it is over the limit. Do not
-    let the person asking notice the difference, even by the time this takes.
+    None if nobody has signed up with the email or it is over a limit. Commit then
+    too, because the request counts for the IP. Do not let the person asking notice
+    the difference, even by the time this takes.
     """
+    try:
+        await count_attempt(
+            session,
+            action=CountedAction.RESET_REQUEST_FROM_IP,
+            subject=client_ip,
+            now=now,
+        )
+    except TooManyAttempts:
+        return None
     user = await get_user_by_email(session=session, email=email)
     if not user:
         return None
@@ -209,11 +263,18 @@ async def create_reset_message(
     return generate_reset_password_email(email_to=user.email, token=token)
 
 
-async def reset_password(
+async def start_password_reset(
     session: AsyncSession, *, token: str, new_password: str, now: datetime
 ) -> None:
     # Before the link is used, so that a refused password leaves it working
     check_new_password(new_password)
+    await find_link_person(session, kind=LinkKind.RESET_PASSWORD, token=token, now=now)
+
+
+async def reset_password(
+    session: AsyncSession, *, token: str, hashed_password: str, now: datetime
+) -> None:
+    """After `start_password_reset`."""
     person_id = await find_link_person(
         session, kind=LinkKind.RESET_PASSWORD, token=token, now=now
     )
@@ -228,7 +289,7 @@ async def reset_password(
         update(User)
         .where(User.id == person_id)
         .values(
-            hashed_password=await _hash_password(new_password),
+            hashed_password=hashed_password,
             # The link came by email, so it proves the same as a confirmation link
             email_confirmed_at=func.coalesce(User.email_confirmed_at, now),
         )
@@ -365,26 +426,35 @@ def change_name(user: User, *, name: str) -> None:
     user.full_name = name
 
 
-async def change_password(
+async def start_password_change(
     session: AsyncSession,
     *,
     user: User,
-    current_password: str,
     new_password: str,
     client_ip: str,
     now: datetime,
-) -> None:
-    """Set the new password and cancel the reset link. Every session goes on."""
+) -> PasswordCheck:
     check_new_password(new_password)
-    if not await _check_password(
-        session,
-        attempt=PasswordAttempt(email=user.email, client_ip=client_ip),
-        user=user,
-        password=current_password,
-        now=now,
-    ):
+    attempt = PasswordAttempt(email=user.email, client_ip=client_ip)
+    await attempt.refuse_if_over_limit(session, now)
+    return PasswordCheck(
+        attempt=attempt, person_id=user.id, hashed_password=user.hashed_password
+    )
+
+
+async def change_password(
+    session: AsyncSession,
+    *,
+    checked: CheckedPassword,
+    hashed_password: str,
+    now: datetime,
+) -> None:
+    """After `start_password_change`. Set the new password and cancel the reset link.
+    Every session goes on."""
+    user = await _get_checked_person(session, checked, now=now)
+    if not user:
         raise WrongCurrentPassword
-    user.hashed_password = await _hash_password(new_password)
+    user.hashed_password = hashed_password
     # Otherwise whoever reads the person's mail could undo the change
     await cancel_link(session, kind=LinkKind.RESET_PASSWORD, person_id=user.id)
 
@@ -399,49 +469,51 @@ async def get_user_by_email(*, session: AsyncSession, email: str) -> User | None
 DUMMY_HASH = "$argon2id$v=19$m=65536,t=3,p=4$MjQyZWE1MzBjYjJlZTI0Yw$YTU4NGM5ZTZmYjE2NzZlZjY0ZWY3ZGRkY2U2OWFjNjk"
 
 
-async def authenticate(
-    session: AsyncSession, *, email: str, password: str, client_ip: str, now: datetime
-) -> uuid.UUID:
-    """The id of the person with this email and password."""
+async def start_sign_in(
+    session: AsyncSession, *, email: str, client_ip: str, now: datetime
+) -> PasswordCheck:
     user = await get_user_by_email(session=session, email=email)
     attempt = PasswordAttempt(email=email, client_ip=client_ip)
-    is_right = await _check_password(
-        session, attempt=attempt, user=user, password=password, now=now
-    )
-    if not user or not is_right:
-        raise WrongEmailOrPassword
-    await clear_wrong_passwords(session, email=email)
-    return user.id
-
-
-async def _check_password(
-    session: AsyncSession,
-    *,
-    attempt: PasswordAttempt,
-    user: User | None,
-    password: str,
-    now: datetime,
-) -> bool:
-    """
-    Whether the password is right. If it is, the person is locked until the commit.
-
-    A wrong one is counted, so answer it with a `SavedRefusal`.
-    """
     await attempt.refuse_if_over_limit(session, now)
     # Prevent timing attacks by running password verification even when user doesn't exist
     # This ensures the response time is similar whether or not the email exists
-    checked_hash = user.hashed_password if user else DUMMY_HASH
-    verified, updated_password_hash = await run_in_threadpool(
-        verify_password, password, checked_hash
+    return PasswordCheck(
+        attempt=attempt,
+        person_id=user.id if user else None,
+        hashed_password=user.hashed_password if user else DUMMY_HASH,
     )
-    await attempt.lock(session, now)
-    if user and verified:
+
+
+async def authenticate(
+    session: AsyncSession, *, checked: CheckedPassword, now: datetime
+) -> uuid.UUID:
+    """After `start_sign_in`. The id of the person with this email and password."""
+    user = await _get_checked_person(session, checked, now=now)
+    if not user:
+        raise WrongEmailOrPassword
+    await clear_wrong_passwords(session, email=checked.check.attempt.email)
+    return user.id
+
+
+async def _get_checked_person(
+    session: AsyncSession, checked: CheckedPassword, *, now: datetime
+) -> User | None:
+    """
+    The person, locked until the commit, or None if the password is wrong.
+
+    A wrong one is counted, so answer it with a `SavedRefusal`.
+    """
+    check = checked.check
+    await check.attempt.lock(session, now)
+    if check.person_id and checked.is_right:
         # The check is slow, and the password may have been changed meanwhile. The lock
         # lasts until the commit, so a reset made after it ends the new session too.
-        await session.refresh(user, with_for_update=True)
-        if user.hashed_password == checked_hash:
-            if updated_password_hash:
-                user.hashed_password = updated_password_hash
-            return True
-    await attempt.count_as_wrong(session, now)
-    return False
+        user = await session.get(
+            User, check.person_id, with_for_update=True, populate_existing=True
+        )
+        if user and user.hashed_password == check.hashed_password:
+            if checked.updated_hash:
+                user.hashed_password = checked.updated_hash
+            return user
+    await check.attempt.count_as_wrong(session, now)
+    return None

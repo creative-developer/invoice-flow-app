@@ -297,6 +297,28 @@ async def test_new_message_cancels_the_previous_link(
     assert (await reset(client, second)).status_code == 204
 
 
+async def test_twenty_requests_an_hour_from_one_ip(
+    client: AsyncClient, outbox: list[SentEmail], clock: Clock
+) -> None:
+    person = await sign_up(client)
+    outbox.clear()
+    ip = "198.51.100.77"
+    async with open_browser(ip=ip) as one, open_browser(ip=ip) as two:
+        # Those for unknown emails count too
+        for _ in range(20):
+            assert (await ask_for_reset(one, random_email())).status_code == 204
+
+        # The usual answer, but no message
+        assert (await ask_for_reset(two, person.email)).status_code == 204
+        assert outbox == []
+        assert (await ask_for_reset(client, person.email)).status_code == 204
+        assert len(outbox) == 1
+
+        clock.advance(timedelta(hours=1))
+        assert (await ask_for_reset(two, person.email)).status_code == 204
+        assert len(outbox) == 2
+
+
 async def test_unknown_link_is_refused(
     client: AsyncClient, outbox: list[SentEmail]
 ) -> None:

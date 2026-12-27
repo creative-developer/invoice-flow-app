@@ -3,6 +3,7 @@ import asyncio
 import pytest
 from httpx import AsyncClient, Response
 
+from app.modules.auth import service
 from tests.conftest import SentEmail, open_browser
 from tests.utils.email import assert_link_expired
 from tests.utils.reset import get_reset_token, reset
@@ -115,6 +116,24 @@ async def test_wrong_current_password_changes_nothing(client: AsyncClient) -> No
         assert (await refresh(other_device)).status_code == 204
         r = await sign_in(client, email=person.email, password=person.password)
         assert r.status_code == 204
+
+
+async def test_blocked_person_makes_the_server_hash_nothing(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    person = await sign_up(client)
+    for _ in range(10):
+        r = await change_password(client, current="not-the-password", new=NEW_PASSWORD)
+        assert r.status_code == 400
+
+    def refuse_to_hash(*_: str) -> None:
+        raise AssertionError("Hashed during a block")
+
+    monkeypatch.setattr(service, "get_password_hash", refuse_to_hash)
+    monkeypatch.setattr(service, "verify_password", refuse_to_hash)
+    r = await change_password(client, current=person.password, new=NEW_PASSWORD)
+
+    assert r.status_code == 429
 
 
 @pytest.mark.parametrize(
