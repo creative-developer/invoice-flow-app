@@ -102,3 +102,15 @@ async def change_password(client: AsyncClient, *, current: str, new: str) -> Res
         f"{settings.API_V1_STR}/auth/change-password",
         json={"current_password": current, "new_password": new},
     )
+
+
+async def change_name(client: AsyncClient, name: str) -> Response:
+    return await client.post(
+        f"{settings.API_V1_STR}/auth/change-name", json={"name": name}
+    )
+
+
+async def confirm(client: AsyncClient, token: str) -> Response:
+    return await client.post(
+        f"{settings.API_V1_STR}/auth/confirm-email", json={"token": token}
+    )

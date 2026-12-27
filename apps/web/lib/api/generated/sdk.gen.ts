@@ -131,6 +131,7 @@ export const signOutOnAllDevices = <ThrowOnError extends boolean = false>(option
  * End every session of the person except the current one.
  *
  * Another device can keep working until its access token expires, up to 10 minutes.
+ * It is refused here, though, so it cannot end the session that signed it out.
  */
 export const signOutOnOtherDevices = <ThrowOnError extends boolean = false>(options?: Options<SignOutOnOtherDevicesData, ThrowOnError>): RequestResult<SignOutOnOtherDevicesResponses, SignOutOnOtherDevicesErrors, ThrowOnError> => (options?.client ?? client).post<SignOutOnOtherDevicesResponses, SignOutOnOtherDevicesErrors, ThrowOnError>({
     security: [{

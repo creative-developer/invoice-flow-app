@@ -315,7 +315,19 @@ async def end_all_sessions(session: AsyncSession, *, person_id: uuid.UUID) -> No
 async def end_other_sessions(
     session: AsyncSession, *, person_id: uuid.UUID, session_id: uuid.UUID
 ) -> None:
-    """End every session of the person except this one."""
+    """End every session of the person except this one, which must not have ended."""
+    # The lock makes devices that sign each other out take turns: the first one stays
+    await session.execute(select(User.id).where(User.id == person_id).with_for_update())
+    # An access token outlives its session, so a lost device could end the others
+    is_going_on = await session.scalar(
+        select(
+            exists().where(
+                UserSession.id == session_id, UserSession.person_id == person_id
+            )
+        )
+    )
+    if not is_going_on:
+        raise NotSignedIn
     await session.execute(
         delete(UserSession).where(
             UserSession.person_id == person_id, UserSession.id != session_id

@@ -295,7 +295,7 @@
           "auth"
         ],
         "summary": "Sign Out On Other Devices",
-        "description": "End every session of the person except the current one.\n\nAnother device can keep working until its access token expires, up to 10 minutes.",
+        "description": "End every session of the person except the current one.\n\nAnother device can keep working until its access token expires, up to 10 minutes.\nIt is refused here, though, so it cannot end the session that signed it out.",
         "operationId": "sign_out_on_other_devices",
         "responses": {
           "204": {

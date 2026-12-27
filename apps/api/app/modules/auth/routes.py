@@ -245,6 +245,7 @@ async def sign_out_on_other_devices(
     End every session of the person except the current one.
 
     Another device can keep working until its access token expires, up to 10 minutes.
+    It is refused here, though, so it cannot end the session that signed it out.
     """
     await service.end_other_sessions(
         session, person_id=signed_in.person_id, session_id=signed_in.session_id

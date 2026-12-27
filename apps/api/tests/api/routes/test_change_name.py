@@ -1,14 +1,7 @@
 import pytest
-from httpx import AsyncClient, Response
+from httpx import AsyncClient
 
-from app.core.config import settings
-from tests.utils.user import assert_not_signed_in, read_me, sign_up
-
-
-async def change_name(client: AsyncClient, name: str) -> Response:
-    return await client.post(
-        f"{settings.API_V1_STR}/auth/change-name", json={"name": name}
-    )
+from tests.utils.user import assert_not_signed_in, change_name, read_me, sign_up
 
 
 async def test_changed_name_shows_and_the_workspace_keeps_its_name(
@@ -22,6 +15,14 @@ async def test_changed_name_shows_and_the_workspace_keeps_its_name(
     assert r.status_code == 204, r.text
     # The email and the workspace are as they were
     assert (await read_me(client)).json() == {**before, "name": "Anna Berg"}
+
+
+async def test_longest_name_is_accepted(client: AsyncClient) -> None:
+    await sign_up(client)
+
+    assert (await change_name(client, "x" * 255)).status_code == 204
+
+    assert (await read_me(client)).json()["name"] == "x" * 255
 
 
 @pytest.mark.parametrize("name", ["", "   ", "x" * 256, "An\x00na"])

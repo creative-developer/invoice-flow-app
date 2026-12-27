@@ -11,14 +11,15 @@ from tests.utils.email import (
     mail_server_down,
     token_from_link,
 )
-from tests.utils.user import assert_not_signed_in, read_me, refresh, sign_in, sign_up
+from tests.utils.user import (
+    assert_not_signed_in,
+    confirm,
+    read_me,
+    refresh,
+    sign_in,
+    sign_up,
+)
 from tests.utils.utils import assert_too_many_attempts
-
-
-async def confirm(client: AsyncClient, token: str) -> Response:
-    return await client.post(
-        f"{settings.API_V1_STR}/auth/confirm-email", json={"token": token}
-    )
 
 
 async def is_confirmed(client: AsyncClient) -> bool:
@@ -134,6 +135,9 @@ async def test_link_lives_24_hours(
         clock.now = signed_up_at + timedelta(hours=24)
         await sign_in(other, email=other_person.email, password=other_person.password)
         assert_link_expired(await confirm(other, other_token))
+        # From another account too: the link is dead, whoever it was for
+        await sign_in(client, email=person.email, password=person.password)
+        assert_link_expired(await confirm(client, other_token))
 
 
 @pytest.mark.parametrize("token", ["", "unknown", "x" * 10_000])

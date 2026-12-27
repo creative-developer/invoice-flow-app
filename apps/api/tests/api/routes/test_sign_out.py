@@ -151,3 +151,38 @@ async def test_sign_out_on_other_devices_needs_a_signed_in_person(
     client: AsyncClient,
 ) -> None:
     assert_not_signed_in(await sign_out_on_other_devices(client))
+
+
+async def test_signed_out_device_cannot_sign_out_the_others(
+    client: AsyncClient,
+) -> None:
+    person = await sign_up(client)
+
+    async with open_browser() as lost_phone:
+        await sign_in(lost_phone, email=person.email, password=person.password)
+        assert (await sign_out_on_other_devices(client)).status_code == 204
+        # Its access token has not expired yet
+        assert (await read_me(lost_phone)).status_code == 200
+
+        assert_not_signed_in(await sign_out_on_other_devices(lost_phone))
+
+        assert (await refresh(client)).status_code == 204
+
+
+async def test_devices_that_sign_each_other_out_at_once_leave_one_signed_in(
+    client: AsyncClient,
+) -> None:
+    person = await sign_up(client)
+
+    async with open_browser() as phone:
+        for _ in range(10):
+            for device in (client, phone):
+                await sign_in(device, email=person.email, password=person.password)
+
+            answers = await asyncio.gather(
+                sign_out_on_other_devices(client), sign_out_on_other_devices(phone)
+            )
+
+            assert sorted(r.status_code for r in answers) == [204, 401]
+            for device, answer in zip((client, phone), answers, strict=True):
+                assert (await refresh(device)).status_code == answer.status_code
