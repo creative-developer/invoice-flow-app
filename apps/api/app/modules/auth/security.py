@@ -1,10 +1,12 @@
 import hashlib
 import secrets
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 import jwt
+from anyio import CapacityLimiter, to_thread
 from jwt.exceptions import InvalidTokenError
 from pwdlib import PasswordHash
 from pwdlib.hashers.argon2 import Argon2Hasher
@@ -19,6 +21,9 @@ password_hash = PasswordHash(
     )
 )
 
+# One hash takes 64 MB and several processor cores for a moment. Without a limit, a
+# burst of sign-ins could use up the memory. The others wait for their turn.
+_hashing_limiter = CapacityLimiter(4)
 
 ALGORITHM = "HS256"
 
@@ -60,7 +65,7 @@ def read_access_token(token: str, *, now: datetime) -> SignedIn | None:
             person_id=uuid.UUID(payload["sub"]), session_id=uuid.UUID(payload["sid"])
         )
         expires_at = int(payload["exp"])
-    except InvalidTokenError, ValueError:
+    except InvalidTokenError, ValueError, TypeError, OverflowError:
         return None
     return signed_in if now.timestamp() < expires_at else None
 
@@ -73,6 +78,17 @@ def create_random_token() -> str:
 def hash_random_token(token: str) -> str:
     # The token is long and random, so a fast hash is enough
     return hashlib.sha256(token.encode()).hexdigest()
+
+
+async def run_hashing[*Args, Result](
+    function: Callable[[*Args], Result], *args: *Args
+) -> Result:
+    """Run one of the slow functions below in a thread, a few at a time.
+
+    On the event loop it would hold up every other request. Hold no database
+    connection meanwhile, or a burst of these would leave none for the others.
+    """
+    return await to_thread.run_sync(function, *args, limiter=_hashing_limiter)
 
 
 def verify_password(

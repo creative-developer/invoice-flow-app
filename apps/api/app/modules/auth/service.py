@@ -1,11 +1,14 @@
-"""What the module does with people and passwords. The caller commits."""
+"""What the module does with people and passwords. The caller commits.
+
+Before hashing a password, a function calls `_release_connection`. So call the ones
+that hash first in a request, before anything is changed.
+"""
 
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from fastapi import status
-from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import delete, exists, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,6 +25,7 @@ from app.modules.auth.limits import (
     TooManyAttempts,
     clear_wrong_passwords,
     count_attempt,
+    refuse_if_over_limit,
 )
 from app.modules.auth.links import (
     LinkForAnotherAccount,
@@ -44,6 +48,7 @@ from app.modules.auth.security import (
     create_random_token,
     get_password_hash,
     hash_random_token,
+    run_hashing,
     verify_password,
 )
 
@@ -95,9 +100,17 @@ class SessionTokens:
 
 
 async def _hash_password(password: str) -> str:
-    # Slow on purpose, so it runs in a thread: on the event loop it would hold up
-    # every other request
-    return await run_in_threadpool(get_password_hash, password)
+    return await run_hashing(get_password_hash, password)
+
+
+async def _release_connection(session: AsyncSession) -> None:
+    """Give the connection back to the pool. The next query takes one again.
+
+    Hashing is slow, and requests that hold a connection meanwhile soon take all of
+    them. Only for a session that has changed nothing yet, since this commits it.
+    """
+    assert not (session.new or session.dirty or session.deleted)
+    await session.commit()
 
 
 async def create_person(
@@ -111,6 +124,11 @@ async def create_person(
 ) -> uuid.UUID:
     """Create a person, or refuse and leave only the attempt counted."""
     check_new_password(password)
+    await refuse_if_over_limit(
+        session, action=CountedAction.SIGN_UP, subject=client_ip, now=now
+    )
+    await _release_connection(session)
+    hashed_password = await _hash_password(password)
     await count_attempt(
         session, action=CountedAction.SIGN_UP, subject=client_ip, now=now
     )
@@ -121,7 +139,7 @@ async def create_person(
         .values(
             email=email,
             full_name=name,
-            hashed_password=await _hash_password(password),
+            hashed_password=hashed_password,
             created_at=now,
         )
         .on_conflict_do_nothing(index_elements=[func.lower(User.email)])
@@ -183,14 +201,24 @@ async def confirm_email(
 
 
 async def create_reset_message(
-    session: AsyncSession, *, email: str, now: datetime
+    session: AsyncSession, *, email: str, client_ip: str, now: datetime
 ) -> EmailData | None:
     """
     Count the message and create its link. Send the message after the commit.
 
-    None if nobody has signed up with the email or it is over the limit. Do not
-    let the person asking notice the difference, even by the time this takes.
+    None if nobody has signed up with the email or it is over a limit. Commit then
+    too, because the request counts for the IP. Do not let the person asking notice
+    the difference, even by the time this takes.
     """
+    try:
+        await count_attempt(
+            session,
+            action=CountedAction.RESET_REQUEST_FROM_IP,
+            subject=client_ip,
+            now=now,
+        )
+    except TooManyAttempts:
+        return None
     user = await get_user_by_email(session=session, email=email)
     if not user:
         return None
@@ -217,6 +245,8 @@ async def reset_password(
     person_id = await find_link_person(
         session, kind=LinkKind.RESET_PASSWORD, token=token, now=now
     )
+    await _release_connection(session)
+    hashed_password = await _hash_password(new_password)
     user = await session.get_one(User, person_id)
     # The count, then the person, then the link: a sign-in and a password change lock
     # them in this order too, and in another order two of them could deadlock
@@ -228,7 +258,7 @@ async def reset_password(
         update(User)
         .where(User.id == person_id)
         .values(
-            hashed_password=await _hash_password(new_password),
+            hashed_password=hashed_password,
             # The link came by email, so it proves the same as a confirmation link
             email_confirmed_at=func.coalesce(User.email_confirmed_at, now),
         )
@@ -376,6 +406,9 @@ async def change_password(
 ) -> None:
     """Set the new password and cancel the reset link. Every session goes on."""
     check_new_password(new_password)
+    # Before the check, which locks the person until the commit
+    await _release_connection(session)
+    hashed_password = await _hash_password(new_password)
     if not await _check_password(
         session,
         attempt=PasswordAttempt(email=user.email, client_ip=client_ip),
@@ -384,7 +417,7 @@ async def change_password(
         now=now,
     ):
         raise WrongCurrentPassword
-    user.hashed_password = await _hash_password(new_password)
+    user.hashed_password = hashed_password
     # Otherwise whoever reads the person's mail could undo the change
     await cancel_link(session, kind=LinkKind.RESET_PASSWORD, person_id=user.id)
 
@@ -428,10 +461,11 @@ async def _check_password(
     A wrong one is counted, so answer it with a `SavedRefusal`.
     """
     await attempt.refuse_if_over_limit(session, now)
+    await _release_connection(session)
     # Prevent timing attacks by running password verification even when user doesn't exist
     # This ensures the response time is similar whether or not the email exists
     checked_hash = user.hashed_password if user else DUMMY_HASH
-    verified, updated_password_hash = await run_in_threadpool(
+    verified, updated_password_hash = await run_hashing(
         verify_password, password, checked_hash
     )
     await attempt.lock(session, now)

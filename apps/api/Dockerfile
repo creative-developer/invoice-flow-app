@@ -31,7 +31,7 @@ ENV PATH="/app/.venv/bin:$PATH"
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=uv.lock,target=uv.lock \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
-    uv sync --frozen --no-install-project
+    uv sync --frozen --no-dev --no-install-project
 
 COPY ./scripts /app/scripts
 
@@ -42,6 +42,11 @@ COPY ./app /app/app
 # Sync the project
 # Ref: https://docs.astral.sh/uv/guides/integration/docker/#intermediate-layers
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen
+    uv sync --frozen --no-dev
+
+# A hole in the API must not give root in the container. The user owns only the code,
+# which `docker compose watch` updates.
+RUN useradd --system --no-create-home app && chown -R app /app/app
+USER app
 
 CMD ["fastapi", "run", "--workers", "4"]

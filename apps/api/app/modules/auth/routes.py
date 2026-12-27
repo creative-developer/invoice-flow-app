@@ -86,6 +86,7 @@ async def request_password_reset(
     session: SessionDep,
     form: RequestPasswordResetForm,
     background_tasks: BackgroundTasks,
+    client_ip: ClientIp,
     now: Now,
 ) -> None:
     """
@@ -93,20 +94,24 @@ async def request_password_reset(
     one stops working.
 
     The answer is always the same. It does not tell whether anyone has signed up
-    with this email, or that no message was sent because of the limit: 1 a minute
-    and 5 an hour.
+    with this email, or that no message was sent because of a limit: 1 a minute and
+    5 an hour for one email, 20 requests an hour from one IP.
     """
     # Everything that depends on the email happens after the answer is sent, so
     # the time to answer does not reveal whether the email is known either
-    background_tasks.add_task(_send_reset_message, session, email=form.email, now=now)
+    background_tasks.add_task(
+        _send_reset_message, session, email=form.email, client_ip=client_ip, now=now
+    )
 
 
 async def _send_reset_message(
-    session: AsyncSession, *, email: str, now: datetime
+    session: AsyncSession, *, email: str, client_ip: str, now: datetime
 ) -> None:
-    message = await service.create_reset_message(session, email=email, now=now)
+    message = await service.create_reset_message(
+        session, email=email, client_ip=client_ip, now=now
+    )
+    await session.commit()
     if message:
-        await session.commit()
         await run_in_threadpool(send_email, message)
 
 

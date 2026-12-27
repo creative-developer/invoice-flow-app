@@ -79,6 +79,14 @@ After changing an endpoint or schema, run `make openapi` from the root. It rewri
 
 Limits on one IP take it from the `ClientIp` dependency (`app/core/client_ip.py`): an IPv4 address or an IPv6 `/64` prefix. By default it is the connection's address and no proxy is trusted: the Dockerfile, `compose.yml` and `make api` set `FORWARDED_ALLOW_IPS` to an empty value. Set it, even if empty, in any other way of starting the server, because without it uvicorn trusts a proxy on the same machine. A deployment behind a proxy sets either `FORWARDED_ALLOW_IPS` or `CLIENT_IP_HEADER` (`../../.env.example`), or everyone shares one limit. The API does not start with both. Before launch, run the check in [the research note](../../docs/research/client-ip-behind-proxy.md#pre-launch-check). The counted address is logged whenever a limit on one IP is hit.
 
+## Limits on load
+
+- A request body has at most 64 KB (`app/main.py`), and a larger one gets a 413. A route that takes files needs its own `max_body_size`.
+- At most 4 passwords are hashed at once in each worker, about 64 MB each (`app/modules/auth/security.py`). No database connection is held meanwhile.
+- PostgreSQL ends a statement after 20 seconds, a wait for a lock after 10, and an idle transaction after 30 (`app/core/db.py`). Migrations have no such limits.
+
+Outside development the API serves no `/docs`, and does not start with a default secret or a `SECRET_KEY` shorter than 32 characters.
+
 ## Temporary email addresses
 
 Sign-up refuses the domains in the `disposable-email-domains` package, and their subdomains. Dependabot (`../../.github/dependabot.yml`) opens a pull request each week when the package has a new version; merge it once CI passes. If a domain was listed by mistake, add it to `EXCEPTIONS` in `app/modules/auth/email_domains.py`.

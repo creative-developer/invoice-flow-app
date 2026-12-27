@@ -1,15 +1,44 @@
 import logging
+import socket
+import ssl
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import emails
+from emails.backend.smtp.backend import SMTPBackend
+from emails.backend.smtp.client import (
+    SMTPClientWithResponse,
+    SMTPClientWithResponse_SSL,
+)
 from jinja2 import Template
 
 from app.core.config import settings
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+
+# Python encrypts mail but does not check the server's certificate unless it is given
+# a context, and `emails` gives none. Anyone on the way could then pose as the mail
+# server and read the links.
+class _VerifiedStartTls(SMTPClientWithResponse):
+    def starttls(self, *, context: ssl.SSLContext | None = None) -> tuple[int, bytes]:
+        return super().starttls(context=context or ssl.create_default_context())
+
+
+class _VerifiedSsl(SMTPClientWithResponse_SSL):  # ty: ignore[unsupported-base]
+    def _get_socket(self, host: str, port: int, timeout: float) -> socket.socket:
+        self.context = ssl.create_default_context()
+        connection: socket.socket = super()._get_socket(  # type: ignore[misc]
+            host, port, timeout
+        )
+        return connection
+
+
+class _VerifiedSmtp(SMTPBackend):
+    connection_cls = _VerifiedStartTls
+    connection_ssl_cls = _VerifiedSsl
 
 
 @dataclass
@@ -43,7 +72,7 @@ def _send_over_smtp(email: EmailData) -> None:
         html=email.html_content,
         mail_from=(settings.EMAILS_FROM_NAME, settings.EMAILS_FROM_EMAIL),
     )
-    smtp_options = {
+    smtp_options: dict[str, Any] = {
         "host": settings.SMTP_HOST,
         "port": settings.SMTP_PORT,
         # Otherwise a failure is returned instead of raised
@@ -57,5 +86,5 @@ def _send_over_smtp(email: EmailData) -> None:
         smtp_options["user"] = settings.SMTP_USER
     if settings.SMTP_PASSWORD:
         smtp_options["password"] = settings.SMTP_PASSWORD
-    response = message.send(to=email.email_to, smtp=smtp_options)
+    response = message.send(to=email.email_to, smtp=_VerifiedSmtp(**smtp_options))
     logger.info(f"send email result: {response}")

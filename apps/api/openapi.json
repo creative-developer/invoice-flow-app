@@ -535,7 +535,7 @@
           "auth"
         ],
         "summary": "Request Password Reset",
-        "description": "Send a message with a link to set a new password. The link from the previous\none stops working.\n\nThe answer is always the same. It does not tell whether anyone has signed up\nwith this email, or that no message was sent because of the limit: 1 a minute\nand 5 an hour.",
+        "description": "Send a message with a link to set a new password. The link from the previous\none stops working.\n\nThe answer is always the same. It does not tell whether anyone has signed up\nwith this email, or that no message was sent because of a limit: 1 a minute and\n5 an hour for one email, 20 requests an hour from one IP.",
         "operationId": "request_password_reset",
         "requestBody": {
           "content": {

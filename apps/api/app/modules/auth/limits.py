@@ -31,6 +31,9 @@ MESSAGE_LIMITS = (
 LIMITS = {
     CountedAction.CONFIRMATION_MESSAGE: MESSAGE_LIMITS,
     CountedAction.RESET_MESSAGE: MESSAGE_LIMITS,
+    CountedAction.RESET_REQUEST_FROM_IP: (
+        Limit(attempts=20, window=timedelta(hours=1)),
+    ),
     CountedAction.SIGN_UP: (Limit(attempts=10, window=timedelta(hours=1)),),
     CountedAction.WRONG_PASSWORD_FROM_IP: (
         Limit(attempts=50, window=timedelta(minutes=15)),
@@ -38,7 +41,11 @@ LIMITS = {
 }
 
 # Their subject is an IP
-ACTIONS_BY_IP = {CountedAction.SIGN_UP, CountedAction.WRONG_PASSWORD_FROM_IP}
+ACTIONS_BY_IP = {
+    CountedAction.RESET_REQUEST_FROM_IP,
+    CountedAction.SIGN_UP,
+    CountedAction.WRONG_PASSWORD_FROM_IP,
+}
 
 # Wrong passwords for one email are counted in a row, with no window
 WRONG_PASSWORDS_BEFORE_BLOCK = 10
@@ -67,6 +74,16 @@ async def count_attempt(
     _refuse_if_over_limit([counter], now=now)
     _add_attempt(counter, now=now)
     await session.flush()
+
+
+async def refuse_if_over_limit(
+    session: AsyncSession, *, action: CountedAction, subject: str, now: datetime
+) -> None:
+    """Refuse early, before slow work. Counts and locks nothing: `count_attempt` does."""
+    counter = await session.scalar(
+        select(AttemptCounter).where(_is_counter_of(action, subject))
+    )
+    _refuse_if_over_limit([counter], now=now)
 
 
 def _refuse_if_over_limit(

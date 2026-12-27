@@ -211,8 +211,8 @@ export const sendConfirmationMessage = <ThrowOnError extends boolean = false>(op
  * one stops working.
  *
  * The answer is always the same. It does not tell whether anyone has signed up
- * with this email, or that no message was sent because of the limit: 1 a minute
- * and 5 an hour.
+ * with this email, or that no message was sent because of a limit: 1 a minute and
+ * 5 an hour for one email, 20 requests an hour from one IP.
  */
 export const requestPasswordReset = <ThrowOnError extends boolean = false>(options: Options<RequestPasswordResetData, ThrowOnError>): RequestResult<RequestPasswordResetResponses, RequestPasswordResetErrors, ThrowOnError> => (options.client ?? client).post<RequestPasswordResetResponses, RequestPasswordResetErrors, ThrowOnError>({
     url: '/api/v1/auth/request-password-reset',
