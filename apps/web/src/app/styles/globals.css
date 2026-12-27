@@ -6,7 +6,7 @@
    from shadcn would follow the system's theme */
 @custom-variant dark (&:is(.dark *));
 
-/* The colours of the Pencil design */
+/* The theme colours of the Pencil design, by their names there */
 :root {
   color-scheme: light;
   --background: #ffffff;
@@ -17,26 +17,36 @@
   --popover-foreground: #172e2b;
   --primary: #075b48;
   --primary-hover: #0b4f40;
+  --primary-active: #0e322b;
   --primary-foreground: #ffffff;
-  --secondary: #f5f8f6;
-  --secondary-foreground: #172e2b;
+  --secondary: #e3f5eb;
+  --secondary-foreground: #075b48;
   --muted: #f5f8f6;
   --muted-foreground: #60716f;
   --accent: #ddeee6;
   --accent-foreground: #0e322b;
   --destructive: #b43331;
+  --destructive-foreground: #ffffff;
+  --danger-surface: #fdebe9;
+  --success: #075b48;
+  --success-surface: #e3f5eb;
+  --info: #2859a1;
+  --info-surface: #e8f0ff;
+  --warning: #93540d;
+  --warning-surface: #fff4da;
+  --highlight: #d8fa79;
+  --highlight-foreground: #172e2b;
+  --disabled: #e8edeb;
+  --disabled-foreground: #778784;
   --border: #dfe6e3;
   --input: #dfe6e3;
   --ring: #41a276;
-  --panel: #102f2a;
-  --backdrop: #102821;
-  --notice-error: #fdebe9;
-  --notice-error-foreground: #7d2122;
-  --notice-success: #e3f5eb;
-  --notice-success-foreground: #0b4f40;
-  --notice-info: #e8f0ff;
-  --notice-info-foreground: #21477f;
-  --radius: 0.625rem;
+
+  /* From its palette, where the theme has no name for them */
+  --danger-text: #982525; /* Rose/700: errors in words */
+  --checkbox: #97aba5; /* Slate/400: the border of an empty checkbox */
+  --panel: #102f2a; /* Green/910 */
+  --backdrop: #102f2a66;
 }
 
 @theme inline {
@@ -49,6 +59,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
+  --color-primary-active: var(--primary-active);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -57,32 +68,92 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-danger-surface: var(--danger-surface);
+  --color-danger-text: var(--danger-text);
+  --color-success: var(--success);
+  --color-success-surface: var(--success-surface);
+  --color-info: var(--info);
+  --color-info-surface: var(--info-surface);
+  --color-warning: var(--warning);
+  --color-warning-surface: var(--warning-surface);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --color-disabled: var(--disabled);
+  --color-disabled-foreground: var(--disabled-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-checkbox: var(--checkbox);
   --color-panel: var(--panel);
   --color-backdrop: var(--backdrop);
-  --color-notice-error: var(--notice-error);
-  --color-notice-error-foreground: var(--notice-error-foreground);
-  --color-notice-success: var(--notice-success);
-  --color-notice-success-foreground: var(--notice-success-foreground);
-  --color-notice-info: var(--notice-info);
-  --color-notice-info-foreground: var(--notice-info-foreground);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --shadow-toast: 0 5px 20px #132c2820;
+  --shadow-dialog: 0 5px 42px #132c2820;
+}
+
+/* The text styles of the design. Each sets the size, weight, line height and letter
+   spacing together, so do not add those to it */
+@utility type-h2 {
+  font-size: 1.875rem;
+  font-weight: 700;
+  line-height: 2.25rem;
+  letter-spacing: -0.75px;
+}
+@utility type-h3 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 2rem;
+  letter-spacing: -0.6px;
+}
+@utility type-body {
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.25rem;
+  letter-spacing: -0.22px;
+}
+@utility type-body-medium {
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  letter-spacing: -0.22px;
+}
+@utility type-body-strong {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  letter-spacing: -0.22px;
+}
+@utility type-compact {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1rem;
+  letter-spacing: 0;
+}
+@utility type-compact-medium {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1rem;
+  letter-spacing: 0;
+}
+@utility type-compact-strong {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1rem;
+  letter-spacing: 0;
+}
+@utility type-caption {
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1rem;
+  letter-spacing: 0;
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background type-body text-foreground;
   }
   html {
     @apply font-sans;

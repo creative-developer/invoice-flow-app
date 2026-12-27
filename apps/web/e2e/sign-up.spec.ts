@@ -99,7 +99,7 @@ test("on a computer the form stands beside the dark panel", async ({
 }) => {
   await page.goto("/sign-up")
   const form = await page.locator("form").boundingBox()
-  const panel = await page.getByRole("complementary").boundingBox()
+  const panel = await page.getByTestId("dark-panel").boundingBox()
   expect(form!.x + form!.width).toBeLessThanOrEqual(panel!.x)
 })
 
@@ -113,7 +113,7 @@ test.describe("on a phone 390 px wide", () => {
     await page.goto("/sign-up")
     await expect(page.getByRole("img", { name: "InvoiceFlow" })).toBeVisible()
     await expect(page.locator("form")).toBeVisible()
-    await expect(page.getByRole("complementary")).toBeHidden()
+    await expect(page.getByTestId("dark-panel")).toBeHidden()
     await expectToFitPhone(page)
 
     await pressSignUp(page)

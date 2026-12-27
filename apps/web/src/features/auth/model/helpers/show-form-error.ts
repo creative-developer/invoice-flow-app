@@ -38,6 +38,7 @@ export function showFormError<Values extends FieldValues>(
   const message = getErrorMessage(error, messages)
   if (!message) return
   const field = body && fieldByCode[body.code]
-  if (field) form.setError(field, { message }, { shouldFocus: true })
-  else form.setError("root.api", { message })
+  if (field) {
+    form.setError(field, { type: body.code, message }, { shouldFocus: true })
+  } else form.setError("root.api", { message })
 }

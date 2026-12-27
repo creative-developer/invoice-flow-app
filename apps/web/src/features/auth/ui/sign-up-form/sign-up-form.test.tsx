@@ -179,13 +179,13 @@ test("the support address can be written to", async () => {
   ).toHaveAttribute("href", "mailto:support@invoiceflow.example")
 })
 
-test("the password rule stays when another reason is given", async () => {
+test("the reason of a refusal takes the place of the password rule", async () => {
   answerSignUp(() => refuse(422, "password_too_common"))
   await signUp(anna)
 
   await screen.findByRole("alert")
   expect(field("Password")).toHaveAccessibleDescription(
-    "This password is too common. Choose a less predictable one. Use at least 8 characters."
+    "This password is too common. Choose a less predictable one."
   )
 })
 

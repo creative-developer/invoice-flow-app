@@ -31,12 +31,12 @@ test("the forms link to each other, and the typed email goes along", async () =>
   renderWithApi(<SignUpForm />)
   expect(email()).toHaveValue("")
   await userEvent.type(email(), "anna@example.com")
-  await follow("Sign in", "/sign-in")
+  await follow("Already have an account? Sign in", "/sign-in")
 
   expect(email()).toHaveValue("anna@example.com")
   await userEvent.clear(email())
   await userEvent.type(email(), "maria@example.com")
-  await follow("Sign up free", "/sign-up")
+  await follow("New to InvoiceFlow? Sign up free", "/sign-up")
 
   expect(email()).toHaveValue("maria@example.com")
 })

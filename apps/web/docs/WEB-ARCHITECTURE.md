@@ -96,6 +96,14 @@ Each layer has an alias in `tsconfig.json`: `@app/*` is `./src/app/*`, and the s
 
 A slice is divided into `ui/` (components), `api/` (reads), `model/` (hooks, schemas, helpers, types). Create a folder, a slice or a layer when the first file needs it.
 
+### Appearance
+
+The Pencil file `design/InvoiceFlow-v2-1.pen` decides how everything looks. Take sizes, colors and icons from its frames, not from a component that is already there.
+
+- [`globals.css`](../src/app/styles/globals.css) holds the design's theme colors under their names there, and its text styles as classes, such as `type-body-strong`. A `type-…` class sets the size, weight, line height and letter spacing together. Tailwind's own radius scale matches the design; other radii are written out, such as `rounded-[7px]`.
+- `shared/ui` holds the parts: button with its states, field, checkbox row, form notice, status icon, dialog, toast, close button, skeleton, logo. Give a button `isLoading` while its request runs: it shows the loader, cannot be pressed and keeps the focus.
+- [`AccessLayout`](../src/widgets/access-layout/ui/access-layout.tsx) puts the dark panel beside the form from 1024 px. The panel is decoration, hidden from screen readers, and is scaled as one picture. Its headline is text in Geist, the only use of that font.
+
 ## 4. The generated client
 
 `make openapi` exports the contract and runs `pnpm generate:api`, which runs Orval with [`orval.config.ts`](../orval.config.ts). An Orval warning fails the command.
@@ -251,13 +259,14 @@ Every form shows API errors in one way: under a field if the error belongs to it
 
 The component, such as [`SignUpForm`](../src/features/auth/ui/sign-up-form/sign-up-form.tsx), registers the fields, shows `errors.<field>` under each and `errors.root?.api` above the form, and disables the button while `isPending`. When a second feature has a form, move `showFormError` to `shared/api`.
 
-- A component whose heading changes with its state, such as [`ResetPassword`](../src/features/auth/ui/reset-password/reset-password.tsx), draws the heading itself, with [`Outcome`](../src/features/auth/ui/outcome.tsx). It moves the focus to the title of each new state, so that a screen reader says it.
+- **The access components draw the whole page under the logo, with its heading.** [`FormPage`](../src/features/auth/ui/form-page.tsx) is a page with a form, and `AccessForm` in the same file places the message above the fields. [`Outcome`](../src/features/auth/ui/outcome.tsx) is a page that tells what came of an emailed link: a circle with an icon, a title, a text and a button. The height at which each page stands comes from [`page-places.ts`](../src/features/auth/ui/page-places.ts).
+- When a page changes in place, as [`ResetPassword`](../src/features/auth/ui/reset-password/reset-password.tsx) does, each state is an `Outcome` or a `FormPageState` with a `key` of its own. The title of the new state takes the focus, so that a screen reader says it.
 - **The API judges a reset link only when the new password is submitted**, so the form always opens. Only an address without a token is dead at once. "Request a new link" shows the request form in place: `/request-password-reset` is closed to a signed-in person, and a reset link works for them too.
 - Field names stay as in the API, so that `fields` in its refusal match the form.
 - Link one access page to another with [`AccessLink`](../src/features/auth/ui/access-link.tsx). It carries the typed email over in memory, never in the address.
 - After an action, the feature that ran it refreshes the reads it changed, using the generated key functions.
 - **The email confirmation link is used without a button, once we know that a person is signed in.** A guest signs in first and comes back to it. It works once, and React runs effects twice in development, so [`use-confirm-email.ts`](../src/features/auth/model/hooks/use-confirm-email.ts) sends it only once. After success it refreshes the current person. After `link_expired` it reads them again too, because only they tell a used link from an expired one. A link for another account is refused with `link_for_another_account` and keeps working for its holder.
-- [`ConfirmEmailReminder`](../src/features/auth/ui/confirm-email-reminder/confirm-email-reminder.tsx) stands once, in the layout of the signed-in pages. Closed, it is back on the next page load, so do not put it on a screen: there it would come back with every page. The layout keeps room for it at the end of the page, so that it covers nothing for good.
+- [`ConfirmEmailReminder`](../src/features/auth/ui/confirm-email-reminder/confirm-email-reminder.tsx) stands once, in the layout of the signed-in pages. Closed, it is back on the next page load, so do not put it on a screen: there it would come back with every page. The layout keeps room for it at the end of the page, so that it covers nothing for good. After "Sent." and "Too many attempts." it has no "Send again", and the toast itself takes the focus of the button that is gone. After any other failure the button stays.
 - Known limit: the generated check accepts only Latin email addresses, while the API also accepts addresses such as `анна@почта.рф`.
 
 ### Slots
@@ -271,11 +280,11 @@ A slot is a prop through which a layer above passes in a ready component. **Use 
 
 ### Screens and routes
 
-A screen places components from `features` and `widgets`, adds a heading and passes on values from the address. It has no forms, requests or rules, and no `model/`.
+A screen places components from `features` and `widgets`, adds a heading if they have none and passes on values from the address. It has no forms, requests or rules, and no `model/`.
 
 ```
 app/
-├── layout.tsx               # QueryProvider, font, styles
+├── layout.tsx               # QueryProvider, Inter, styles
 ├── error.tsx, global-error.tsx, not-found.tsx
 ├── (guest)/
 │   ├── layout.tsx           # <AccessLayout> with <GuestsOnly>

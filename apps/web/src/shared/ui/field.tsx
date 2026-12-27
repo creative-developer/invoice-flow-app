@@ -1,40 +1,47 @@
 "use client"
 
-import { Eye, EyeOff } from "lucide-react"
+import { Eye } from "lucide-react"
 import { useId, useState, type ComponentProps, type ReactNode } from "react"
 
 import { cn } from "@shared/lib/utils"
 
 type FieldProps = ComponentProps<"input"> & {
   label: string
-  // Stays beside an error, unless the error says the same
+  // An error takes its place
   hint?: string
   error?: ReactNode
+  // The error is about more than this field, such as a wrong email or password: the
+  // box is not marked, and the text stands out more
+  isErrorShared?: boolean
   // Stands across from the label, such as a link
   aside?: ReactNode
+  // Whether a password gets the button that shows it
+  canShow?: boolean
 }
 
-// A labelled input. A password gets a button that shows it
+// A labelled input
 export function Field({
   label,
   hint,
   error,
+  isErrorShared = false,
   aside,
+  canShow = true,
   type,
+  className,
+  "aria-describedby": describedBy,
   ...props
 }: FieldProps) {
   const id = useId()
   const [isShown, setIsShown] = useState(false)
-  const isPassword = type === "password"
-  const shownHint = hint === error ? undefined : hint
-  const describedBy = [error && `${id}-error`, shownHint && `${id}-hint`]
-    .filter(Boolean)
-    .join(" ")
+  const hasEye = type === "password" && canShow
+  const isMarked = Boolean(error) && !isErrorShared
+  const noteId = `${id}-note`
 
   return (
-    <div>
-      <div className="mb-2 flex items-center justify-between text-xs">
-        <label htmlFor={id} className="font-medium text-muted-foreground">
+    <div className={className}>
+      <div className="mb-2 flex items-center justify-between">
+        <label htmlFor={id} className="type-caption text-muted-foreground">
           {label}
         </label>
         {aside}
@@ -42,44 +49,60 @@ export function Field({
       <div className="relative">
         <input
           id={id}
-          type={isPassword && isShown ? "text" : type}
+          type={hasEye && isShown ? "text" : type}
           aria-invalid={Boolean(error)}
-          aria-describedby={describedBy || undefined}
-          // 16px on a phone: iOS zooms the page into a field with smaller text
+          aria-describedby={
+            cn((error || hint) && noteId, describedBy) || undefined
+          }
           className={cn(
-            "h-11 w-full rounded-lg border border-input bg-background px-3 text-base font-medium outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 aria-invalid:border-destructive sm:text-sm",
-            isPassword && "pr-12"
+            "block h-11 w-full rounded-[7px] border bg-background px-[11px] pb-0.5 type-body-medium outline-none focus-visible:inset-ring-1 disabled:border-input disabled:bg-muted disabled:text-disabled-foreground",
+            // iOS zooms the page into a field with text smaller than this
+            "supports-[-webkit-touch-callout:none]:text-base",
+            isMarked
+              ? "border-destructive inset-ring-destructive"
+              : "border-input inset-ring-ring focus-visible:border-ring",
+            hasEye && "pr-[53px]"
           )}
           {...props}
         />
-        {isPassword && (
+        {hasEye && (
           <button
             type="button"
             aria-label={isShown ? "Hide password" : "Show password"}
             onClick={() => setIsShown(!isShown)}
-            className="absolute inset-y-0 right-0 grid w-12 cursor-pointer place-items-center rounded-lg text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="absolute inset-y-0 right-0 grid w-[54px] cursor-pointer place-items-center rounded-[7px] text-muted-foreground outline-ring focus-visible:outline-2"
           >
-            {isShown ? <EyeOff size={17} /> : <Eye size={17} />}
+            <Eye size={18} aria-hidden />
           </button>
         )}
       </div>
-      {error && (
-        <p
-          id={`${id}-error`}
-          role="alert"
-          className="mt-2 text-[13px] leading-5 break-words text-destructive"
-        >
-          {error}
-        </p>
-      )}
-      {shownHint && (
-        <p
-          id={`${id}-hint`}
-          className="mt-2 text-[13px] leading-5 text-muted-foreground"
-        >
-          {shownHint}
-        </p>
-      )}
+      {/* With a hint the note keeps its room, so that an error moves nothing */}
+      <div className={cn("flex flex-col", hint && "min-h-8")}>
+        {error ? (
+          <p
+            id={noteId}
+            role="alert"
+            className={cn(
+              "break-words",
+              isErrorShared
+                ? "mt-2 type-compact-medium leading-5 text-destructive"
+                : "mt-1.5 type-compact text-danger-text",
+              !isErrorShared && (hint ? "-mb-1.5" : "mb-0.5")
+            )}
+          >
+            {error}
+          </p>
+        ) : (
+          hint && (
+            <p
+              id={noteId}
+              className="mt-3 type-compact leading-[19px] text-muted-foreground"
+            >
+              {hint}
+            </p>
+          )
+        )}
+      </div>
     </div>
   )
 }

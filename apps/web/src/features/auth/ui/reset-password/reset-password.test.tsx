@@ -76,10 +76,10 @@ test("the page warns about the other devices and shows the password rule", () =>
   renderWithApi(<ResetPassword token={TOKEN} />)
 
   expect(heading()).toHaveTextContent("Set a new password")
-  expect(
-    screen.getByText("You will be signed out on all devices.")
-  ).toBeVisible()
-  expect(password()).toHaveAccessibleDescription("Use at least 8 characters.")
+  const text =
+    "Choose a password with at least 8 characters. You will be signed out on all devices."
+  expect(screen.getByText(text)).toBeVisible()
+  expect(password()).toHaveAccessibleDescription(text)
   expect(password()).toHaveAttribute("autocomplete", "new-password")
   expect(password()).toHaveAttribute("type", "password")
 })
@@ -118,7 +118,9 @@ test.each([
   const text = "Use at least 8 characters."
   expect(await screen.findByRole("alert")).toHaveTextContent(text)
   expect(password()).toBeInvalid()
-  expect(password()).toHaveAccessibleDescription(text)
+  expect(password().getAttribute("aria-describedby")).toContain(
+    screen.getByRole("alert").id
+  )
   expect(password()).toHaveFocus()
   expect(sent).toEqual([])
 })

@@ -2,7 +2,7 @@ import { Fragment } from "react"
 
 import { SUPPORT_EMAIL } from "@shared/config/support"
 
-import { AccessLink } from "./access-link"
+import { AccessLink, inlineLinkLook } from "./access-link"
 
 const pages = {
   "Sign in": "/sign-in",
@@ -24,7 +24,7 @@ export function withLinks(message: string | undefined, getEmail: () => string) {
           key={index}
           href={pages[text]}
           getEmail={getEmail}
-          className="text-inherit underline"
+          look="inline"
         >
           {text}
         </AccessLink>
@@ -35,7 +35,7 @@ export function withLinks(message: string | undefined, getEmail: () => string) {
         <a
           key={index}
           href={`mailto:${SUPPORT_EMAIL}`}
-          className="font-semibold underline"
+          className={inlineLinkLook}
         >
           {SUPPORT_EMAIL}
         </a>

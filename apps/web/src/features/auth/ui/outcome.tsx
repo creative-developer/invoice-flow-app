@@ -1,37 +1,47 @@
-import { useEffect, useId, useRef, type ReactNode } from "react"
+import { useId, type ComponentProps, type ReactNode } from "react"
 
-type OutcomeProps = { title: string; text?: ReactNode; children: ReactNode }
+import { StatusIcon } from "@shared/ui/status-icon"
 
-// One state of the page. Give each a `key` of its own: the title takes the focus when
-// the state appears, so that a screen reader reads it out, and a keyboard goes on from
-// it when the button that was pressed is gone
-export function Outcome({ title, text, children }: OutcomeProps) {
+import { useTitleFocus } from "../model/hooks/use-title-focus"
+import { pagePlaces } from "./page-places"
+
+type OutcomeProps = ComponentProps<typeof StatusIcon> & {
+  title: ReactNode
+  text?: ReactNode
+  // What the person can do next
+  children?: ReactNode
+}
+
+// A page that tells what came of an emailed link. One state of the page: give each a
+// `key` of its own, see `useTitleFocus`
+export function Outcome({ title, text, children, ...icon }: OutcomeProps) {
   const textId = useId()
-  const heading = useRef<HTMLHeadingElement>(null)
-  useEffect(() => {
-    // Not from a field: the page can be filled in before its scripts have loaded
-    if (document.activeElement === document.body) heading.current?.focus()
-  }, [])
+  const titleRef = useTitleFocus()
 
   return (
-    <>
-      <h1
-        ref={heading}
-        tabIndex={-1}
-        aria-describedby={text ? textId : undefined}
-        className="text-[28px] leading-9 font-bold tracking-tight outline-none sm:text-3xl"
-      >
-        {title}
-      </h1>
-      {text && (
-        <p
-          id={textId}
-          className="mt-3 text-sm leading-6 wrap-anywhere text-muted-foreground"
-        >
-          {text}
-        </p>
-      )}
-      <div className="mt-8 space-y-5">{children}</div>
-    </>
+    <div className={pagePlaces.status}>
+      <div className="flex flex-col gap-6">
+        <StatusIcon {...icon} />
+        <div>
+          <h1
+            ref={titleRef}
+            tabIndex={-1}
+            aria-describedby={text ? textId : undefined}
+            className="type-h2 outline-none"
+          >
+            {title}
+          </h1>
+          {text && (
+            <p
+              id={textId}
+              className="mt-2.5 type-body wrap-anywhere text-muted-foreground"
+            >
+              {text}
+            </p>
+          )}
+        </div>
+        {children}
+      </div>
+    </div>
   )
 }

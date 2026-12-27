@@ -1,41 +1,50 @@
-import { X, type LucideIcon } from "lucide-react"
-import { useId, type ReactNode } from "react"
+import type { LucideIcon } from "lucide-react"
+import type { ReactNode, Ref } from "react"
+
+import { cn } from "@shared/lib/utils"
+
+import { CloseButton } from "./close-button"
 
 type ToastProps = {
+  // Its name for a screen reader, whatever it says at the moment
+  label: string
   Icon: LucideIcon
-  title: string
-  text: ReactNode
+  iconClassName?: string
   onClose: () => void
-  // What the person can do, and what came of it
+  // Can take the focus when a button inside it goes away
+  ref?: Ref<HTMLElement>
+  // `ToastMessage`, and what the person can do
   children: ReactNode
 }
 
 // A quiet message over the page, placed by its layout. It has no timer
-export function Toast({ Icon, title, text, onClose, children }: ToastProps) {
-  const titleId = useId()
-  return (
-    <section
-      aria-labelledby={titleId}
-      className="flex items-start gap-3 rounded-xl border bg-background p-4 shadow-[0_8px_24px] shadow-foreground/12"
-    >
-      <Icon size={18} className="mt-px shrink-0 text-primary" aria-hidden />
-      <div className="min-w-0 flex-1">
-        <h2 id={titleId} className="text-sm leading-5 font-semibold">
-          {title}
-        </h2>
-        <p className="mt-1 mb-2 text-[13px] leading-5 wrap-anywhere text-muted-foreground">
-          {text}
-        </p>
-        {children}
-      </div>
-      <button
-        type="button"
-        aria-label="Close"
-        onClick={onClose}
-        className="-mt-1.5 -mr-1.5 grid size-8 shrink-0 cursor-pointer place-items-center rounded-md text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <X size={16} aria-hidden />
-      </button>
-    </section>
-  )
-}
+export const Toast = ({
+  label,
+  Icon,
+  iconClassName = "text-primary",
+  onClose,
+  ref,
+  children,
+}: ToastProps) => (
+  <section
+    ref={ref}
+    tabIndex={-1}
+    aria-label={label}
+    className="flex items-start gap-3 rounded-xl border bg-popover p-[15px] text-popover-foreground shadow-toast outline-none"
+  >
+    <Icon size={20} className={cn("shrink-0", iconClassName)} aria-hidden />
+    <div className="min-w-0 flex-1">{children}</div>
+    <CloseButton className="-m-[7px]" onClick={onClose} />
+  </section>
+)
+
+type ToastMessageProps = { title: string; text: string }
+
+export const ToastMessage = ({ title, text }: ToastMessageProps) => (
+  <>
+    <h2 className="type-body-strong">{title}</h2>{" "}
+    <p className="mt-[5px] type-body wrap-anywhere text-muted-foreground">
+      {text}
+    </p>
+  </>
+)

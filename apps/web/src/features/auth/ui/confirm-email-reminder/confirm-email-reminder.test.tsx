@@ -124,25 +124,45 @@ function pressTwice() {
   fireEvent.click(button)
 }
 
-test("sends the message again, once for a double press", async () => {
+const querySendAgain = () =>
+  screen.queryByRole("button", { name: "Send again" })
+
+test("sends the message again, once for a double press, and then only says so", async () => {
   answerMessage(noContent)
   openPage()
   await findToast()
+  sendAgain().focus()
   pressTwice()
 
-  expect(await screen.findByText("Sent. Check your inbox.")).toBeVisible()
-  expect(screen.getByRole("status")).toHaveTextContent(
-    "Sent. Check your inbox."
+  await waitFor(() =>
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Sent. Check your inbox."
+    )
   )
   expect(sent).toBe(1)
+  expect(querySendAgain()).toBeNull()
+  // The pressed button is gone, and a keyboard goes on from the toast
+  expect(queryToast()).toHaveFocus()
+  await userEvent.tab()
+  expect(screen.getByRole("button", { name: "Close" })).toHaveFocus()
+})
+
+test("too soon: says when to try again, and does not offer it now", async () => {
+  answerMessage(() => refuse(429, "too_many_attempts", { retry_after: 55 }))
+  openPage()
+  await findToast()
+  sendAgain().focus()
+  pressTwice()
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Too many attempts. Try again in 1 minute."
+  )
+  expect(sent).toBe(1)
+  expect(querySendAgain()).toBeNull()
+  expect(queryToast()).toHaveFocus()
 })
 
 test.each([
-  [
-    "too soon",
-    () => refuse(429, "too_many_attempts", { retry_after: 55 }),
-    "Too many attempts. Try again in 1 minute.",
-  ],
   [
     "no answer",
     () => HttpResponse.error(),
@@ -159,15 +179,17 @@ test.each([
     answerMessage(answer)
     openPage()
     await findToast()
+    sendAgain().focus()
     pressTwice()
 
-    expect((await screen.findByRole("alert")).textContent).toBe(text)
-    expect(screen.queryByText("Sent. Check your inbox.")).toBeNull()
+    expect(await screen.findByRole("alert")).toHaveTextContent(text)
+    expect(screen.queryByText("Sent.")).toBeNull()
     expect(sent).toBe(1)
+    expect(sendAgain()).toHaveFocus()
 
     answerMessage(noContent)
     await userEvent.click(sendAgain())
-    expect(await screen.findByText("Sent. Check your inbox.")).toBeVisible()
+    expect(await screen.findByText("Sent.")).toBeVisible()
     expect(screen.queryByRole("alert")).toBeNull()
     expect(sent).toBe(2)
   }

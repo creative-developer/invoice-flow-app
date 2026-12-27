@@ -5,15 +5,18 @@ import { cn } from "@shared/lib/utils"
 
 const looks = {
   error: {
-    className: "bg-notice-error text-notice-error-foreground",
+    className: "bg-danger-surface text-danger-text",
+    iconClassName: "text-destructive",
     Icon: CircleAlert,
   },
   success: {
-    className: "bg-notice-success text-notice-success-foreground",
+    className: "bg-success-surface text-success",
+    iconClassName: "text-success",
     Icon: CircleCheck,
   },
   info: {
-    className: "bg-notice-info text-notice-info-foreground",
+    className: "bg-info-surface text-info",
+    iconClassName: "text-info",
     Icon: Info,
   },
 }
@@ -22,17 +25,17 @@ type FormNoticeProps = { tone?: keyof typeof looks; children: ReactNode }
 
 // A message about the whole form, above its fields
 export function FormNotice({ tone = "error", children }: FormNoticeProps) {
-  const { className, Icon } = looks[tone]
+  const { className, iconClassName, Icon } = looks[tone]
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
       className={cn(
-        "flex gap-3 rounded-lg px-4 py-3 text-sm leading-5",
+        "flex gap-2.5 rounded-[9px] px-4 py-3.5 type-body",
         className
       )}
     >
-      <Icon size={18} className="mt-px shrink-0" aria-hidden />
-      <div>{children}</div>
+      <Icon size={18} className={cn("shrink-0", iconClassName)} aria-hidden />
+      <div className="min-w-0 flex-1">{children}</div>
     </div>
   )
 }

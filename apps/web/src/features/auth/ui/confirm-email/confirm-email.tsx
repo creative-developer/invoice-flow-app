@@ -1,10 +1,14 @@
 "use client"
 
-import { LoaderCircle } from "lucide-react"
+import {
+  CircleAlert,
+  CircleCheck,
+  LoaderCircle,
+  UserRoundX,
+} from "lucide-react"
 
 import { getErrorMessage } from "@shared/api/error-messages"
 import { Button } from "@shared/ui/button"
-import { FormNotice } from "@shared/ui/form-notice"
 
 import { useConfirmEmail } from "../../model/hooks/use-confirm-email"
 import { Outcome } from "../outcome"
@@ -22,6 +26,8 @@ export function ConfirmEmail({ token }: { token: string }) {
       return (
         <Outcome
           key={state}
+          Icon={CircleCheck}
+          tone="success"
           title="Email confirmed"
           text="You can now upload invoices and invite people."
         >
@@ -30,13 +36,28 @@ export function ConfirmEmail({ token }: { token: string }) {
       )
     case "already_confirmed":
       return (
-        <Outcome key={state} title="Your email is already confirmed">
+        <Outcome
+          key={state}
+          Icon={CircleCheck}
+          tone="success"
+          title="Your email is already confirmed"
+        >
           <GoToApp />
         </Outcome>
       )
     case "another_account":
       return (
-        <Outcome key={state} title="This link is for a different account">
+        <Outcome
+          key={state}
+          Icon={UserRoundX}
+          tone="info"
+          title={
+            <>
+              This link is for a <br />
+              different account
+            </>
+          }
+        >
           <GoToApp />
         </Outcome>
       )
@@ -44,22 +65,27 @@ export function ConfirmEmail({ token }: { token: string }) {
       return <DeadConfirmationLink />
     case "failed":
       return (
-        <Outcome key={state} title="Confirming your email">
-          {message && <FormNotice>{message}</FormNotice>}
-          <Button size="lg" className="w-full" onClick={tryAgain}>
+        <Outcome
+          key={state}
+          Icon={CircleAlert}
+          tone="error"
+          title="Confirming your email"
+          text={message && <span role="alert">{message}</span>}
+        >
+          <Button size="touch" className="w-full" onClick={tryAgain}>
             Try again
           </Button>
         </Outcome>
       )
     case "confirming":
       return (
-        <Outcome key={state} title="Confirming your email">
-          <LoaderCircle
-            size={28}
-            className="animate-spin text-primary motion-reduce:animate-none"
-            aria-hidden
-          />
-        </Outcome>
+        <Outcome
+          key={state}
+          Icon={LoaderCircle}
+          tone="success"
+          isSpinning
+          title="Confirming your email"
+        />
       )
   }
 }

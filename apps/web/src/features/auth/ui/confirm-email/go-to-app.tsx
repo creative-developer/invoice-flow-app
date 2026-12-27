@@ -7,7 +7,7 @@ export const GoToApp = () => (
   <Link
     href="/"
     replace
-    className={buttonVariants({ size: "lg", className: "w-full" })}
+    className={buttonVariants({ size: "touch", className: "w-full" })}
   >
     Go to InvoiceFlow
   </Link>

@@ -29,5 +29,7 @@ export function GuestsOnly({ children }: { children: ReactNode }) {
   }, [person, isAfterReset])
 
   if (isAfterReset || (isGuest && !person)) return children
-  return <SessionCheck error={error} onRetry={() => void refetch()} />
+  return (
+    <SessionCheck isAccessScreen error={error} onRetry={() => void refetch()} />
+  )
 }

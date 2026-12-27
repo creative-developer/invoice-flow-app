@@ -1,3 +1,5 @@
+import { Link2Off, MailCheck } from "lucide-react"
+
 import { useCurrentPerson } from "@entities/current-person"
 import { getErrorMessage } from "@shared/api/error-messages"
 import { Button } from "@shared/ui/button"
@@ -17,14 +19,10 @@ export function DeadConfirmationLink() {
     return (
       <Outcome
         key="sent"
+        Icon={MailCheck}
+        tone="success"
         title="Check your email"
-        text={
-          <>
-            We sent a new link to{" "}
-            <b className="font-semibold text-foreground">{person?.email}</b>. It
-            works for 24 hours.
-          </>
-        }
+        text={`We sent a new link to ${person?.email}. It works for 24 hours.`}
       >
         <GoToApp />
       </Outcome>
@@ -33,15 +31,16 @@ export function DeadConfirmationLink() {
   return (
     <Outcome
       key="dead"
+      Icon={Link2Off}
+      tone="error"
       title="This link no longer works"
       text="This link has expired or has already been used."
     >
       {message && <FormNotice>{message}</FormNotice>}
       <Button
-        size="lg"
+        size="touch"
         className="w-full"
-        disabled={isPending}
-        focusableWhenDisabled
+        isLoading={isPending}
         onClick={sendMessage}
       >
         Send a new link

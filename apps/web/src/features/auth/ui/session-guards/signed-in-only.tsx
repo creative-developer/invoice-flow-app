@@ -63,5 +63,11 @@ export function SignedInOnly({ signInReason, children }: SignedInOnlyProps) {
   if (person && !hasEnded) return children
   // On a 401 the page is already leaving
   const shownError = isNotSignedIn(error) ? null : error
-  return <SessionCheck error={shownError} onRetry={() => void refetch()} />
+  return (
+    <SessionCheck
+      isAccessScreen={Boolean(signInReason)}
+      error={shownError}
+      onRetry={() => void refetch()}
+    />
+  )
 }

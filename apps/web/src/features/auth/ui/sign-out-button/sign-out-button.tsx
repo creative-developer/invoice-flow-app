@@ -24,13 +24,14 @@ export function SignOutButton() {
     >
       <Button
         variant="outline"
+        className="min-w-25"
         disabled={isPending}
         focusableWhenDisabled
         onClick={() => setIsAsking(false)}
       >
         Cancel
       </Button>
-      <Button disabled={isPending} focusableWhenDisabled onClick={signOut}>
+      <Button className="min-w-28" isLoading={isPending} onClick={signOut}>
         Sign out
       </Button>
     </ConfirmDialog>
