@@ -12,7 +12,12 @@ const signInRecordSchema = z.discriminatedUnion("reason", [
   }),
   // The API decides whose link it is, so anyone who signs in returns to it
   z.object({ reason: z.literal("confirmation_link"), returnTo: z.string() }),
-  z.object({ reason: z.literal("password_reset") }),
+  z.object({
+    reason: z.literal("password_reset"),
+    // Signing out failed after the reset. The old access token works for up to 10
+    // more minutes, so the API still answers who the person is
+    hasOldSession: z.boolean().optional(),
+  }),
 ])
 
 export type SignInRecord = z.infer<typeof signInRecordSchema>
@@ -44,6 +49,17 @@ export function getSignInRecord(): SignInRecord | null {
 export function clearSignInRecord() {
   sessionStorage.removeItem(SHOWN_PERSON)
   sessionStorage.removeItem(RECORD)
+}
+
+// The person counts as a guest: the reset has ended the session
+export function hasOldSession() {
+  const record = getSignInRecord()
+  return record?.reason === "password_reset" && record.hasOldSession === true
+}
+
+// Someone has signed in or out in another tab, so the session is not the old one
+export function forgetOldSession() {
+  if (hasOldSession()) clearSignInRecord()
 }
 
 export const rememberShownPerson = (id: string) =>

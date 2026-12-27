@@ -3,7 +3,10 @@ import { SUPPORT_EMAIL } from "@shared/config/support"
 import type { ErrorCode, ErrorResponse } from "./generated/model"
 import { ApiError, NetworkError, isCanceled } from "./http-client"
 
-type Messages = Record<ErrorCode, string | ((body: ErrorResponse) => string)>
+export type ErrorMessages = Record<
+  ErrorCode,
+  string | ((body: ErrorResponse) => string)
+>
 
 const GENERAL_MESSAGE = "Something went wrong. Please try again later."
 
@@ -20,7 +23,7 @@ export function formatWait(seconds: number) {
 }
 
 // The type makes a new code fail the type check until it has a text
-const messages: Messages = {
+const messages: ErrorMessages = {
   disposable_email: `Please use a permanent email address. If this one is permanent, write to ${SUPPORT_EMAIL}.`,
   email_taken:
     "This email already has an account. Sign in or reset your password.",
@@ -46,7 +49,7 @@ const messages: Messages = {
 // null: nothing to show, because the request was canceled
 export function getErrorMessage(
   error: Error,
-  ownMessages?: Partial<Messages>
+  ownMessages?: Partial<ErrorMessages>
 ): string | null {
   if (isCanceled(error)) return null
   if (error instanceof NetworkError) {

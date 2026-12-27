@@ -138,7 +138,7 @@ describe("any other failure appears above the form", () => {
     [
       "too many attempts",
       () => refuse(429, "too_many_attempts", { retry_after: 2550 }),
-      "Too many attempts. Try again in 43 minutes.",
+      "Too many attempts. Try again in 43 minutes, or reset your password.",
     ],
     [
       "no answer",
@@ -240,7 +240,7 @@ describe("the notice says why the person is here", () => {
     await signIn(anna)
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Too many attempts. Try again in 1 minute."
+      "Too many attempts. Try again in 1 minute, or reset your password."
     )
     expect(screen.queryByRole("status")).toBeNull()
   })

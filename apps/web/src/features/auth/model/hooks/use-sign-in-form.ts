@@ -2,8 +2,10 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useRef, type SubmitEvent } from "react"
 import { useForm } from "react-hook-form"
 
+import { formatWait } from "@shared/api/error-messages"
 import { useSignIn } from "@shared/api/generated/endpoints/auth/auth"
 import { readCurrentPerson } from "@shared/api/generated/endpoints/current-person/current-person"
+import type { ErrorResponse } from "@shared/api/generated/model"
 import { leaveTo } from "@shared/api/session"
 
 import { getCarriedEmail } from "../helpers/carried-email"
@@ -18,6 +20,14 @@ async function readPersonToCompare() {
   const person = await readCurrentPerson().catch(() => undefined)
   return person?.id
 }
+
+// A reset also ends the block
+const getBlockedText = ({ retry_after }: ErrorResponse) =>
+  `Too many attempts. ${
+    retry_after === null
+      ? "Please try again later"
+      : `Try again in ${formatWait(retry_after)}`
+  }, or reset your password.`
 
 export function useSignInForm() {
   const form = useForm({
@@ -45,6 +55,7 @@ export function useSignInForm() {
         showFormError(form, error, {
           fieldTexts: signInFieldTexts,
           fieldByCode: { wrong_email_or_password: "password" },
+          messages: { too_many_attempts: getBlockedText },
         })
       },
     },

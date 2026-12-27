@@ -1,6 +1,6 @@
 import type { FieldValues, Path, UseFormReturn } from "react-hook-form"
 
-import { getErrorMessage } from "@shared/api/error-messages"
+import { getErrorMessage, type ErrorMessages } from "@shared/api/error-messages"
 import type { ErrorCode } from "@shared/api/generated/model"
 import { ApiError } from "@shared/api/http-client"
 
@@ -10,13 +10,15 @@ type FormErrorOptions<Values extends FieldValues> = {
   fieldTexts: Partial<Record<keyof Values, string>>
   // The other codes that belong to a field
   fieldByCode?: Partial<Record<ErrorCode, Path<Values>>>
+  // Texts of this form in place of the general ones
+  messages?: Partial<ErrorMessages>
 }
 
 // Puts an API error under its field, or above the form if it belongs to none
 export function showFormError<Values extends FieldValues>(
   form: UseFormReturn<Values>,
   error: Error,
-  { fieldTexts, fieldByCode = {} }: FormErrorOptions<Values>
+  { fieldTexts, fieldByCode = {}, messages }: FormErrorOptions<Values>
 ) {
   const body = error instanceof ApiError ? error.body : null
 
@@ -33,7 +35,7 @@ export function showFormError<Values extends FieldValues>(
   })
   if (invalid.length > 0) return
 
-  const message = getErrorMessage(error)
+  const message = getErrorMessage(error, messages)
   if (!message) return
   const field = body && fieldByCode[body.code]
   if (field) form.setError(field, { message }, { shouldFocus: true })
