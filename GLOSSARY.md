@@ -11,12 +11,16 @@ The space that holds one company's invoices and keeps them separate from every o
 _Avoid_: Account, organization, team
 
 **Owner**:
-A person who belongs to a **Workspace** and manages its settings and members.
+The one person who manages a **Workspace**'s settings and members. Every **Workspace** has exactly one.
 _Avoid_: Admin
 
 **Member**:
 A person who belongs to a **Workspace** and works with its invoices but does not manage it.
 _Avoid_: Teammate, collaborator
+
+**Suspended**:
+The state of a **Member** whose access to the **Workspace** the **Owner** has stopped but can restore. The person still holds a place in the **Workspace**.
+_Avoid_: Blocked, disabled, removed
 
 **Invitation**:
 An offer, sent by an **Owner** to an email address, to join one specific **Workspace**.
