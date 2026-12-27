@@ -132,8 +132,13 @@ async def reset_password(
     wrong passwords counted for the email, with any block. It works without a
     session and does not start one.
     """
-    await service.reset_password(
+    await service.start_password_reset(
         session, token=form.token, new_password=form.new_password, now=now
+    )
+    await session.close()
+    hashed_password = await service.hash_password(form.new_password)
+    await service.reset_password(
+        session, token=form.token, hashed_password=hashed_password, now=now
     )
     await session.commit()
 
@@ -166,13 +171,12 @@ async def sign_in(
 
     The session is in the `access_token` and `refresh_token` cookies.
     """
-    person_id = await service.authenticate(
-        session,
-        email=form.email,
-        password=form.password,
-        client_ip=client_ip,
-        now=now,
+    check = await service.start_sign_in(
+        session, email=form.email, client_ip=client_ip, now=now
     )
+    await session.close()
+    checked = await service.check_password(check, form.password)
+    person_id = await service.authenticate(session, checked=checked, now=now)
     tokens = await service.start_session(
         session, person_id=person_id, now=now, remember_me=form.remember_me
     )
@@ -284,13 +288,18 @@ async def change_password(
     A wrong current password counts towards the same limits as one at sign-in, and
     during a block even the correct one is refused.
     """
-    await service.change_password(
+    check = await service.start_password_change(
         session,
         user=user,
-        current_password=form.current_password,
         new_password=form.new_password,
         client_ip=client_ip,
         now=now,
+    )
+    await session.close()
+    checked = await service.check_password(check, form.current_password)
+    hashed_password = await service.hash_password(form.new_password)
+    await service.change_password(
+        session, checked=checked, hashed_password=hashed_password, now=now
     )
     await session.commit()
 
