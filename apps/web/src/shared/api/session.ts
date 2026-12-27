@@ -1,0 +1,62 @@
+// The session itself is in HttpOnly cookies, which all tabs share and no script
+// can read. This file keeps the tabs from getting in each other's way.
+
+const NAME = "session"
+const EXPIRED = "session-expired"
+
+let channel: BroadcastChannel | undefined
+let isLeavingPage = false
+
+// Created on first use: this file is also loaded on the server
+function getChannel() {
+  return (channel ??= new BroadcastChannel(NAME))
+}
+
+// Everything that sets or clears the session cookies takes turns across the tabs.
+// Otherwise a late answer to a refresh could undo a sign-out
+export async function withSessionLock<T>(action: () => Promise<T>): Promise<T> {
+  return navigator.locks.request(NAME, action)
+}
+
+// Tells the other tabs that someone signed in or out
+export function announceSessionChange() {
+  getChannel().postMessage(null)
+}
+
+// A full page load, so that nothing of the previous person stays in memory
+export function leaveTo(path: string) {
+  if (isLeavingPage) return
+  isLeavingPage = true
+  window.location.replace(path)
+}
+
+export function reloadPage() {
+  isLeavingPage = true
+  window.location.reload()
+}
+
+export const isLeaving = () => isLeavingPage
+
+export function reportSessionExpired() {
+  window.dispatchEvent(new Event(EXPIRED))
+}
+
+export function onSessionExpired(listener: () => void) {
+  window.addEventListener(EXPIRED, listener)
+  return () => window.removeEventListener(EXPIRED, listener)
+}
+
+// Reloads the page when it may show the wrong person
+export function watchSessionChange() {
+  const tabs = getChannel()
+  // The browser can bring back a page from its history as it was
+  const onPageShow = (event: PageTransitionEvent) => {
+    if (event.persisted) reloadPage()
+  }
+  tabs.addEventListener("message", reloadPage)
+  window.addEventListener("pageshow", onPageShow)
+  return () => {
+    tabs.removeEventListener("message", reloadPage)
+    window.removeEventListener("pageshow", onPageShow)
+  }
+}

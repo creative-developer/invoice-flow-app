@@ -3,4 +3,9 @@ packages: []
 allowBuilds:
   sharp: true
   unrs-resolver: true
+  esbuild: false
   msw: false
+
+overrides:
+  # orval 8.55 pins commander 15.0.0, and newer typings ask for a newer commander
+  "@commander-js/extra-typings": 15.0.0

@@ -80,6 +80,7 @@ apps/web/
 │       │   ├── session.ts
 │       │   ├── query-client.ts
 │       │   └── error-messages.ts
+│       ├── config/           # settings, such as the support address
 │       ├── ui/               # shadcn/ui
 │       ├── hooks/
 │       └── lib/
@@ -95,40 +96,7 @@ A slice is divided into `ui/` (components), `api/` (reads), `model/` (hooks, sch
 
 ## 4. The generated client
 
-`make openapi` exports the contract and runs `pnpm generate:api`, which runs Orval:
-
-```ts
-import { defineConfig } from "orval"
-
-const generated = "src/shared/api/generated"
-
-export default defineConfig({
-  api: {
-    input: { target: "../api/openapi.json" },
-    output: {
-      mode: "tags-split",
-      target: `${generated}/endpoints`,
-      // Zod schemas instead of plain types; the types are inferred from them
-      schemas: { path: `${generated}/model`, type: "zod" },
-      client: "react-query",
-      // Only the shape of the generated calls. axios sends the requests; with
-      // "axios" here Orval 8.55 would not pass the response schema
-      httpClient: "fetch",
-      clean: true,
-      override: {
-        mutator: { path: "src/shared/api/http-client.ts", name: "httpClient" },
-        // Passes the response schema to httpClient, which checks the answer
-        includeSchemaInArguments: true,
-        fetch: {
-          runtimeValidation: true,
-          // Hooks return the body itself, not { data, status, headers }
-          includeHttpResponseReturnType: false,
-        },
-      },
-    },
-  },
-})
-```
+`make openapi` exports the contract and runs `pnpm generate:api`, which runs Orval with [`orval.config.ts`](../orval.config.ts). An Orval warning fails the command.
 
 - **Every API route answers with a named model.** Orval passes the response schema on only for a named one. Today only `health_check` breaks this rule, and the web app does not call it.
 - Commit `openapi.json` and the generated code together with the API change.
@@ -140,157 +108,7 @@ export default defineConfig({
 
 ### The HTTP client
 
-```ts
-// src/shared/api/http-client.ts
-import axios, { AxiosError, CanceledError, isAxiosError, isCancel } from "axios"
-import type { ZodError, ZodType } from "zod"
-
-import { ErrorResponse } from "./generated/model"
-import { announceSessionChange, isLeaving, withSessionLock } from "./session"
-
-declare module "axios" {
-  interface AxiosRequestConfig {
-    // Answer 401 as it is, without renewing the session
-    skipRefresh?: boolean
-  }
-}
-
-const baseConfig = {
-  baseURL: process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000",
-  // The session is only in cookies, and the API is on another origin
-  withCredentials: true,
-  timeout: 10_000,
-  // Lets us tell a timeout from an aborted request
-  transitional: { clarifyTimeoutError: true },
-}
-
-const REFRESH_URL = "/api/v1/auth/refresh"
-
-// These set or clear the session cookies
-const CHANGES_SESSION = new Set([
-  "/api/v1/auth/sign-in",
-  "/api/v1/auth/sign-up",
-  "/api/v1/auth/sign-out",
-])
-
-const api = axios.create(baseConfig)
-
-export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    readonly body: ErrorResponse | null
-  ) {
-    super(body?.message ?? `HTTP ${status}`)
-    this.name = "ApiError"
-  }
-}
-
-// The API succeeded, but its answer does not match the contract
-export class InvalidResponseError extends Error {
-  constructor(
-    readonly url: string,
-    readonly issues: ZodError["issues"]
-  ) {
-    super("The API answer does not match the contract")
-    this.name = "InvalidResponseError"
-  }
-}
-
-// The browser gave us no answer: no connection, a timeout, or no CORS headers
-export class NetworkError extends Error {
-  constructor(readonly isTimeout: boolean) {
-    super("No answer from the API")
-    this.name = "NetworkError"
-  }
-}
-
-export const isCanceled = (error: unknown) => isCancel(error)
-
-export const isNotSignedIn = (error: unknown) =>
-  error instanceof ApiError &&
-  error.status === 401 &&
-  error.body?.code === "not_signed_in"
-
-// An axios error goes no further: its config holds the request, with a password
-function toClientError(error: unknown) {
-  if (isCancel(error) || !isAxiosError(error)) return error
-  if (!error.response) {
-    return new NetworkError(error.code === AxiosError.ETIMEDOUT)
-  }
-  const body = ErrorResponse.safeParse(error.response.data)
-  return new ApiError(error.response.status, body.success ? body.data : null)
-}
-
-let refreshing: Promise<unknown> | null = null
-
-// Requests that fail together wait for one refresh. Resolves to null or an error.
-// Sent past `api`, so that its own 401 does not start another refresh
-function refreshOnce() {
-  refreshing ??= withSessionLock(() =>
-    axios.post(REFRESH_URL, null, baseConfig).then(() => null, toClientError)
-  ).finally(() => {
-    refreshing = null
-  })
-  return refreshing
-}
-
-api.interceptors.response.use(undefined, async (error: unknown) => {
-  const clientError = toClientError(error)
-  const config = isAxiosError(error) ? error.config : undefined
-  // A wrong password is also a 401, but refreshing would not help
-  if (!config || config.skipRefresh || !isNotSignedIn(clientError)) {
-    throw clientError
-  }
-
-  const refreshError = await refreshOnce()
-  // Another person may have signed in meanwhile: do not repeat this for them
-  if (isLeaving() || config.signal?.aborted) throw new CanceledError()
-  if (refreshError) throw refreshError
-  return api.request({ ...config, skipRefresh: true })
-})
-
-type RequestOptions = {
-  method?: string
-  headers?: Record<string, string>
-  body?: unknown
-  signal?: AbortSignal
-  schema?: ZodType
-}
-
-async function send(
-  url: string,
-  { body, ...config }: Omit<RequestOptions, "schema">
-) {
-  if (!CHANGES_SESSION.has(url)) {
-    return api.request({ ...config, url, data: body })
-  }
-  // skipRefresh: a refresh would wait for the lock that we hold
-  const response = await withSessionLock(() =>
-    api.request({ ...config, url, data: body, skipRefresh: true })
-  )
-  announceSessionChange()
-  return response
-}
-
-export async function httpClient<T>(
-  url: string,
-  { schema, ...options }: RequestOptions = {}
-): Promise<T> {
-  const { data, status } = await send(url, options)
-
-  if (status === 204) return undefined as T
-  // A body without a schema cannot be checked: the API route needs a named model
-  if (!schema) throw new InvalidResponseError(url, [])
-
-  const result = schema.safeParse(data)
-  if (!result.success) throw new InvalidResponseError(url, result.error.issues)
-  return result.data as T
-}
-
-// Orval imports these two names into the generated code
-export type ErrorType<_Error> = Error
-export type BodyType<Body> = Body
-```
+[`src/shared/api/http-client.ts`](../src/shared/api/http-client.ts) sends every request. It renews the session, checks each answer against the contract and turns every failure into one of the errors in the table below. The generated functions call it; nothing else should.
 
 The browser calls the API directly, never through a Server Action or a route handler: the API refuses a request that changes data without our `Origin`, and the Next.js server does not send one.
 
@@ -298,52 +116,7 @@ Zod drops unknown fields, so a new field in an answer breaks nothing. A new valu
 
 ### Retries and failures
 
-```ts
-// src/shared/api/query-client.ts
-import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query"
-
-import {
-  ApiError,
-  InvalidResponseError,
-  NetworkError,
-  isNotSignedIn,
-} from "./http-client"
-import { reportSessionExpired } from "./session"
-
-// Two more attempts, after 1 and 2 seconds. After a timeout the person has already
-// waited long enough, so they decide
-function shouldRetry(failureCount: number, error: Error) {
-  const isTemporary =
-    (error instanceof NetworkError && !error.isTimeout) ||
-    (error instanceof ApiError && error.status >= 500)
-  return isTemporary && failureCount < 2
-}
-
-function reportError(error: Error) {
-  if (isNotSignedIn(error)) reportSessionExpired()
-  if (error instanceof InvalidResponseError) {
-    // Only the codes: the values may be personal
-    console.error(
-      "The API answer does not match the contract",
-      error.url,
-      error.issues.map((issue) => issue.code)
-    )
-  }
-}
-
-export function createQueryClient() {
-  return new QueryClient({
-    queryCache: new QueryCache({ onError: reportError }),
-    mutationCache: new MutationCache({ onError: reportError }),
-    defaultOptions: {
-      // "always": otherwise a request made offline waits silently for a connection
-      // instead of failing, and a mutation is sent later on its own
-      queries: { retry: shouldRetry, networkMode: "always" },
-      mutations: { retry: false, networkMode: "always" },
-    },
-  })
-}
-```
+[`src/shared/api/query-client.ts`](../src/shared/api/query-client.ts) decides what is repeated, reports the end of the session and logs an answer outside the contract, without its values.
 
 | What happened | Error | Is a read repeated? |
 | --- | --- | --- |
@@ -360,63 +133,9 @@ export function createQueryClient() {
 
 ### Texts
 
-`shared` holds one general text for each code. The type makes a new code fail `pnpm typecheck` until it has a text. A feature can pass its own texts as the second argument.
+[`src/shared/api/error-messages.ts`](../src/shared/api/error-messages.ts) holds one general text for each code. The type makes a new code fail `pnpm typecheck` until it has a text. A feature can pass `getErrorMessage` its own texts as the second argument; `formatWait` turns `retry_after` into words for them.
 
-```ts
-// src/shared/api/error-messages.ts
-import type { ErrorCode, ErrorResponse } from "./generated/model"
-import { ApiError, NetworkError, isCanceled } from "./http-client"
-
-type Messages = Record<ErrorCode, string | ((body: ErrorResponse) => string)>
-
-const GENERAL_MESSAGE = "Something went wrong. Please try again later."
-
-// 90 → "2 minutes", 86400 → "24 hours"
-function formatWait(seconds: number) {
-  const [value, unit] =
-    seconds < 3600 ? [seconds / 60, "minute"] : [seconds / 3600, "hour"]
-  return new Intl.NumberFormat("en", {
-    style: "unit",
-    unit,
-    unitDisplay: "long",
-  }).format(Math.ceil(value))
-}
-
-const messages: Messages = {
-  disposable_email: "Use a permanent email address.",
-  email_taken: "This email is already in use.",
-  foreign_origin: GENERAL_MESSAGE,
-  invalid_request: "Check the highlighted fields.",
-  link_expired: "This link has expired or has already been used.",
-  link_for_another_account: "This link is for a different account.",
-  not_signed_in: "Please sign in again.",
-  password_too_common: "This password is too common.",
-  password_too_long: "The password must have at most 128 characters.",
-  password_too_short: "The password must have at least 8 characters.",
-  too_many_attempts: ({ retry_after }) =>
-    retry_after === null
-      ? "Too many attempts. Please try again later."
-      : `Too many attempts. Try again in ${formatWait(retry_after)}.`,
-  wrong_current_password: "The current password is wrong.",
-  wrong_email_or_password: "Wrong email or password.",
-}
-
-// A feature can replace the general text for a code with its own.
-// null: nothing to show, because the request was canceled
-export function getErrorMessage(
-  error: Error,
-  ownMessages?: Partial<Messages>
-): string | null {
-  if (isCanceled(error)) return null
-  if (error instanceof NetworkError) {
-    return "Could not reach the server. Please try again."
-  }
-  if (!(error instanceof ApiError) || !error.body) return GENERAL_MESSAGE
-  const { code } = error.body
-  const message = ownMessages?.[code] ?? messages[code]
-  return typeof message === "string" ? message : message(error.body)
-}
-```
+The support address is in [`src/shared/config/support.ts`](../src/shared/config/support.ts). It is a placeholder until launch.
 
 The API's `message` is for developers and never reaches the screen.
 
@@ -432,71 +151,7 @@ Why it works this way: [ADR 0002](../../../docs/adr/0002-two-token-session.md).
 
 The API keeps two tokens in `HttpOnly` cookies, so no script can read them: an access token for 10 minutes and a refresh token that renews it. The client renews the session when a request gets `401 not_signed_in`, then repeats that request once.
 
-```ts
-// src/shared/api/session.ts
-// The session itself is in HttpOnly cookies, which all tabs share and no script
-// can read. This file keeps the tabs from getting in each other's way.
-
-const NAME = "session"
-const EXPIRED = "session-expired"
-
-let channel: BroadcastChannel | undefined
-let isLeavingPage = false
-
-// Created on first use: this file is also loaded on the server
-function getChannel() {
-  return (channel ??= new BroadcastChannel(NAME))
-}
-
-// Everything that sets or clears the session cookies takes turns across the tabs.
-// Otherwise a late answer to a refresh could undo a sign-out
-export async function withSessionLock<T>(action: () => Promise<T>): Promise<T> {
-  return navigator.locks.request(NAME, action)
-}
-
-// Tells the other tabs that someone signed in or out
-export function announceSessionChange() {
-  getChannel().postMessage(null)
-}
-
-// A full page load, so that nothing of the previous person stays in memory
-export function leaveTo(path: string) {
-  if (isLeavingPage) return
-  isLeavingPage = true
-  window.location.replace(path)
-}
-
-export function reloadPage() {
-  isLeavingPage = true
-  window.location.reload()
-}
-
-export const isLeaving = () => isLeavingPage
-
-export function reportSessionExpired() {
-  window.dispatchEvent(new Event(EXPIRED))
-}
-
-export function onSessionExpired(listener: () => void) {
-  window.addEventListener(EXPIRED, listener)
-  return () => window.removeEventListener(EXPIRED, listener)
-}
-
-// Reloads the page when it may show the wrong person
-export function watchSessionChange() {
-  const tabs = getChannel()
-  // The browser can bring back a page from its history as it was
-  const onPageShow = (event: PageTransitionEvent) => {
-    if (event.persisted) reloadPage()
-  }
-  tabs.addEventListener("message", reloadPage)
-  window.addEventListener("pageshow", onPageShow)
-  return () => {
-    tabs.removeEventListener("message", reloadPage)
-    window.removeEventListener("pageshow", onPageShow)
-  }
-}
-```
+[`src/shared/api/session.ts`](../src/shared/api/session.ts) keeps the tabs from getting in each other's way: the turns, the news of a sign-in or sign-out, and leaving a page.
 
 ### Rules
 
@@ -850,7 +505,7 @@ When the rule stops you: join the slices in a layer above, move the common code 
 | Vitest with ESLint's `RuleTester` | The import rule: each kind of import, aliases and relative paths |
 | Playwright | The session, because several tabs and real cookies exist only in a browser |
 
-Vitest is set up in [`vitest.config.mts`](../vitest.config.mts) and [`vitest.setup.ts`](../vitest.setup.ts).
+Vitest is set up in [`vitest.config.mts`](../vitest.config.mts) and [`vitest.setup.ts`](../vitest.setup.ts). The setup starts the MSW server of [`src/shared/api/test-server.ts`](../src/shared/api/test-server.ts) for every test: give it the answers with `server.use`. A request without an answer fails.
 
 Playwright runs against the real API and a separate database:
 
@@ -869,13 +524,11 @@ Playwright runs against the real API and a separate database:
 
 ### Moving from the current code
 
-The files are in their layers, and the aliases, the import rule and Vitest work. What is left:
+The files are in their layers, and the aliases, the import rule, the API client and Vitest with MSW work. What is left:
 
-1. Install `axios`, `zod`, `@tanstack/react-query`, `react-hook-form` and `@hookform/resolvers`; for development `orval`, `msw`, `@testing-library/react` and `@playwright/test`. Each comes with the first code that uses it.
-2. Replace the old API client. Until then it is in `src/shared/api/`: `config.ts` and `generated/`. Add the Orval config and the files of sections 5 and 6. Point `generate:api` to `orval`, run `make openapi`, then remove `config.ts`, `@hey-api/openapi-ts` and its config.
-3. Give Playwright its own CI job.
-4. Update `apps/web/AGENTS.md` with the new client.
-5. Build the slice.
+1. Install `react-hook-form` and `@hookform/resolvers`, and for development `@playwright/test`. Each comes with the first code that uses it.
+2. Give Playwright its own CI job.
+3. Build the slice.
 
 If shadcn adds `use-mobile.ts`, it fails our lint: rewrite it with `useSyncExternalStore`.
 
