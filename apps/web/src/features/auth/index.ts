@@ -1,3 +1,4 @@
+export { ConfirmEmail } from "./ui/confirm-email/confirm-email"
 export { RequestPasswordReset } from "./ui/request-password-reset/request-password-reset"
 export { ResetPassword } from "./ui/reset-password/reset-password"
 export { GuestsOnly } from "./ui/session-guards/guests-only"

@@ -1,7 +1,16 @@
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react"
+import { QueryClientProvider } from "@tanstack/react-query"
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { renderToString } from "react-dom/server"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
+import { createQueryClient } from "@shared/api/query-client"
 import { leaveTo } from "@shared/api/session"
 import { renderWithApi } from "@shared/api/test-render"
 import {
@@ -73,6 +82,30 @@ test("the page warns about the other devices and shows the password rule", () =>
   expect(password()).toHaveAccessibleDescription("Use at least 8 characters.")
   expect(password()).toHaveAttribute("autocomplete", "new-password")
   expect(password()).toHaveAttribute("type", "password")
+})
+
+// The server sends the form, so it can be filled in before the scripts have loaded
+test("what is typed while the page is loading stays, and so does the focus", async () => {
+  answerReset(noContent)
+  const page = (
+    <QueryClientProvider client={createQueryClient()}>
+      <ResetPassword token={TOKEN} />
+    </QueryClientProvider>
+  )
+  const container = document.body.appendChild(document.createElement("div"))
+  container.innerHTML = renderToString(page)
+  const input = password() as HTMLInputElement
+  input.focus()
+  input.value = PASSWORD
+
+  render(page, { container, hydrate: true })
+  expect(password()).toHaveFocus()
+  expect(password()).toHaveValue(PASSWORD)
+
+  await userEvent.click(submitButton())
+  await waitFor(() =>
+    expect(sent).toEqual([{ token: TOKEN, new_password: PASSWORD }])
+  )
 })
 
 test.each([

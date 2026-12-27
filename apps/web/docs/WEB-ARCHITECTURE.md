@@ -185,13 +185,13 @@ A full page load clears memory, so what the sign-in page needs to know travels i
 - After a reset, `password_reset` is saved when the sign-out call has ended, whether it worked or not, because signing out from the app clears the record. If it failed, `hasOldSession` says so: the old access token still works for up to 10 minutes, and without this `GuestsOnly` would send the person into the app instead of telling them that the password has changed.
 - Signing up and signing out clear the record too. A failed sign-out does not.
 - A guest who opens a page of the app without a reason sees an ordinary sign-in page and then goes to `/`. To tell them from a person whose session ended while the page was closed, the tab also remembers the id of the person it shows.
-- The return address can hold the token of a link. Never log the record or put it into the address of another page. For the same reason [`next.config.ts`](../next.config.ts) tells the browser, in a header, to send only the origin as the referrer.
+- The return address can hold the token of a link. Never log the record or put it into the address of another page. For the same reason [`next.config.ts`](../next.config.ts) tells the browser to send only the origin as the referrer, and keeps the addresses of the links out of the output of `next dev`.
 
 While we do not know, the page shows loading. If the API does not answer, it shows the error and a retry button. **A signed-in person never sees the sign-in or sign-up form, not even for a moment.**
 
 Two components in `features/auth` do this.
 
-- [`SignedInOnly`](../src/features/auth/ui/session-guards/signed-in-only.tsx) also reloads the page when it notices that someone else has signed in. A failed check in the background does not close a page that is already open.
+- [`SignedInOnly`](../src/features/auth/ui/session-guards/signed-in-only.tsx) also reloads the page when it notices that someone else has signed in. A failed check in the background does not close a page that is already open. The page of an emailed link gives it a `signInReason`, so that a guest returns to the link.
 - [`GuestsOnly`](../src/features/auth/ui/session-guards/guests-only.tsx) keeps the form on the page once it knows that this is a guest, so that a later check does not lose what they typed.
 - [`SessionCheck`](../src/features/auth/ui/session-guards/session-check.tsx) is what both show until they know: loading, or the error with "Try again". The frame around it, such as `AccessLayout`, comes from the route's layout.
 
@@ -250,12 +250,12 @@ Every form shows API errors in one way: under a field if the error belongs to it
 
 The component, such as [`SignUpForm`](../src/features/auth/ui/sign-up-form/sign-up-form.tsx), registers the fields, shows `errors.<field>` under each and `errors.root?.api` above the form, and disables the button while `isPending`. When a second feature has a form, move `showFormError` to `shared/api`.
 
-- A component whose heading changes with its state, such as [`ResetPassword`](../src/features/auth/ui/reset-password/reset-password.tsx), draws the heading itself, with [`PageHeading`](../src/shared/ui/page-heading.tsx). When one state takes the place of another without a page load, `isFocused` moves the focus to the new heading, so that a screen reader says it.
+- A component whose heading changes with its state, such as [`ResetPassword`](../src/features/auth/ui/reset-password/reset-password.tsx), draws the heading itself, with [`Outcome`](../src/features/auth/ui/outcome.tsx). It moves the focus to the title of each new state, so that a screen reader says it.
 - **The API judges a reset link only when the new password is submitted**, so the form always opens. Only an address without a token is dead at once. "Request a new link" shows the request form in place: `/request-password-reset` is closed to a signed-in person, and a reset link works for them too.
 - Field names stay as in the API, so that `fields` in its refusal match the form.
 - Link one access page to another with [`AccessLink`](../src/features/auth/ui/access-link.tsx). It carries the typed email over in memory, never in the address.
 - After an action, the feature that ran it refreshes the reads it changed, using the generated key functions.
-- **The email confirmation link is used without a button, once we know that a person is signed in.** A guest signs in first and comes back to it. It works once, and React runs effects twice in development, so send it only once. After success, refresh the current person. A link for another account is refused with `link_for_another_account` and keeps working for its holder.
+- **The email confirmation link is used without a button, once we know that a person is signed in.** A guest signs in first and comes back to it. It works once, and React runs effects twice in development, so [`use-confirm-email.ts`](../src/features/auth/model/hooks/use-confirm-email.ts) sends it only once. After success it refreshes the current person. After `link_expired` it reads them again too, because only they tell a used link from an expired one. A link for another account is refused with `link_for_another_account` and keeps working for its holder.
 - Known limit: the generated check accepts only Latin email addresses, while the API also accepts addresses such as `анна@почта.рф`.
 
 ### Slots
@@ -353,7 +353,7 @@ These session scenarios belong there:
 
 ### Moving from the current code
 
-The files are in their layers, and the tools, sign-up, sign-in, sign-out, password recovery, the home page and the session across tabs work. The rest of the slice is left.
+The files are in their layers, and the tools, sign-up, sign-in, sign-out, email confirmation, password recovery, the home page and the session across tabs work.
 
 If shadcn adds `use-mobile.ts`, it fails our lint: rewrite it with `useSyncExternalStore`.
 
