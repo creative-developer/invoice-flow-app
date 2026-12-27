@@ -29228,7 +29228,6 @@
           "y": 0,
           "name": "Landing · desktop v3 · The $10 difference",
           "width": 1440,
-          "height": 3600,
           "fill": "$Color/Slate/0",
           "layout": "vertical",
           "alignItems": "center",
@@ -29668,7 +29667,7 @@
                                 {
                                   "type": "frame",
                                   "id": "Y0IoT0",
-                                  "name": "InvoiceFlow reads your PDFs and images. Your team",
+                                  "name": "InvoiceFlow reads your PDFs",
                                   "children": [
                                     {
                                       "type": "text",
@@ -29680,7 +29679,7 @@
                                       "fontWeight": "$Typography/Lead/fontWeight",
                                       "letterSpacing": "$Typography/Lead/letterSpacing",
                                       "lineHeight": "$Typography/Lead/lineHeight",
-                                      "content": "InvoiceFlow reads your PDFs and images. Your team\nchecks flagged fields against the original before\nsending the numbers to QuickBooks, Xero or CSV."
+                                      "content": "InvoiceFlow reads your PDFs. Your team checks\nflagged fields against the original before\nexporting the numbers to CSV."
                                     }
                                   ]
                                 }
@@ -29694,7 +29693,7 @@
                       "type": "frame",
                       "id": "mYtp3",
                       "name": "Try InvoiceFlow",
-                      "width": 463,
+                      "width": 476,
                       "height": 60,
                       "padding": [
                         0,
@@ -29706,15 +29705,15 @@
                         {
                           "type": "frame",
                           "id": "D18MT",
-                          "name": "Demo actions",
-                          "width": 383,
+                          "name": "Sign-up actions",
+                          "width": 396,
                           "height": 60,
                           "gap": 24,
                           "children": [
                             {
                               "type": "frame",
                               "id": "Ewb4k",
-                              "name": "Try the live demo",
+                              "name": "Sign up free",
                               "width": 232,
                               "height": 60,
                               "fill": "$Color/Green/900",
@@ -29726,7 +29725,7 @@
                                 {
                                   "type": "frame",
                                   "id": "qmqYq",
-                                  "name": "Try the live demo",
+                                  "name": "Sign up free",
                                   "children": [
                                     {
                                       "type": "text",
@@ -29738,7 +29737,7 @@
                                       "fontWeight": "$Typography/Title/fontWeight",
                                       "letterSpacing": "$Typography/Title/letterSpacing",
                                       "lineHeight": "$Typography/Title/lineHeight",
-                                      "content": "Try the live demo"
+                                      "content": "Sign up free"
                                     }
                                   ]
                                 },
@@ -29757,8 +29756,8 @@
                             {
                               "type": "frame",
                               "id": "PJapL",
-                              "name": "Demo sample count",
-                              "width": 127,
+                              "name": "Free plan note",
+                              "width": 140,
                               "height": 47,
                               "padding": [
                                 7,
@@ -29770,7 +29769,7 @@
                                 {
                                   "type": "frame",
                                   "id": "S2P3WR",
-                                  "name": "25 sample invoices",
+                                  "name": "10 invoices a month",
                                   "children": [
                                     {
                                       "type": "text",
@@ -29782,7 +29781,7 @@
                                       "fontWeight": "$Typography/Body/fontWeight",
                                       "letterSpacing": "$Typography/Body/letterSpacing",
                                       "lineHeight": "$Typography/Body/lineHeight",
-                                      "content": "25 sample invoices\nNo account needed"
+                                      "content": "10 invoices a month\nNo card needed"
                                     }
                                   ]
                                 }
@@ -37593,16 +37592,15 @@
             {
               "type": "frame",
               "id": "EJtVw",
-              "name": "04 · InvoiceFlow Pro",
+              "name": "04 · InvoiceFlow Pro and questions",
               "width": 1440,
-              "height": 900,
               "fill": "$Color/Slate/45",
               "layout": "vertical",
               "gap": 38,
               "padding": [
                 70,
                 0,
-                0,
+                39,
                 77
               ],
               "clip": true,
@@ -37772,7 +37770,7 @@
                                   "fontWeight": "$Typography/Paragraph/fontWeight",
                                   "letterSpacing": "$Typography/Paragraph/letterSpacing",
                                   "lineHeight": "$Typography/Paragraph/lineHeight",
-                                  "content": "Review up to 10 invoices a month for $0. Check line items\nand export to CSV, QuickBooks or Xero."
+                                  "content": "Review up to 10 invoices a month for $0. Check line items\nand export to CSV."
                                 }
                               ]
                             }
@@ -37948,7 +37946,7 @@
                               "height": 38,
                               "scriptUri": "landing/statement-bars.js",
                               "inputs": {
-                                "digits": "50005029",
+                                "digits": "50005019",
                                 "ink": "$Color/Green/900"
                               }
                             }
@@ -38418,7 +38416,7 @@
                                     {
                                       "type": "frame",
                                       "id": "RdrGt",
-                                      "name": "$29.00",
+                                      "name": "$19.00",
                                       "width": 240,
                                       "children": [
                                         {
@@ -38433,7 +38431,7 @@
                                           "letterSpacing": "$Typography/H1/letterSpacing",
                                           "lineHeight": "$Typography/H1/lineHeight",
                                           "textAlign": "right",
-                                          "content": "$29.00",
+                                          "content": "$19.00",
                                           "textGrowth": "fixed-width"
                                         }
                                       ]
@@ -38509,6 +38507,291 @@
                 },
                 {
                   "type": "frame",
+                  "id": "qpXFE",
+                  "name": "FAQ",
+                  "width": 1283,
+                  "layout": "vertical",
+                  "gap": 70,
+                  "padding": [
+                    30,
+                    0,
+                    0,
+                    3
+                  ],
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "O1Xxq",
+                      "name": "Rule",
+                      "width": 1280,
+                      "height": 1,
+                      "fill": "$Color/Alpha/Dark/25"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "YWQeW",
+                      "name": "Questions",
+                      "width": 1280,
+                      "gap": 100,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "Z2UK0",
+                          "name": "FAQ heading",
+                          "width": 568,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "szriT",
+                              "name": "FAQ title",
+                              "fill": "$Color/Green/900",
+                              "fontFamily": "$Typography/Display LG/fontFamily",
+                              "fontSize": "$Typography/Display LG/fontSize",
+                              "fontWeight": "$Typography/Display LG/fontWeight",
+                              "letterSpacing": "$Typography/Display LG/letterSpacing",
+                              "lineHeight": "$Typography/Display LG/lineHeight",
+                              "content": "Questions before\nyou sign up"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "Oxt4C",
+                          "name": "FAQ list",
+                          "width": 612,
+                          "layout": "vertical",
+                          "gap": 28,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "Q5FIa",
+                              "name": "Which files can I upload?",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 8,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "ikIoj",
+                                  "name": "Question",
+                                  "width": "fill_container",
+                                  "fill": "$Color/Green/900",
+                                  "fontFamily": "$Typography/H4/fontFamily",
+                                  "fontSize": "$Typography/H4/fontSize",
+                                  "fontWeight": "$Typography/H4/fontWeight",
+                                  "letterSpacing": "$Typography/H4/letterSpacing",
+                                  "lineHeight": "$Typography/H4/lineHeight",
+                                  "content": "Which files can I upload?",
+                                  "textGrowth": "fixed-width"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "QsebG",
+                                  "name": "Answer",
+                                  "width": "fill_container",
+                                  "fill": "$Color/Slate/740",
+                                  "fontFamily": "$Typography/Paragraph/fontFamily",
+                                  "fontSize": "$Typography/Paragraph/fontSize",
+                                  "fontWeight": "$Typography/Paragraph/fontWeight",
+                                  "letterSpacing": "$Typography/Paragraph/letterSpacing",
+                                  "lineHeight": "$Typography/Paragraph/lineHeight",
+                                  "content": "PDFs, including scanned ones. Each file should hold one invoice.",
+                                  "textGrowth": "fixed-width"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "rectangle",
+                              "id": "c8EDsR",
+                              "name": "Rule",
+                              "width": "fill_container",
+                              "height": 1,
+                              "fill": "$Color/Alpha/Dark/25"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "KDi7w",
+                              "name": "What happens after 10 invoices on Free?",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 8,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "C74tX",
+                                  "name": "Question",
+                                  "width": "fill_container",
+                                  "fill": "$Color/Green/900",
+                                  "fontFamily": "$Typography/H4/fontFamily",
+                                  "fontSize": "$Typography/H4/fontSize",
+                                  "fontWeight": "$Typography/H4/fontWeight",
+                                  "letterSpacing": "$Typography/H4/letterSpacing",
+                                  "lineHeight": "$Typography/H4/lineHeight",
+                                  "content": "What happens after 10 invoices on Free?",
+                                  "textGrowth": "fixed-width"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "sSHrO",
+                                  "name": "Answer",
+                                  "width": "fill_container",
+                                  "fill": "$Color/Slate/740",
+                                  "fontFamily": "$Typography/Paragraph/fontFamily",
+                                  "fontSize": "$Typography/Paragraph/fontSize",
+                                  "fontWeight": "$Typography/Paragraph/fontWeight",
+                                  "letterSpacing": "$Typography/Paragraph/letterSpacing",
+                                  "lineHeight": "$Typography/Paragraph/lineHeight",
+                                  "content": "You can upload again when your allowance resets next month, or subscribe to Pro and carry on.",
+                                  "textGrowth": "fixed-width"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "rectangle",
+                              "id": "tfvd3",
+                              "name": "Rule",
+                              "width": "fill_container",
+                              "height": 1,
+                              "fill": "$Color/Alpha/Dark/25"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "g15Q4",
+                              "name": "Who can see my invoices?",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 8,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "FHLhH",
+                                  "name": "Question",
+                                  "width": "fill_container",
+                                  "fill": "$Color/Green/900",
+                                  "fontFamily": "$Typography/H4/fontFamily",
+                                  "fontSize": "$Typography/H4/fontSize",
+                                  "fontWeight": "$Typography/H4/fontWeight",
+                                  "letterSpacing": "$Typography/H4/letterSpacing",
+                                  "lineHeight": "$Typography/H4/lineHeight",
+                                  "content": "Who can see my invoices?",
+                                  "textGrowth": "fixed-width"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "rGyjm",
+                                  "name": "Answer",
+                                  "width": "fill_container",
+                                  "fill": "$Color/Slate/740",
+                                  "fontFamily": "$Typography/Paragraph/fontFamily",
+                                  "fontSize": "$Typography/Paragraph/fontSize",
+                                  "fontWeight": "$Typography/Paragraph/fontWeight",
+                                  "letterSpacing": "$Typography/Paragraph/letterSpacing",
+                                  "lineHeight": "$Typography/Paragraph/lineHeight",
+                                  "content": "Only the people in your workspace. Other companies never see them.",
+                                  "textGrowth": "fixed-width"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "rectangle",
+                              "id": "bct1r",
+                              "name": "Rule",
+                              "width": "fill_container",
+                              "height": 1,
+                              "fill": "$Color/Alpha/Dark/25"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "BSY8a",
+                              "name": "Are my invoices used to train AI?",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 8,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "oR5Sl",
+                                  "name": "Question",
+                                  "width": "fill_container",
+                                  "fill": "$Color/Green/900",
+                                  "fontFamily": "$Typography/H4/fontFamily",
+                                  "fontSize": "$Typography/H4/fontSize",
+                                  "fontWeight": "$Typography/H4/fontWeight",
+                                  "letterSpacing": "$Typography/H4/letterSpacing",
+                                  "lineHeight": "$Typography/H4/lineHeight",
+                                  "content": "Are my invoices used to train AI?",
+                                  "textGrowth": "fixed-width"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "ITZIs",
+                                  "name": "Answer",
+                                  "width": "fill_container",
+                                  "fill": "$Color/Slate/740",
+                                  "fontFamily": "$Typography/Paragraph/fontFamily",
+                                  "fontSize": "$Typography/Paragraph/fontSize",
+                                  "fontWeight": "$Typography/Paragraph/fontWeight",
+                                  "letterSpacing": "$Typography/Paragraph/letterSpacing",
+                                  "lineHeight": "$Typography/Paragraph/lineHeight",
+                                  "content": "No. Our AI provider reads them to fill in the fields and may not train on them.",
+                                  "textGrowth": "fixed-width"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "rectangle",
+                              "id": "cah4j",
+                              "name": "Rule",
+                              "width": "fill_container",
+                              "height": 1,
+                              "fill": "$Color/Alpha/Dark/25"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "C0S22",
+                              "name": "Can I cancel Pro at any time?",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 8,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "JtUPx",
+                                  "name": "Question",
+                                  "width": "fill_container",
+                                  "fill": "$Color/Green/900",
+                                  "fontFamily": "$Typography/H4/fontFamily",
+                                  "fontSize": "$Typography/H4/fontSize",
+                                  "fontWeight": "$Typography/H4/fontWeight",
+                                  "letterSpacing": "$Typography/H4/letterSpacing",
+                                  "lineHeight": "$Typography/H4/lineHeight",
+                                  "content": "Can I cancel Pro at any time?",
+                                  "textGrowth": "fixed-width"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "J69ecb",
+                                  "name": "Answer",
+                                  "width": "fill_container",
+                                  "fill": "$Color/Slate/740",
+                                  "fontFamily": "$Typography/Paragraph/fontFamily",
+                                  "fontSize": "$Typography/Paragraph/fontSize",
+                                  "fontWeight": "$Typography/Paragraph/fontWeight",
+                                  "letterSpacing": "$Typography/Paragraph/letterSpacing",
+                                  "lineHeight": "$Typography/Paragraph/lineHeight",
+                                  "content": "Yes. Pro stays on until the end of the month you paid for, then you return to Free.",
+                                  "textGrowth": "fixed-width"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
                   "id": "Yd1B5",
                   "name": "Block · Rule",
                   "width": 1283,
@@ -38535,7 +38818,7 @@
                   "type": "frame",
                   "id": "wbJcU",
                   "name": "Block · Row · Brand",
-                  "width": 1271,
+                  "width": 1283,
                   "height": 34,
                   "layout": "vertical",
                   "padding": [
@@ -38549,7 +38832,7 @@
                       "type": "frame",
                       "id": "veTSQ",
                       "name": "Row · Brand",
-                      "width": 1268,
+                      "width": 1280,
                       "height": 34,
                       "gap": 65,
                       "alignItems": "center",
@@ -38608,20 +38891,15 @@
                         {
                           "type": "frame",
                           "id": "uLQOz",
-                          "name": "Cell · Try the live demo",
-                          "width": 645,
+                          "name": "Privacy link",
+                          "width": "fill_container",
                           "height": 20,
-                          "padding": [
-                            0,
-                            0,
-                            0,
-                            533
-                          ],
+                          "justifyContent": "end",
                           "children": [
                             {
                               "type": "frame",
                               "id": "M5FTat",
-                              "name": "Try the live demo",
+                              "name": "Privacy",
                               "children": [
                                 {
                                   "type": "text",
@@ -38633,7 +38911,7 @@
                                   "fontWeight": "$Typography/Body medium/fontWeight",
                                   "letterSpacing": "$Typography/Body medium/letterSpacing",
                                   "lineHeight": "$Typography/Body medium/lineHeight",
-                                  "content": "Try the live demo"
+                                  "content": "Privacy"
                                 }
                               ]
                             }
@@ -38691,40 +38969,3156 @@
                               "content": "GitHub"
                             }
                           ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "Ap7Lp",
+          "x": 6126,
+          "y": 0,
+          "name": "390 · Landing · phone · The $10 difference",
+          "width": 390,
+          "fill": "$Color/Slate/0",
+          "layout": "vertical",
+          "clip": true,
+          "children": [
+            {
+              "type": "frame",
+              "id": "STXt9",
+              "name": "01 · Read the invoice",
+              "width": "fill_container",
+              "fill": "$Color/Lime/300",
+              "layout": "vertical",
+              "gap": 28,
+              "padding": [
+                14,
+                16,
+                32,
+                16
+              ],
+              "clip": true,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "DklbI",
+                  "name": "Header",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 14,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "x6rxB8",
+                      "name": "Navigation",
+                      "width": "fill_container",
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "W9I8w",
+                          "name": "Brand",
+                          "gap": 8,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "path",
+                              "id": "M8QBNF",
+                              "name": "Folded paper",
+                              "width": 26,
+                              "height": 26,
+                              "fill": "$Color/Green/900",
+                              "geometry": "M1 4l7 0-7 13z m10 0l7 0-10 18-7 0z m9 1l4 6-7 12-7 0z",
+                              "viewBox": [
+                                0,
+                                0,
+                                24,
+                                24
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "ltKcR",
+                              "name": "InvoiceFlow",
+                              "fill": "$Color/Green/900",
+                              "fontFamily": "$Typography/H4/fontFamily",
+                              "fontSize": "$Typography/H4/fontSize",
+                              "fontWeight": "$Typography/H4/fontWeight",
+                              "letterSpacing": "$Typography/H4/letterSpacing",
+                              "lineHeight": "$Typography/H4/lineHeight",
+                              "content": "InvoiceFlow"
+                            }
+                          ]
                         },
                         {
                           "type": "frame",
-                          "id": "mBBOK",
-                          "name": "Cell · API docs ↗",
-                          "width": 73,
-                          "height": 20,
-                          "padding": [
-                            0,
-                            0,
-                            0,
-                            1
-                          ],
+                          "id": "t1YMB",
+                          "name": "Account actions",
+                          "gap": 16,
+                          "alignItems": "center",
                           "children": [
                             {
+                              "type": "text",
+                              "id": "jWkEW",
+                              "name": "Sign in",
+                              "fill": "$Color/Green/900",
+                              "fontFamily": "$Typography/Body strong/fontFamily",
+                              "fontSize": "$Typography/Body strong/fontSize",
+                              "fontWeight": "$Typography/Body strong/fontWeight",
+                              "letterSpacing": "$Typography/Body strong/letterSpacing",
+                              "lineHeight": "$Typography/Body strong/lineHeight",
+                              "content": "Sign in"
+                            },
+                            {
                               "type": "frame",
-                              "id": "CW8bs",
-                              "name": "API docs ↗",
+                              "id": "APith",
+                              "name": "Sign up free",
+                              "width": 112,
+                              "height": 44,
+                              "fill": "$Color/Green/900",
+                              "cornerRadius": "$Radius/9",
+                              "gap": "$Space/18",
+                              "justifyContent": "center",
+                              "alignItems": "center",
                               "children": [
                                 {
                                   "type": "text",
-                                  "id": "RO5Yh",
-                                  "name": "Text",
-                                  "fill": "$Color/Green/900",
-                                  "fontFamily": "$Typography/Body medium/fontFamily",
-                                  "fontSize": "$Typography/Body medium/fontSize",
-                                  "fontWeight": "$Typography/Body medium/fontWeight",
-                                  "letterSpacing": "$Typography/Body medium/letterSpacing",
-                                  "lineHeight": "$Typography/Body medium/lineHeight",
-                                  "content": "API docs ↗"
+                                  "id": "zq0qz",
+                                  "name": "Label",
+                                  "fill": "$Color/Slate/0",
+                                  "fontFamily": "$Typography/Body strong/fontFamily",
+                                  "fontSize": "$Typography/Body strong/fontSize",
+                                  "fontWeight": "$Typography/Body strong/fontWeight",
+                                  "letterSpacing": "$Typography/Body strong/letterSpacing",
+                                  "lineHeight": "$Typography/Body strong/lineHeight",
+                                  "content": "Sign up free"
                                 }
                               ]
                             }
                           ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "K7btM",
+                      "name": "Rule",
+                      "width": "fill_container",
+                      "height": 1,
+                      "fill": "$Color/Alpha/Dark/25"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "AFnS3",
+                  "name": "Hero message",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 18,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "H0Lkod",
+                      "name": "Headline",
+                      "width": "fill_container",
+                      "fill": "$Color/Green/900",
+                      "fontFamily": "$Typography/Display/fontFamily",
+                      "fontSize": "$Typography/Display/fontSize",
+                      "fontWeight": "$Typography/Display/fontWeight",
+                      "letterSpacing": "$Typography/Display/letterSpacing",
+                      "lineHeight": "$Typography/Display/lineHeight",
+                      "content": "Catch invoice\nerrors before\nyou export.",
+                      "textGrowth": "fixed-width"
+                    },
+                    {
+                      "type": "text",
+                      "id": "Vbagf",
+                      "name": "Product description",
+                      "width": "fill_container",
+                      "fill": "$Color/Green/900",
+                      "fontFamily": "$Typography/Paragraph/fontFamily",
+                      "fontSize": "$Typography/Paragraph/fontSize",
+                      "fontWeight": "$Typography/Paragraph/fontWeight",
+                      "letterSpacing": "$Typography/Paragraph/letterSpacing",
+                      "lineHeight": "$Typography/Paragraph/lineHeight",
+                      "content": "InvoiceFlow reads your PDFs. Your team checks flagged fields against the original before exporting the numbers to CSV.",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "lPyMW",
+                  "name": "Sign-up actions",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 12,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "w32Qh",
+                      "name": "Sign up free",
+                      "width": "fill_container",
+                      "height": 56,
+                      "fill": "$Color/Green/900",
+                      "cornerRadius": "$Radius/9",
+                      "gap": "$Space/18",
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "wFoft",
+                          "name": "Label",
+                          "fill": "$Color/Slate/0",
+                          "fontFamily": "$Typography/Title/fontFamily",
+                          "fontSize": "$Typography/Title/fontSize",
+                          "fontWeight": "$Typography/Title/fontWeight",
+                          "letterSpacing": "$Typography/Title/letterSpacing",
+                          "lineHeight": "$Typography/Title/lineHeight",
+                          "content": "Sign up free"
+                        },
+                        {
+                          "type": "icon",
+                          "id": "s8T45",
+                          "name": "arrow-up-right",
+                          "width": 21,
+                          "height": 21,
+                          "library": "lucide",
+                          "icon": "arrow-up-right",
+                          "fill": "$Color/Slate/0"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "a1iFK",
+                      "name": "Free plan note",
+                      "fill": "$Color/Green/900",
+                      "fontFamily": "$Typography/Body/fontFamily",
+                      "fontSize": "$Typography/Body/fontSize",
+                      "fontWeight": "$Typography/Body/fontWeight",
+                      "letterSpacing": "$Typography/Body/letterSpacing",
+                      "lineHeight": "$Typography/Body/lineHeight",
+                      "content": "10 invoices a month · No card needed"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "HOUS5",
+                  "name": "Invoice artwork area",
+                  "width": 358,
+                  "height": 300,
+                  "layout": "none",
+                  "children": [
+                    {
+                      "type": "script",
+                      "id": "ascnX",
+                      "x": 120,
+                      "y": 0,
+                      "name": "Scanner · halftone behind paper",
+                      "layoutPosition": "absolute",
+                      "width": 254,
+                      "height": 182,
+                      "scriptUri": "landing/dot-field.js",
+                      "inputs": {
+                        "color": "$Color/Green/750",
+                        "spacing": 10,
+                        "maxSize": 5,
+                        "focusX": 0.54,
+                        "focusY": 0.92,
+                        "falloff": 2.6,
+                        "jitter": 0
+                      }
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "c1ATf",
+                      "x": 0,
+                      "y": 181,
+                      "name": "Scan line",
+                      "width": 358,
+                      "height": 2,
+                      "fill": "$Color/Green/900"
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "Kaf9g",
+                      "x": -31,
+                      "y": -55,
+                      "name": "Invoice artwork",
+                      "layoutPosition": "absolute",
+                      "width": 420,
+                      "height": 420,
+                      "effect": {
+                        "type": "shader",
+                        "url": "landing/print-key-phone.glsl",
+                        "uniforms": {
+                          "u_content": "pencil:object"
+                        }
+                      },
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "landing/invoice-scan.png",
+                        "mode": "contain"
+                      }
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "bzJRq",
+                      "x": 0,
+                      "y": 173,
+                      "name": "Scan line end",
+                      "width": 4,
+                      "height": 18,
+                      "fill": "$Color/Green/900"
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "mnwkh",
+                      "x": 354,
+                      "y": 173,
+                      "name": "Scan line end",
+                      "width": 4,
+                      "height": 18,
+                      "fill": "$Color/Green/900"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "wJglG",
+                  "name": "INV-2048 · fields to check",
+                  "width": "fill_container",
+                  "fill": "$Color/Slate/0",
+                  "cornerRadius": "$Radius/14",
+                  "layout": "vertical",
+                  "gap": 18,
+                  "padding": 18,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "oeSo8",
+                      "name": "Fields",
+                      "width": "fill_container",
+                      "gap": 12,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "R83g0D",
+                          "name": "Document",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 4,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "KyOPX",
+                              "name": "Label",
+                              "width": "fill_container",
+                              "fill": "$Color/Slate/605",
+                              "fontFamily": "$Typography/Body medium/fontFamily",
+                              "fontSize": "$Typography/Body medium/fontSize",
+                              "fontWeight": "$Typography/Body medium/fontWeight",
+                              "letterSpacing": "$Typography/Body medium/letterSpacing",
+                              "lineHeight": "$Typography/Body medium/lineHeight",
+                              "content": "Document",
+                              "textGrowth": "fixed-width"
+                            },
+                            {
+                              "type": "text",
+                              "id": "v6UmlB",
+                              "name": "Value",
+                              "width": "fill_container",
+                              "fill": "$Color/Green/900",
+                              "fontFamily": "$Typography/Body strong/fontFamily",
+                              "fontSize": "$Typography/Body strong/fontSize",
+                              "fontWeight": "$Typography/Body strong/fontWeight",
+                              "letterSpacing": "$Typography/Body strong/letterSpacing",
+                              "lineHeight": "$Typography/Body strong/lineHeight",
+                              "content": "Northline_2048.pdf",
+                              "textGrowth": "fixed-width"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "WGiuE",
+                          "name": "Invoice number",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 4,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "vzIhi",
+                              "name": "Label",
+                              "width": "fill_container",
+                              "fill": "$Color/Slate/605",
+                              "fontFamily": "$Typography/Body medium/fontFamily",
+                              "fontSize": "$Typography/Body medium/fontSize",
+                              "fontWeight": "$Typography/Body medium/fontWeight",
+                              "letterSpacing": "$Typography/Body medium/letterSpacing",
+                              "lineHeight": "$Typography/Body medium/lineHeight",
+                              "content": "Invoice number",
+                              "textGrowth": "fixed-width"
+                            },
+                            {
+                              "type": "text",
+                              "id": "Sb4mw",
+                              "name": "Value",
+                              "width": "fill_container",
+                              "fill": "$Color/Green/900",
+                              "fontFamily": "$Typography/Body strong/fontFamily",
+                              "fontSize": "$Typography/Body strong/fontSize",
+                              "fontWeight": "$Typography/Body strong/fontWeight",
+                              "letterSpacing": "$Typography/Body strong/letterSpacing",
+                              "lineHeight": "$Typography/Body strong/lineHeight",
+                              "content": "INV-2048",
+                              "textGrowth": "fixed-width"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "k2ULs",
+                      "name": "Fields",
+                      "width": "fill_container",
+                      "gap": 12,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "Zf5JE",
+                          "name": "Due date",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 4,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "CwSk3",
+                              "name": "Label",
+                              "width": "fill_container",
+                              "fill": "$Color/Slate/605",
+                              "fontFamily": "$Typography/Body medium/fontFamily",
+                              "fontSize": "$Typography/Body medium/fontSize",
+                              "fontWeight": "$Typography/Body medium/fontWeight",
+                              "letterSpacing": "$Typography/Body medium/letterSpacing",
+                              "lineHeight": "$Typography/Body medium/lineHeight",
+                              "content": "Due date",
+                              "textGrowth": "fixed-width"
+                            },
+                            {
+                              "type": "text",
+                              "id": "O7WA2v",
+                              "name": "Value",
+                              "width": "fill_container",
+                              "fill": "$Color/Green/900",
+                              "fontFamily": "$Typography/Body strong/fontFamily",
+                              "fontSize": "$Typography/Body strong/fontSize",
+                              "fontWeight": "$Typography/Body strong/fontWeight",
+                              "letterSpacing": "$Typography/Body strong/letterSpacing",
+                              "lineHeight": "$Typography/Body strong/lineHeight",
+                              "content": "17 Dec 2026",
+                              "textGrowth": "fixed-width"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "FpuEL",
+                          "name": "Extracted total",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 4,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "gVeAW",
+                              "name": "Label",
+                              "width": "fill_container",
+                              "fill": "$Color/Slate/605",
+                              "fontFamily": "$Typography/Body medium/fontFamily",
+                              "fontSize": "$Typography/Body medium/fontSize",
+                              "fontWeight": "$Typography/Body medium/fontWeight",
+                              "letterSpacing": "$Typography/Body medium/letterSpacing",
+                              "lineHeight": "$Typography/Body medium/lineHeight",
+                              "content": "Extracted total",
+                              "textGrowth": "fixed-width"
+                            },
+                            {
+                              "type": "text",
+                              "id": "a38KW",
+                              "name": "Value",
+                              "width": "fill_container",
+                              "fill": "$Color/Green/900",
+                              "fontFamily": "$Typography/Body strong/fontFamily",
+                              "fontSize": "$Typography/Body strong/fontSize",
+                              "fontWeight": "$Typography/Body strong/fontWeight",
+                              "letterSpacing": "$Typography/Body strong/letterSpacing",
+                              "lineHeight": "$Typography/Body strong/lineHeight",
+                              "content": "$1,450.00",
+                              "textGrowth": "fixed-width"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "L1YlV",
+                      "name": "Needs review",
+                      "width": "fill_container",
+                      "height": 48,
+                      "fill": "$Color/Amber/125",
+                      "cornerRadius": "$Radius/9",
+                      "gap": "$Space/18",
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "e8vfWV",
+                          "name": "Label",
+                          "fill": "$Color/Amber/750",
+                          "fontFamily": "$Typography/Body strong/fontFamily",
+                          "fontSize": "$Typography/Body strong/fontSize",
+                          "fontWeight": "$Typography/Body strong/fontWeight",
+                          "letterSpacing": "$Typography/Body strong/letterSpacing",
+                          "lineHeight": "$Typography/Body strong/lineHeight",
+                          "content": "Needs review"
+                        },
+                        {
+                          "type": "icon",
+                          "id": "vsOSJ",
+                          "name": "arrow-down",
+                          "width": 21,
+                          "height": 21,
+                          "library": "lucide",
+                          "icon": "arrow-down",
+                          "fill": "$Color/Amber/750"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "u9pBA9",
+              "name": "02 · Check the $10 difference",
+              "width": "fill_container",
+              "fill": "$Color/Slate/45",
+              "layout": "vertical",
+              "gap": 20,
+              "padding": [
+                48,
+                16
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "FZfAd",
+                  "name": "Title",
+                  "width": "fill_container",
+                  "fill": "$Color/Green/900",
+                  "fontFamily": "$Typography/H1/fontFamily",
+                  "fontSize": "$Typography/H1/fontSize",
+                  "fontWeight": "$Typography/H1/fontWeight",
+                  "letterSpacing": "$Typography/H1/letterSpacing",
+                  "lineHeight": "$Typography/H1/lineHeight",
+                  "content": "Where did the extra $10 come from?",
+                  "textGrowth": "fixed-width"
+                },
+                {
+                  "type": "text",
+                  "id": "i2RUM",
+                  "name": "Explanation",
+                  "width": "fill_container",
+                  "fill": "$Color/Slate/740",
+                  "fontFamily": "$Typography/Paragraph/fontFamily",
+                  "fontSize": "$Typography/Paragraph/fontSize",
+                  "fontWeight": "$Typography/Paragraph/fontWeight",
+                  "letterSpacing": "$Typography/Paragraph/letterSpacing",
+                  "lineHeight": "$Typography/Paragraph/lineHeight",
+                  "content": "The scan read $1,450. The PDF shows $1,440. Edit the flagged total and InvoiceFlow checks it again.",
+                  "textGrowth": "fixed-width"
+                },
+                {
+                  "type": "frame",
+                  "id": "KLn2s",
+                  "name": "Invoice page",
+                  "width": "fill_container",
+                  "padding": [
+                    8,
+                    0
+                  ],
+                  "justifyContent": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "R5hKHJ",
+                      "name": "Original · page 1",
+                      "width": 353.6,
+                      "height": 443.36,
+                      "effect": {
+                        "type": "shadow",
+                        "shadowType": "outer",
+                        "color": "$Color/Alpha/Dark/13",
+                        "offset": {
+                          "x": 0,
+                          "y": 5
+                        },
+                        "blur": "$Blur/20"
+                      },
+                      "fill": "$Color/Slate/0",
+                      "cornerRadius": "$Radius/2p04",
+                      "layout": "none",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "edITW",
+                          "x": 24.48,
+                          "y": 25.16,
+                          "name": "Header",
+                          "width": 304.64,
+                          "height": 39.44,
+                          "layout": "none",
+                          "children": [
+                            {
+                              "type": "rectangle",
+                              "id": "RSSZD",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Surface",
+                              "width": 25.840000000000003,
+                              "height": 25.840000000000003,
+                              "fill": "$Color/Lime/300",
+                              "cornerRadius": "$Radius/5p44"
+                            },
+                            {
+                              "type": "icon",
+                              "id": "o0xJFV",
+                              "x": 5.168000000000003,
+                              "y": 5.168000000000003,
+                              "name": "triangle",
+                              "width": 15.504000000000001,
+                              "height": 15.504000000000001,
+                              "library": "lucide",
+                              "icon": "triangle",
+                              "fill": "$Color/Slate/900"
+                            },
+                            {
+                              "id": "FWHzx",
+                              "type": "ref",
+                              "ref": "ows7h",
+                              "name": "Northline Studio",
+                              "theme": {
+                                "Scale": "68%"
+                              },
+                              "width": 164.56,
+                              "height": 19.720000000000002,
+                              "x": 33.32000000000001,
+                              "y": 3.400000000000002,
+                              "descendants": {
+                                "E6hMEu": {
+                                  "width": "fill_container",
+                                  "height": "fill_container",
+                                  "fill": "$Color/Slate/900",
+                                  "content": "Northline Studio",
+                                  "textAlignVertical": "middle",
+                                  "textGrowth": "fixed-width-height"
+                                }
+                              }
+                            },
+                            {
+                              "id": "fgFUw",
+                              "type": "ref",
+                              "ref": "D1qd2Q",
+                              "name": "INVOICE",
+                              "theme": {
+                                "Scale": "68%"
+                              },
+                              "width": 119.68,
+                              "height": 23.8,
+                              "x": 184.96000000000004,
+                              "y": 0,
+                              "descendants": {
+                                "DUK9E": {
+                                  "width": "fill_container",
+                                  "height": "fill_container",
+                                  "fill": "$Color/Slate/900",
+                                  "content": "INVOICE",
+                                  "textAlign": "right",
+                                  "textAlignVertical": "middle",
+                                  "textGrowth": "fixed-width-height"
+                                }
+                              }
+                            },
+                            {
+                              "id": "JeUbH",
+                              "type": "ref",
+                              "ref": "UlGis",
+                              "name": "INV-2048",
+                              "theme": {
+                                "Scale": "68%"
+                              },
+                              "width": 120.36000000000001,
+                              "height": 14.280000000000001,
+                              "x": 184.28000000000003,
+                              "y": 25.16,
+                              "descendants": {
+                                "EquPb": {
+                                  "width": "fill_container",
+                                  "height": "fill_container",
+                                  "fill": "$Color/Slate/600",
+                                  "content": "INV-2048",
+                                  "textAlign": "right",
+                                  "textAlignVertical": "middle",
+                                  "textGrowth": "fixed-width-height"
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "EB8Lv",
+                          "x": 24.48,
+                          "y": 82.28,
+                          "name": "Divider",
+                          "width": 304.64000000000004,
+                          "height": 0.68,
+                          "fill": "$Color/Slate/900"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "teHAd",
+                          "x": 24.48,
+                          "y": 100.64,
+                          "name": "BILL TO Text Block",
+                          "width": 123.76,
+                          "height": 63.24000000000002,
+                          "layout": "none",
+                          "children": [
+                            {
+                              "id": "NXL94",
+                              "type": "ref",
+                              "ref": "dr7tS",
+                              "name": "BILL TO",
+                              "theme": {
+                                "Scale": "68%"
+                              },
+                              "width": 123.76,
+                              "height": 10.88,
+                              "x": 0,
+                              "y": 0,
+                              "descendants": {
+                                "wc91G": {
+                                  "width": "fill_container",
+                                  "height": "fill_container",
+                                  "fill": "$Color/Slate/600",
+                                  "content": "BILL TO",
+                                  "textAlignVertical": "middle",
+                                  "textGrowth": "fixed-width-height"
+                                }
+                              }
+                            },
+                            {
+                              "id": "bfssm",
+                              "type": "ref",
+                              "ref": "PSzpm",
+                              "name": "Forma Studio",
+                              "theme": {
+                                "Scale": "68%"
+                              },
+                              "width": 123.76,
+                              "height": 14.280000000000001,
+                              "x": 0,
+                              "y": 16.320000000000007,
+                              "descendants": {
+                                "jUsEL": {
+                                  "width": "fill_container",
+                                  "height": "fill_container",
+                                  "fill": "$Color/Slate/900",
+                                  "content": "Forma Studio",
+                                  "textAlignVertical": "middle",
+                                  "textGrowth": "fixed-width-height"
+                                }
+                              }
+                            },
+                            {
+                              "id": "rWgoz",
+                              "type": "ref",
+                              "ref": "IcNvb",
+                              "name": "72 Greene Street",
+                              "theme": {
+                                "Scale": "68%"
+                              },
+                              "width": 123.76,
+                              "height": 14.280000000000001,
+                              "x": 0,
+                              "y": 32.64,
+                              "descendants": {
+                                "UCoPn": {
+                                  "width": "fill_container",
+                                  "height": "fill_container",
+                                  "fill": "$Color/Slate/600",
+                                  "content": "72 Greene Street",
+                                  "textAlignVertical": "middle",
+                                  "textGrowth": "fixed-width-height"
+                                }
+                              }
+                            },
+                            {
+                              "id": "OX7iS",
+                              "type": "ref",
+                              "ref": "IcNvb",
+                              "name": "New York, NY 10012",
+                              "theme": {
+                                "Scale": "68%"
+                              },
+                              "width": 123.76,
+                              "height": 14.280000000000001,
+                              "x": 0,
+                              "y": 48.96000000000002,
+                              "descendants": {
+                                "UCoPn": {
+                                  "width": "fill_container",
+                                  "height": "fill_container",
+                                  "fill": "$Color/Slate/600",
+                                  "content": "New York, NY 10012",
+                                  "textAlignVertical": "middle",
+                                  "textGrowth": "fixed-width-height"
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "IViFx",
+                          "x": 204.00000000000003,
+                          "y": 100.64,
+                          "name": "ISSUED Text Block",
+                          "width": 123.76000000000002,
+                          "height": 63.24000000000002,
+                          "layout": "none",
+                          "children": [
+                            {
+                              "id": "uhBtp",
+                              "type": "ref",
+                              "ref": "dr7tS",
+                              "name": "ISSUED",
+                              "theme": {
+                                "Scale": "68%"
+                              },
+                              "width": 123.76,
+                              "height": 10.88,
+                              "x": 0,
+                              "y": 0,
+                              "descendants": {
+                                "wc91G": {
+                                  "width": "fill_container",
+                                  "height": "fill_container",
+                                  "fill": "$Color/Slate/600",
+                                  "content": "ISSUED",
+                                  "textAlignVertical": "middle",
+                                  "textGrowth": "fixed-width-height"
+                                }
+                              }
+                            },
+                            {
+                              "id": "z6sXwD",
+                              "type": "ref",
+                              "ref": "PSzpm",
+                              "name": "3 Dec 2026",
+                              "theme": {
+                                "Scale": "68%"
+                              },
+                              "width": 123.76,
+                              "height": 14.280000000000001,
+                              "x": 0,
+                              "y": 16.320000000000007,
+                              "descendants": {
+                                "jUsEL": {
+                                  "width": "fill_container",
+                                  "height": "fill_container",
+                                  "fill": "$Color/Slate/900",
+                                  "content": "3 Dec 2026",
+                                  "textAlignVertical": "middle",
+                                  "textGrowth": "fixed-width-height"
+                                }
+                              }
+                            },
+                            {
+                              "id": "u0sKCF",
+                              "type": "ref",
+                              "ref": "IcNvb",
+                              "name": "Due 17 Dec 2026",
+                              "theme": {
+                                "Scale": "68%"
+                              },
+                              "width": 123.76,
+                              "height": 14.280000000000001,
+                              "x": 0,
+                              "y": 32.64,
+                              "descendants": {
+                                "UCoPn": {
+                                  "width": "fill_container",
+                                  "height": "fill_container",
+                                  "fill": "$Color/Slate/600",
+                                  "content": "Due 17 Dec 2026",
+                                  "textAlignVertical": "middle",
+                                  "textGrowth": "fixed-width-height"
+                                }
+                              }
+                            },
+                            {
+                              "id": "hCgCL",
+                              "type": "ref",
+                              "ref": "IcNvb",
+                              "name": "Net 14 days",
+                              "theme": {
+                                "Scale": "68%"
+                              },
+                              "width": 123.76,
+                              "height": 14.280000000000001,
+                              "x": 0,
+                              "y": 48.96000000000002,
+                              "descendants": {
+                                "UCoPn": {
+                                  "width": "fill_container",
+                                  "height": "fill_container",
+                                  "fill": "$Color/Slate/600",
+                                  "content": "Net 14 days",
+                                  "textAlignVertical": "middle",
+                                  "textGrowth": "fixed-width-height"
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "loQ8D",
+                          "x": 24.48,
+                          "y": 184.96,
+                          "name": "Service Card",
+                          "width": 304.64000000000004,
+                          "height": 85.68000000000004,
+                          "layout": "none",
+                          "children": [
+                            {
+                              "type": "rectangle",
+                              "id": "M6HL9",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Surface",
+                              "width": 304.64000000000004,
+                              "height": 28.560000000000002,
+                              "fill": "$Color/Slate/50",
+                              "cornerRadius": "$Radius/4p08"
+                            },
+                            {
+                              "id": "huY5s",
+                              "type": "ref",
+                              "ref": "dr7tS",
+                              "name": "Service",
+                              "theme": {
+                                "Scale": "68%"
+                              },
+                              "width": 136.68,
+                              "height": 12.24,
+                              "x": 8.16,
+                              "y": 8.159999999999997,
+                              "descendants": {
+                                "wc91G": {
+                                  "width": "fill_container",
+                                  "height": "fill_container",
+                                  "fill": "$Color/Slate/600",
+                                  "content": "Service",
+                                  "textAlignVertical": "middle",
+                                  "textGrowth": "fixed-width-height"
+                                }
+                              }
+                            },
+                            {
+                              "id": "bUdiB",
+                              "type": "ref",
+                              "ref": "dr7tS",
+                              "name": "Qty",
+                              "theme": {
+                                "Scale": "68%"
+                              },
+                              "width": 36.04,
+                              "height": 12.24,
+                              "x": 147.56000000000003,
+                              "y": 8.159999999999997,
+                              "descendants": {
+                                "wc91G": {
+                                  "width": "fill_container",
+                                  "height": "fill_container",
+                                  "fill": "$Color/Slate/600",
+                                  "content": "Qty",
+                                  "textAlignVertical": "middle",
+                                  "textGrowth": "fixed-width-height"
+                                }
+                              }
+                            },
+                            {
+                              "id": "EvRpr",
+                              "type": "ref",
+                              "ref": "dr7tS",
+                              "name": "Rate",
+                              "theme": {
+                                "Scale": "68%"
+                              },
+                              "width": 55.760000000000005,
+                              "height": 12.24,
+                              "x": 186.32000000000002,
+                              "y": 8.159999999999997,
+                              "descendants": {
+                                "wc91G": {
+                                  "width": "fill_container",
+                                  "height": "fill_container",
+                                  "fill": "$Color/Slate/600",
+                                  "content": "Rate",
+                                  "textAlignVertical": "middle",
+                                  "textGrowth": "fixed-width-height"
+                                }
+                              }
+                            },
+                            {
+                              "id": "j3QoO",
+                              "type": "ref",
+                              "ref": "dr7tS",
+                              "name": "Amount",
+                              "theme": {
+                                "Scale": "68%"
+                              },
+                              "width": 57.120000000000005,
+                              "height": 12.24,
+                              "x": 244.80000000000004,
+                              "y": 8.159999999999997,
+                              "descendants": {
+                                "wc91G": {
+                                  "width": "fill_container",
+                                  "height": "fill_container",
+                                  "fill": "$Color/Slate/600",
+                                  "content": "Amount",
+                                  "textAlignVertical": "middle",
+                                  "textGrowth": "fixed-width-height"
+                                }
+                              }
+                            },
+                            {
+                              "id": "x561u",
+                              "type": "ref",
+                              "ref": "D3QFdh",
+                              "name": "Art direction",
+                              "theme": {
+                                "Scale": "68%"
+                              },
+                              "width": 135.32000000000002,
+                              "height": 12.920000000000002,
+                              "x": 8.16,
+                              "y": 36.72,
+                              "descendants": {
+                                "obDiz": {
+                                  "width": "fill_container",
+                                  "height": "fill_container",
+                                  "fill": "$Color/Slate/900",
+                                  "content": "Art direction",
+                                  "textAlignVertical": "middle",
+                                  "textGrowth": "fixed-width-height"
+                                }
+                              }
+                            },
+                            {
+                              "id": "j4Va0K",
+                              "type": "ref",
+                              "ref": "D3QFdh",
+                              "name": "8",
+                              "theme": {
+                                "Scale": "68%"
+                              },
+                              "width": 51.00000000000001,
+                              "height": 12.920000000000002,
+                              "x": 147.56000000000003,
+                              "y": 36.72,
+                              "descendants": {
+                                "obDiz": {
+                                  "width": "fill_container",
+                                  "height": "fill_container",
+                                  "fill": "$Color/Slate/900",
+                                  "content": "8",
+                                  "textAlignVertical": "middle",
+                                  "textGrowth": "fixed-width-height"
+                                }
+                              }
+                            },
+                            {
+                              "id": "XBtMs",
+                              "type": "ref",
+                              "ref": "D3QFdh",
+                              "name": "$100.00",
+                              "theme": {
+                                "Scale": "68%"
+                              },
+                              "width": 51.00000000000001,
+                              "height": 12.920000000000002,
+                              "x": 186.32000000000002,
+                              "y": 36.72,
+                              "descendants": {
+                                "obDiz": {
+                                  "width": "fill_container",
+                                  "height": "fill_container",
+                                  "fill": "$Color/Slate/900",
+                                  "content": "$100.00",
+                                  "textAlignVertical": "middle",
+                                  "textGrowth": "fixed-width-height"
+                                }
+                              }
+                            },
+                            {
+                              "id": "Cb7zM",
+                              "type": "ref",
+                              "ref": "D3QFdh",
+                              "name": "$800.00",
+                              "theme": {
+                                "Scale": "68%"
+                              },
+                              "width": 51.00000000000001,
+                              "height": 12.920000000000002,
+                              "x": 244.80000000000004,
+                              "y": 36.72,
+                              "descendants": {
+                                "obDiz": {
+                                  "width": "fill_container",
+                                  "height": "fill_container",
+                                  "fill": "$Color/Slate/900",
+                                  "content": "$800.00",
+                                  "textAlignVertical": "middle",
+                                  "textGrowth": "fixed-width-height"
+                                }
+                              }
+                            },
+                            {
+                              "type": "rectangle",
+                              "id": "zgJg4",
+                              "x": 0,
+                              "y": 57.120000000000005,
+                              "name": "Divider",
+                              "width": 304.64000000000004,
+                              "height": 0.68,
+                              "fill": "$Color/Slate/200"
+                            },
+                            {
+                              "id": "ATQFH",
+                              "type": "ref",
+                              "ref": "D3QFdh",
+                              "name": "Print production",
+                              "theme": {
+                                "Scale": "68%"
+                              },
+                              "width": 135.32000000000002,
+                              "height": 12.920000000000002,
+                              "x": 8.16,
+                              "y": 64.60000000000002,
+                              "descendants": {
+                                "obDiz": {
+                                  "width": "fill_container",
+                                  "height": "fill_container",
+                                  "fill": "$Color/Slate/900",
+                                  "content": "Print production",
+                                  "textAlignVertical": "middle",
+                                  "textGrowth": "fixed-width-height"
+                                }
+                              }
+                            },
+                            {
+                              "id": "a9H4F",
+                              "type": "ref",
+                              "ref": "D3QFdh",
+                              "name": "4",
+                              "theme": {
+                                "Scale": "68%"
+                              },
+                              "width": 51.00000000000001,
+                              "height": 12.920000000000002,
+                              "x": 147.56000000000003,
+                              "y": 64.60000000000002,
+                              "descendants": {
+                                "obDiz": {
+                                  "width": "fill_container",
+                                  "height": "fill_container",
+                                  "fill": "$Color/Slate/900",
+                                  "content": "4",
+                                  "textAlignVertical": "middle",
+                                  "textGrowth": "fixed-width-height"
+                                }
+                              }
+                            },
+                            {
+                              "id": "wCnxM",
+                              "type": "ref",
+                              "ref": "D3QFdh",
+                              "name": "$100.00",
+                              "theme": {
+                                "Scale": "68%"
+                              },
+                              "width": 51.00000000000001,
+                              "height": 12.920000000000002,
+                              "x": 186.32000000000002,
+                              "y": 64.60000000000002,
+                              "descendants": {
+                                "obDiz": {
+                                  "width": "fill_container",
+                                  "height": "fill_container",
+                                  "fill": "$Color/Slate/900",
+                                  "content": "$100.00",
+                                  "textAlignVertical": "middle",
+                                  "textGrowth": "fixed-width-height"
+                                }
+                              }
+                            },
+                            {
+                              "id": "Ir4Ll",
+                              "type": "ref",
+                              "ref": "D3QFdh",
+                              "name": "$400.00",
+                              "theme": {
+                                "Scale": "68%"
+                              },
+                              "width": 51.00000000000001,
+                              "height": 12.920000000000002,
+                              "x": 244.80000000000004,
+                              "y": 64.60000000000002,
+                              "descendants": {
+                                "obDiz": {
+                                  "width": "fill_container",
+                                  "height": "fill_container",
+                                  "fill": "$Color/Slate/900",
+                                  "content": "$400.00",
+                                  "textAlignVertical": "middle",
+                                  "textGrowth": "fixed-width-height"
+                                }
+                              }
+                            },
+                            {
+                              "type": "rectangle",
+                              "id": "C7F6z",
+                              "x": 0,
+                              "y": 85.00000000000003,
+                              "name": "Divider",
+                              "width": 304.64000000000004,
+                              "height": 0.68,
+                              "fill": "$Color/Slate/200"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "RO7is",
+                          "x": 24.48,
+                          "y": 284.92,
+                          "name": "Subtotal Card",
+                          "width": 304.64000000000004,
+                          "height": 74.80000000000001,
+                          "layout": "none",
+                          "children": [
+                            {
+                              "id": "apaxR",
+                              "type": "ref",
+                              "ref": "NQYNU",
+                              "name": "Subtotal",
+                              "theme": {
+                                "Scale": "68%"
+                              },
+                              "width": 139.4,
+                              "height": 12.920000000000002,
+                              "x": 147.56000000000003,
+                              "y": 0,
+                              "descendants": {
+                                "XzD7N": {
+                                  "width": "fill_container",
+                                  "height": "fill_container",
+                                  "fill": "$Color/Slate/900",
+                                  "content": "Subtotal",
+                                  "textAlignVertical": "middle",
+                                  "textGrowth": "fixed-width-height"
+                                }
+                              }
+                            },
+                            {
+                              "id": "PrkXk",
+                              "type": "ref",
+                              "ref": "NQYNU",
+                              "name": "$1,200.00",
+                              "theme": {
+                                "Scale": "68%"
+                              },
+                              "width": 91.80000000000001,
+                              "height": 12.920000000000002,
+                              "x": 204.68000000000004,
+                              "y": 0,
+                              "descendants": {
+                                "XzD7N": {
+                                  "width": "fill_container",
+                                  "height": "fill_container",
+                                  "fill": "$Color/Slate/900",
+                                  "content": "$1,200.00",
+                                  "textAlign": "right",
+                                  "textAlignVertical": "middle",
+                                  "textGrowth": "fixed-width-height"
+                                }
+                              }
+                            },
+                            {
+                              "id": "jjoK2",
+                              "type": "ref",
+                              "ref": "NQYNU",
+                              "name": "Tax  (20%)",
+                              "theme": {
+                                "Scale": "68%"
+                              },
+                              "width": 139.4,
+                              "height": 12.920000000000002,
+                              "x": 147.56000000000003,
+                              "y": 24.480000000000018,
+                              "descendants": {
+                                "XzD7N": {
+                                  "width": "fill_container",
+                                  "height": "fill_container",
+                                  "fill": "$Color/Slate/900",
+                                  "content": "Tax  (20%)",
+                                  "textAlignVertical": "middle",
+                                  "textGrowth": "fixed-width-height"
+                                }
+                              }
+                            },
+                            {
+                              "id": "fClUe",
+                              "type": "ref",
+                              "ref": "NQYNU",
+                              "name": "$240.00",
+                              "theme": {
+                                "Scale": "68%"
+                              },
+                              "width": 91.80000000000001,
+                              "height": 12.920000000000002,
+                              "x": 204.68000000000004,
+                              "y": 24.480000000000018,
+                              "descendants": {
+                                "XzD7N": {
+                                  "width": "fill_container",
+                                  "height": "fill_container",
+                                  "fill": "$Color/Slate/900",
+                                  "content": "$240.00",
+                                  "textAlign": "right",
+                                  "textAlignVertical": "middle",
+                                  "textGrowth": "fixed-width-height"
+                                }
+                              }
+                            },
+                            {
+                              "type": "rectangle",
+                              "id": "DaHdq",
+                              "x": 0,
+                              "y": 44.879999999999995,
+                              "name": "Surface",
+                              "width": 304.64000000000004,
+                              "height": 29.92,
+                              "fill": "$Color/Amber/100",
+                              "cornerRadius": "$Radius/3p4"
+                            },
+                            {
+                              "type": "rectangle",
+                              "id": "ESqoF",
+                              "x": 208.08000000000004,
+                              "y": 44.879999999999995,
+                              "name": "Surface",
+                              "width": 96.56,
+                              "height": 29.92,
+                              "stroke": "$Color/Amber/500",
+                              "strokeWidth": "$Border/0p68",
+                              "strokeAlignment": "inner",
+                              "fill": "$Color/Amber/200",
+                              "cornerRadius": "$Radius/3p4"
+                            },
+                            {
+                              "id": "lnHfX",
+                              "type": "ref",
+                              "ref": "PSzpm",
+                              "name": "Total due",
+                              "theme": {
+                                "Scale": "68%"
+                              },
+                              "width": 139.4,
+                              "height": 17,
+                              "x": 8.16,
+                              "y": 48.960000000000036,
+                              "descendants": {
+                                "jUsEL": {
+                                  "width": "fill_container",
+                                  "height": "fill_container",
+                                  "fill": "$Color/Slate/900",
+                                  "content": "Total due",
+                                  "textAlignVertical": "middle",
+                                  "textGrowth": "fixed-width-height"
+                                }
+                              }
+                            },
+                            {
+                              "id": "dxDMU",
+                              "type": "ref",
+                              "ref": "izsGA",
+                              "name": "$1,440.00",
+                              "theme": {
+                                "Scale": "68%"
+                              },
+                              "width": 91.80000000000001,
+                              "height": 18.360000000000003,
+                              "x": 204.68000000000004,
+                              "y": 48.960000000000036,
+                              "descendants": {
+                                "W8cHAJ": {
+                                  "width": "fill_container",
+                                  "height": "fill_container",
+                                  "fill": "$Color/Slate/900",
+                                  "content": "$1,440.00",
+                                  "textAlign": "right",
+                                  "textAlignVertical": "middle",
+                                  "textGrowth": "fixed-width-height"
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "G0cqy",
+                          "x": 24.48,
+                          "y": 384.20000000000005,
+                          "name": "Thank you for your business. Card",
+                          "width": 304.64000000000004,
+                          "height": 40.80000000000001,
+                          "layout": "none",
+                          "children": [
+                            {
+                              "type": "rectangle",
+                              "id": "BAOYH",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Divider",
+                              "width": 304.64000000000004,
+                              "height": 0.68,
+                              "fill": "$Color/Slate/200"
+                            },
+                            {
+                              "id": "wZmvx",
+                              "type": "ref",
+                              "ref": "PSzpm",
+                              "name": "Thank you for your business.",
+                              "theme": {
+                                "Scale": "68%"
+                              },
+                              "width": 204.00000000000003,
+                              "height": 14.280000000000001,
+                              "x": 0,
+                              "y": 12.240000000000009,
+                              "descendants": {
+                                "jUsEL": {
+                                  "width": "fill_container",
+                                  "height": "fill_container",
+                                  "fill": "$Color/Slate/900",
+                                  "content": "Thank you for your business.",
+                                  "textAlignVertical": "middle",
+                                  "textGrowth": "fixed-width-height"
+                                }
+                              }
+                            },
+                            {
+                              "id": "TadMK",
+                              "type": "ref",
+                              "ref": "yCs5Y",
+                              "name": "billing@northline.example",
+                              "theme": {
+                                "Scale": "68%"
+                              },
+                              "width": 258.40000000000003,
+                              "height": 12.24,
+                              "x": 0,
+                              "y": 28.560000000000002,
+                              "descendants": {
+                                "M6Qq1": {
+                                  "width": "fill_container",
+                                  "height": "fill_container",
+                                  "fill": "$Color/Slate/600",
+                                  "content": "billing@northline.example",
+                                  "textAlignVertical": "middle",
+                                  "textGrowth": "fixed-width-height"
+                                }
+                              }
+                            },
+                            {
+                              "id": "f60l1U",
+                              "type": "ref",
+                              "ref": "yCs5Y",
+                              "name": "1 / 1",
+                              "theme": {
+                                "Scale": "68%"
+                              },
+                              "width": 43.52,
+                              "height": 12.24,
+                              "x": 261.12,
+                              "y": 26.519999999999982,
+                              "descendants": {
+                                "M6Qq1": {
+                                  "width": "fill_container",
+                                  "height": "fill_container",
+                                  "fill": "$Color/Slate/600",
+                                  "content": "1 / 1",
+                                  "textAlign": "right",
+                                  "textAlignVertical": "middle",
+                                  "textGrowth": "fixed-width-height"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "RlXB4",
+                  "name": "Check the total  ·  62% confidence Card",
+                  "width": 358,
+                  "height": 64,
+                  "layout": "none",
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "LsksT",
+                      "x": 0,
+                      "y": 0,
+                      "name": "Surface",
+                      "width": 358,
+                      "height": 64,
+                      "fill": "$Color/Amber/100",
+                      "cornerRadius": "$Radius/8"
+                    },
+                    {
+                      "type": "icon",
+                      "id": "Xarht",
+                      "x": 16,
+                      "y": 23,
+                      "name": "triangle-alert",
+                      "width": 18,
+                      "height": 18,
+                      "library": "lucide",
+                      "icon": "triangle-alert",
+                      "fill": "$Color/Amber/700"
+                    },
+                    {
+                      "id": "W3w2Wp",
+                      "type": "ref",
+                      "ref": "PSzpm",
+                      "name": "Check the total  ·  62% confidence",
+                      "width": 302,
+                      "height": 20,
+                      "x": 44,
+                      "y": 12,
+                      "descendants": {
+                        "jUsEL": {
+                          "width": "fill_container",
+                          "height": "fill_container",
+                          "fill": "$Color/Amber/700",
+                          "content": "Check the total  ·  62% confidence",
+                          "textAlignVertical": "middle",
+                          "textGrowth": "fixed-width-height"
+                        }
+                      }
+                    },
+                    {
+                      "id": "RCeEb",
+                      "type": "ref",
+                      "ref": "ioQiw",
+                      "name": "$1,200 + $240 ≠ $1,450",
+                      "width": 302,
+                      "height": 20,
+                      "x": 44,
+                      "y": 36,
+                      "descendants": {
+                        "U24Nna": {
+                          "width": "fill_container",
+                          "height": "fill_container",
+                          "fill": "$Color/Amber/700",
+                          "content": "$1,200 + $240 ≠ $1,450",
+                          "textAlignVertical": "middle",
+                          "textGrowth": "fixed-width-height"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "wu0Du",
+                  "type": "ref",
+                  "ref": "sTjvf",
+                  "name": "Total due",
+                  "descendants": {
+                    "SbglO": {
+                      "name": "Total due"
+                    },
+                    "SbglO/M6Qq1": {
+                      "fill": "$Color/Slate/600",
+                      "content": "Total due"
+                    },
+                    "U6AF31": {
+                      "fill": "$Color/Amber/100",
+                      "stroke": "$Color/Amber/515"
+                    },
+                    "ewNXI": {
+                      "name": "1,450.00"
+                    },
+                    "ewNXI/EquPb": {
+                      "fill": "$Color/Slate/900",
+                      "content": "1,450.00"
+                    },
+                    "kv3Yh": {
+                      "name": "62%"
+                    },
+                    "kv3Yh/wc91G": {
+                      "fill": "$Color/Amber/700",
+                      "content": "62%"
+                    }
+                  }
+                },
+                {
+                  "type": "frame",
+                  "id": "hdljB",
+                  "name": "Approval",
+                  "width": "fill_container",
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "YIrB0",
+                      "name": "Hint",
+                      "width": 128,
+                      "fill": "$Color/Slate/605",
+                      "fontFamily": "$Typography/Body/fontFamily",
+                      "fontSize": "$Typography/Body/fontSize",
+                      "fontWeight": "$Typography/Body/fontWeight",
+                      "letterSpacing": "$Typography/Body/letterSpacing",
+                      "lineHeight": "$Typography/Body/lineHeight",
+                      "content": "Fix the total to approve",
+                      "textGrowth": "fixed-width"
+                    },
+                    {
+                      "id": "AhqR5",
+                      "type": "ref",
+                      "ref": "zG6Wx",
+                      "name": "Approve & next"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "YysLl",
+              "name": "03 · Ask about approved invoices",
+              "width": "fill_container",
+              "fill": "$Color/Green/900",
+              "layout": "vertical",
+              "gap": 28,
+              "padding": [
+                40,
+                16,
+                48,
+                16
+              ],
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "T5lTA",
+                  "name": "INV-2048 · approved for export",
+                  "width": "fill_container",
+                  "fill": "$Color/Green/825",
+                  "cornerRadius": "$Radius/14",
+                  "layout": "vertical",
+                  "gap": 18,
+                  "padding": 18,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "dahkg",
+                      "name": "Invoice approved",
+                      "width": "fill_container",
+                      "gap": 14,
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "HDERb",
+                          "name": "circle-check",
+                          "width": 28,
+                          "height": 28,
+                          "library": "lucide",
+                          "icon": "circle-check",
+                          "fill": "$Color/Lime/300"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "MK3iM",
+                          "name": "Invoice approved details",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 4,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "RGYP6",
+                              "name": "Title",
+                              "width": "fill_container",
+                              "fill": "$Color/Slate/0",
+                              "fontFamily": "$Typography/H4/fontFamily",
+                              "fontSize": "$Typography/H4/fontSize",
+                              "fontWeight": "$Typography/H4/fontWeight",
+                              "letterSpacing": "$Typography/H4/letterSpacing",
+                              "lineHeight": "$Typography/H4/lineHeight",
+                              "content": "Invoice approved",
+                              "textGrowth": "fixed-width"
+                            },
+                            {
+                              "type": "text",
+                              "id": "bEHTc",
+                              "name": "Note",
+                              "width": "fill_container",
+                              "fill": "$Color/Slate/220",
+                              "fontFamily": "$Typography/Body/fontFamily",
+                              "fontSize": "$Typography/Body/fontSize",
+                              "fontWeight": "$Typography/Body/fontWeight",
+                              "letterSpacing": "$Typography/Body/letterSpacing",
+                              "lineHeight": "$Typography/Body/lineHeight",
+                              "content": "The corrected total is ready to export.",
+                              "textGrowth": "fixed-width"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "HFxrt",
+                      "name": "Fields",
+                      "width": "fill_container",
+                      "gap": 12,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "i6Fxwd",
+                          "name": "Invoice",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 4,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "swjBm",
+                              "name": "Label",
+                              "width": "fill_container",
+                              "fill": "$Color/Slate/265",
+                              "fontFamily": "$Typography/Body medium/fontFamily",
+                              "fontSize": "$Typography/Body medium/fontSize",
+                              "fontWeight": "$Typography/Body medium/fontWeight",
+                              "letterSpacing": "$Typography/Body medium/letterSpacing",
+                              "lineHeight": "$Typography/Body medium/lineHeight",
+                              "content": "Invoice",
+                              "textGrowth": "fixed-width"
+                            },
+                            {
+                              "type": "text",
+                              "id": "GONSQ",
+                              "name": "Value",
+                              "width": "fill_container",
+                              "fill": "$Color/Slate/0",
+                              "fontFamily": "$Typography/Title/fontFamily",
+                              "fontSize": "$Typography/Title/fontSize",
+                              "fontWeight": "$Typography/Title/fontWeight",
+                              "letterSpacing": "$Typography/Title/letterSpacing",
+                              "lineHeight": "$Typography/Title/lineHeight",
+                              "content": "INV-2048",
+                              "textGrowth": "fixed-width"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "QlFIj",
+                          "name": "Total due",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 4,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "XzwlC",
+                              "name": "Label",
+                              "width": "fill_container",
+                              "fill": "$Color/Slate/265",
+                              "fontFamily": "$Typography/Body medium/fontFamily",
+                              "fontSize": "$Typography/Body medium/fontSize",
+                              "fontWeight": "$Typography/Body medium/fontWeight",
+                              "letterSpacing": "$Typography/Body medium/letterSpacing",
+                              "lineHeight": "$Typography/Body medium/lineHeight",
+                              "content": "Total due",
+                              "textGrowth": "fixed-width"
+                            },
+                            {
+                              "type": "text",
+                              "id": "GVUDo",
+                              "name": "Value",
+                              "width": "fill_container",
+                              "fill": "$Color/Slate/0",
+                              "fontFamily": "$Typography/Title/fontFamily",
+                              "fontSize": "$Typography/Title/fontSize",
+                              "fontWeight": "$Typography/Title/fontWeight",
+                              "letterSpacing": "$Typography/Title/letterSpacing",
+                              "lineHeight": "$Typography/Title/lineHeight",
+                              "content": "$1,440.00",
+                              "textGrowth": "fixed-width"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "YTQHA",
+                      "name": "New export",
+                      "width": "fill_container",
+                      "height": 48,
+                      "fill": "$Color/Lime/300",
+                      "cornerRadius": "$Radius/9",
+                      "gap": "$Space/18",
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "VLHI4",
+                          "name": "Label",
+                          "fill": "$Color/Green/900",
+                          "fontFamily": "$Typography/Body strong/fontFamily",
+                          "fontSize": "$Typography/Body strong/fontSize",
+                          "fontWeight": "$Typography/Body strong/fontWeight",
+                          "letterSpacing": "$Typography/Body strong/letterSpacing",
+                          "lineHeight": "$Typography/Body strong/lineHeight",
+                          "content": "New export"
+                        },
+                        {
+                          "type": "icon",
+                          "id": "cUr84",
+                          "name": "download",
+                          "width": 21,
+                          "height": 21,
+                          "library": "lucide",
+                          "icon": "download",
+                          "fill": "$Color/Green/900"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "N3ak6s",
+                  "name": "Ask AI",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 16,
+                  "padding": [
+                    20,
+                    0,
+                    0,
+                    0
+                  ],
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "YOEMo",
+                      "name": "Ask AI · Pro",
+                      "gap": 10,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "eXcW7",
+                          "name": "messages-square",
+                          "width": 24,
+                          "height": 24,
+                          "library": "lucide",
+                          "icon": "messages-square",
+                          "fill": "$Color/Lime/300"
+                        },
+                        {
+                          "type": "text",
+                          "id": "uynQ6",
+                          "name": "Ask AI",
+                          "fill": "$Color/Slate/0",
+                          "fontFamily": "$Typography/H4/fontFamily",
+                          "fontSize": "$Typography/H4/fontSize",
+                          "fontWeight": "$Typography/H4/fontWeight",
+                          "letterSpacing": "$Typography/H4/letterSpacing",
+                          "lineHeight": "$Typography/H4/lineHeight",
+                          "content": "Ask AI"
+                        },
+                        {
+                          "type": "text",
+                          "id": "N8Wy6K",
+                          "name": "Pro",
+                          "fill": "$Color/Lime/300",
+                          "fontFamily": "$Typography/Body strong/fontFamily",
+                          "fontSize": "$Typography/Body strong/fontSize",
+                          "fontWeight": "$Typography/Body strong/fontWeight",
+                          "letterSpacing": "$Typography/Body strong/letterSpacing",
+                          "lineHeight": "$Typography/Body strong/lineHeight",
+                          "content": "Pro"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "OqadH",
+                      "name": "Question",
+                      "width": "fill_container",
+                      "fill": "$Color/Slate/0",
+                      "fontFamily": "$Typography/H1/fontFamily",
+                      "fontSize": "$Typography/H1/fontSize",
+                      "fontWeight": "$Typography/H1/fontWeight",
+                      "letterSpacing": "$Typography/H1/letterSpacing",
+                      "lineHeight": "$Typography/H1/lineHeight",
+                      "content": "How much did Northline bill us this quarter?",
+                      "textGrowth": "fixed-width"
+                    },
+                    {
+                      "type": "text",
+                      "id": "K7yxmd",
+                      "name": "Explanation",
+                      "width": "fill_container",
+                      "fill": "$Color/Slate/235",
+                      "fontFamily": "$Typography/Paragraph/fontFamily",
+                      "fontSize": "$Typography/Paragraph/fontSize",
+                      "fontWeight": "$Typography/Paragraph/fontWeight",
+                      "letterSpacing": "$Typography/Paragraph/letterSpacing",
+                      "lineHeight": "$Typography/Paragraph/lineHeight",
+                      "content": "Ask AI searches approved and exported invoices in your workspace. Open any source to check the answer yourself.",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                {
+                  "type": "rectangle",
+                  "id": "bJN0a",
+                  "name": "Rule",
+                  "width": "fill_container",
+                  "height": 1,
+                  "fill": "$Color/Alpha/White/25"
+                },
+                {
+                  "type": "frame",
+                  "id": "opJft",
+                  "name": "Answer",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "lPsk4",
+                      "name": "Total",
+                      "width": "fill_container",
+                      "fill": "$Color/Lime/300",
+                      "fontFamily": "$Typography/Display/fontFamily",
+                      "fontSize": "$Typography/Display/fontSize",
+                      "fontWeight": "$Typography/Display/fontWeight",
+                      "letterSpacing": "$Typography/Display/letterSpacing",
+                      "lineHeight": "$Typography/Display/lineHeight",
+                      "content": "$5,390",
+                      "textGrowth": "fixed-width"
+                    },
+                    {
+                      "type": "text",
+                      "id": "lh8WF",
+                      "name": "Period",
+                      "width": "fill_container",
+                      "fill": "$Color/Slate/215",
+                      "fontFamily": "$Typography/Paragraph/fontFamily",
+                      "fontSize": "$Typography/Paragraph/fontSize",
+                      "fontWeight": "$Typography/Paragraph/fontWeight",
+                      "letterSpacing": "$Typography/Paragraph/letterSpacing",
+                      "lineHeight": "$Typography/Paragraph/lineHeight",
+                      "content": "Northline Studio · Q4 2026 to date",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "M5kjw",
+                  "name": "Sources",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "Lvz4f",
+                      "name": "Source · INV-2012",
+                      "width": "fill_container",
+                      "gap": 12,
+                      "padding": [
+                        14,
+                        0
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "ArBwB",
+                          "name": "file-text",
+                          "width": 22,
+                          "height": 22,
+                          "library": "lucide",
+                          "icon": "file-text",
+                          "fill": "$Color/Lime/300"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "Vz8ox",
+                          "name": "Invoice",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 2,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "oUgtJ",
+                              "name": "Number",
+                              "width": "fill_container",
+                              "fill": "$Color/Slate/0",
+                              "fontFamily": "$Typography/Title/fontFamily",
+                              "fontSize": "$Typography/Title/fontSize",
+                              "fontWeight": "$Typography/Title/fontWeight",
+                              "letterSpacing": "$Typography/Title/letterSpacing",
+                              "lineHeight": "$Typography/Title/lineHeight",
+                              "content": "INV-2012",
+                              "textGrowth": "fixed-width"
+                            },
+                            {
+                              "type": "text",
+                              "id": "H0vdUC",
+                              "name": "Date",
+                              "width": "fill_container",
+                              "fill": "$Color/Slate/275",
+                              "fontFamily": "$Typography/Body/fontFamily",
+                              "fontSize": "$Typography/Body/fontSize",
+                              "fontWeight": "$Typography/Body/fontWeight",
+                              "letterSpacing": "$Typography/Body/letterSpacing",
+                              "lineHeight": "$Typography/Body/lineHeight",
+                              "content": "4 Oct 2026",
+                              "textGrowth": "fixed-width"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "ikThk",
+                          "name": "Amount",
+                          "fill": "$Color/Slate/0",
+                          "fontFamily": "$Typography/Amount/fontFamily",
+                          "fontSize": "$Typography/H4/fontSize",
+                          "fontWeight": "$Typography/Amount/fontWeight",
+                          "letterSpacing": "$Typography/Amount/letterSpacing",
+                          "lineHeight": "$Typography/Amount/lineHeight",
+                          "content": "$1,950.00"
+                        },
+                        {
+                          "type": "icon",
+                          "id": "gUbJj",
+                          "name": "arrow-up-right",
+                          "width": 20,
+                          "height": 20,
+                          "library": "lucide",
+                          "icon": "arrow-up-right",
+                          "fill": "$Color/Slate/270"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "Au8hV",
+                      "name": "Rule",
+                      "width": "fill_container",
+                      "height": 1,
+                      "fill": "$Color/Alpha/White/22"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "EJHHX",
+                      "name": "Source · INV-2041",
+                      "width": "fill_container",
+                      "gap": 12,
+                      "padding": [
+                        14,
+                        0
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "unkDv",
+                          "name": "file-text",
+                          "width": 22,
+                          "height": 22,
+                          "library": "lucide",
+                          "icon": "file-text",
+                          "fill": "$Color/Lime/300"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "Sytpp",
+                          "name": "Invoice",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 2,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "kdzNY",
+                              "name": "Number",
+                              "width": "fill_container",
+                              "fill": "$Color/Slate/0",
+                              "fontFamily": "$Typography/Title/fontFamily",
+                              "fontSize": "$Typography/Title/fontSize",
+                              "fontWeight": "$Typography/Title/fontWeight",
+                              "letterSpacing": "$Typography/Title/letterSpacing",
+                              "lineHeight": "$Typography/Title/lineHeight",
+                              "content": "INV-2041",
+                              "textGrowth": "fixed-width"
+                            },
+                            {
+                              "type": "text",
+                              "id": "VR6Qh",
+                              "name": "Date",
+                              "width": "fill_container",
+                              "fill": "$Color/Slate/275",
+                              "fontFamily": "$Typography/Body/fontFamily",
+                              "fontSize": "$Typography/Body/fontSize",
+                              "fontWeight": "$Typography/Body/fontWeight",
+                              "letterSpacing": "$Typography/Body/letterSpacing",
+                              "lineHeight": "$Typography/Body/lineHeight",
+                              "content": "3 Nov 2026",
+                              "textGrowth": "fixed-width"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "c8zeBp",
+                          "name": "Amount",
+                          "fill": "$Color/Slate/0",
+                          "fontFamily": "$Typography/Amount/fontFamily",
+                          "fontSize": "$Typography/H4/fontSize",
+                          "fontWeight": "$Typography/Amount/fontWeight",
+                          "letterSpacing": "$Typography/Amount/letterSpacing",
+                          "lineHeight": "$Typography/Amount/lineHeight",
+                          "content": "$2,000.00"
+                        },
+                        {
+                          "type": "icon",
+                          "id": "b0X095",
+                          "name": "arrow-up-right",
+                          "width": 20,
+                          "height": 20,
+                          "library": "lucide",
+                          "icon": "arrow-up-right",
+                          "fill": "$Color/Slate/270"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "LMa6b",
+                      "name": "Rule",
+                      "width": "fill_container",
+                      "height": 1,
+                      "fill": "$Color/Alpha/White/22"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "t6LKpV",
+                      "name": "Source · INV-2048",
+                      "width": "fill_container",
+                      "gap": 12,
+                      "padding": [
+                        14,
+                        0
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "SMGpL",
+                          "name": "file-text",
+                          "width": 22,
+                          "height": 22,
+                          "library": "lucide",
+                          "icon": "file-text",
+                          "fill": "$Color/Lime/300"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "db1pE",
+                          "name": "Invoice",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 2,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "e7vBil",
+                              "name": "Number",
+                              "width": "fill_container",
+                              "fill": "$Color/Slate/0",
+                              "fontFamily": "$Typography/Title/fontFamily",
+                              "fontSize": "$Typography/Title/fontSize",
+                              "fontWeight": "$Typography/Title/fontWeight",
+                              "letterSpacing": "$Typography/Title/letterSpacing",
+                              "lineHeight": "$Typography/Title/lineHeight",
+                              "content": "INV-2048",
+                              "textGrowth": "fixed-width"
+                            },
+                            {
+                              "type": "text",
+                              "id": "d5XS8l",
+                              "name": "Date",
+                              "width": "fill_container",
+                              "fill": "$Color/Slate/275",
+                              "fontFamily": "$Typography/Body/fontFamily",
+                              "fontSize": "$Typography/Body/fontSize",
+                              "fontWeight": "$Typography/Body/fontWeight",
+                              "letterSpacing": "$Typography/Body/letterSpacing",
+                              "lineHeight": "$Typography/Body/lineHeight",
+                              "content": "3 Dec 2026",
+                              "textGrowth": "fixed-width"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "tJdIW",
+                          "name": "Amount",
+                          "fill": "$Color/Slate/0",
+                          "fontFamily": "$Typography/Amount/fontFamily",
+                          "fontSize": "$Typography/H4/fontSize",
+                          "fontWeight": "$Typography/Amount/fontWeight",
+                          "letterSpacing": "$Typography/Amount/letterSpacing",
+                          "lineHeight": "$Typography/Amount/lineHeight",
+                          "content": "$1,440.00"
+                        },
+                        {
+                          "type": "icon",
+                          "id": "mNewt",
+                          "name": "arrow-up-right",
+                          "width": 20,
+                          "height": 20,
+                          "library": "lucide",
+                          "icon": "arrow-up-right",
+                          "fill": "$Color/Slate/270"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "W3Cg7i",
+              "name": "04 · InvoiceFlow Pro and questions",
+              "width": "fill_container",
+              "fill": "$Color/Slate/45",
+              "layout": "vertical",
+              "gap": 28,
+              "padding": [
+                48,
+                16,
+                28,
+                16
+              ],
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "JdHJz",
+                  "name": "Pro message",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 16,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "T8ckj2",
+                      "name": "Title",
+                      "width": "fill_container",
+                      "fill": "$Color/Green/900",
+                      "fontFamily": "$Typography/H1/fontFamily",
+                      "fontSize": "$Typography/H1/fontSize",
+                      "fontWeight": "$Typography/H1/fontWeight",
+                      "letterSpacing": "$Typography/H1/letterSpacing",
+                      "lineHeight": "$Typography/H1/lineHeight",
+                      "content": "More than 10 invoices a month?",
+                      "textGrowth": "fixed-width"
+                    },
+                    {
+                      "type": "text",
+                      "id": "a9VSe",
+                      "name": "Explanation",
+                      "width": "fill_container",
+                      "fill": "$Color/Slate/740",
+                      "fontFamily": "$Typography/Paragraph/fontFamily",
+                      "fontSize": "$Typography/Paragraph/fontSize",
+                      "fontWeight": "$Typography/Paragraph/fontWeight",
+                      "letterSpacing": "$Typography/Paragraph/letterSpacing",
+                      "lineHeight": "$Typography/Paragraph/lineHeight",
+                      "content": "Pro covers up to 500 invoices a month for your whole workspace. Invite your team and give each member 50 questions a day in Ask AI.",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "LUdCG",
+                  "name": "Pro · monthly statement",
+                  "width": "fill_container",
+                  "effect": {
+                    "type": "shadow",
+                    "shadowType": "outer",
+                    "color": "$Color/Alpha/Dark/10",
+                    "offset": {
+                      "x": 0,
+                      "y": 12
+                    },
+                    "blur": "$Blur/35"
+                  },
+                  "fill": {
+                    "type": "shader",
+                    "enabled": true,
+                    "url": "landing/paper.glsl",
+                    "uniforms": {
+                      "u_color": "#FEFFFC",
+                      "u_fibres": 0.23,
+                      "u_mottle": 0.32,
+                      "u_scale": 1
+                    }
+                  },
+                  "layout": "vertical",
+                  "gap": 18,
+                  "padding": [
+                    24,
+                    20
+                  ],
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "SwrOJ",
+                      "name": "Brand and barcode",
+                      "width": "fill_container",
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "HxRuO",
+                          "name": "Brand",
+                          "gap": 8,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "path",
+                              "id": "q3btvd",
+                              "name": "Folded paper",
+                              "width": 26,
+                              "height": 26,
+                              "fill": "$Color/Green/900",
+                              "geometry": "M1 4l7 0-7 13z m10 0l7 0-10 18-7 0z m9 1l4 6-7 12-7 0z",
+                              "viewBox": [
+                                0,
+                                0,
+                                24,
+                                24
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "ZS9bw",
+                              "name": "InvoiceFlow",
+                              "fill": "$Color/Green/900",
+                              "fontFamily": "$Typography/H4/fontFamily",
+                              "fontSize": "$Typography/H4/fontSize",
+                              "fontWeight": "$Typography/H4/fontWeight",
+                              "letterSpacing": "$Typography/H4/letterSpacing",
+                              "lineHeight": "$Typography/H4/lineHeight",
+                              "content": "InvoiceFlow"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "script",
+                          "id": "OcNFf",
+                          "name": "Plan barcode",
+                          "width": 110,
+                          "height": 30,
+                          "scriptUri": "landing/statement-bars.js",
+                          "inputs": {
+                            "digits": "50005019",
+                            "ink": "$Color/Green/900"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "J6avnS",
+                      "name": "Rule",
+                      "width": "fill_container",
+                      "height": 1,
+                      "fill": "$Color/Green/900"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "kmhbo",
+                      "name": "Pro subscription details",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 4,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "W7seQO",
+                          "name": "Plan",
+                          "width": "fill_container",
+                          "fill": "$Color/Green/900",
+                          "fontFamily": "$Typography/H3/fontFamily",
+                          "fontSize": "$Typography/H3/fontSize",
+                          "fontWeight": "$Typography/H3/fontWeight",
+                          "letterSpacing": "$Typography/H3/letterSpacing",
+                          "lineHeight": "$Typography/H3/lineHeight",
+                          "content": "Pro subscription",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "text",
+                          "id": "ofCKj",
+                          "name": "Period",
+                          "width": "fill_container",
+                          "fill": "$Color/Slate/660",
+                          "fontFamily": "$Typography/Paragraph/fontFamily",
+                          "fontSize": "$Typography/Paragraph/fontSize",
+                          "fontWeight": "$Typography/Paragraph/fontWeight",
+                          "letterSpacing": "$Typography/Paragraph/letterSpacing",
+                          "lineHeight": "$Typography/Paragraph/lineHeight",
+                          "content": "Monthly billing",
+                          "textGrowth": "fixed-width"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "I7o6A",
+                      "name": "Included in Pro",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 14,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "aaSg5",
+                          "name": "Workspace",
+                          "width": "fill_container",
+                          "justifyContent": "space_between",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "m91E9",
+                              "name": "Label",
+                              "fill": "$Color/Green/900",
+                              "fontFamily": "$Typography/Paragraph/fontFamily",
+                              "fontSize": "$Typography/Paragraph/fontSize",
+                              "fontWeight": "$Typography/Paragraph/fontWeight",
+                              "letterSpacing": "$Typography/Paragraph/letterSpacing",
+                              "lineHeight": "$Typography/Paragraph/lineHeight",
+                              "content": "Workspace"
+                            },
+                            {
+                              "type": "text",
+                              "id": "qCCoQ",
+                              "name": "Value",
+                              "fill": "$Color/Green/900",
+                              "fontFamily": "$Typography/Reference/fontFamily",
+                              "fontSize": "$Typography/Reference/fontSize",
+                              "fontWeight": "$Typography/Reference/fontWeight",
+                              "letterSpacing": "$Typography/Reference/letterSpacing",
+                              "lineHeight": "$Typography/Reference/lineHeight",
+                              "content": "1"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "UDMlx",
+                          "name": "Invoices per month",
+                          "width": "fill_container",
+                          "justifyContent": "space_between",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "CS3ro",
+                              "name": "Label",
+                              "fill": "$Color/Green/900",
+                              "fontFamily": "$Typography/Paragraph/fontFamily",
+                              "fontSize": "$Typography/Paragraph/fontSize",
+                              "fontWeight": "$Typography/Paragraph/fontWeight",
+                              "letterSpacing": "$Typography/Paragraph/letterSpacing",
+                              "lineHeight": "$Typography/Paragraph/lineHeight",
+                              "content": "Invoices per month"
+                            },
+                            {
+                              "type": "text",
+                              "id": "fNFPW",
+                              "name": "Value",
+                              "fill": "$Color/Green/900",
+                              "fontFamily": "$Typography/Reference/fontFamily",
+                              "fontSize": "$Typography/Reference/fontSize",
+                              "fontWeight": "$Typography/Reference/fontWeight",
+                              "letterSpacing": "$Typography/Reference/letterSpacing",
+                              "lineHeight": "$Typography/Reference/lineHeight",
+                              "content": "500"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "HjHqm",
+                          "name": "AI questions per user",
+                          "width": "fill_container",
+                          "justifyContent": "space_between",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "hyRaz",
+                              "name": "Label",
+                              "fill": "$Color/Green/900",
+                              "fontFamily": "$Typography/Paragraph/fontFamily",
+                              "fontSize": "$Typography/Paragraph/fontSize",
+                              "fontWeight": "$Typography/Paragraph/fontWeight",
+                              "letterSpacing": "$Typography/Paragraph/letterSpacing",
+                              "lineHeight": "$Typography/Paragraph/lineHeight",
+                              "content": "AI questions per user"
+                            },
+                            {
+                              "type": "text",
+                              "id": "j46chh",
+                              "name": "Value",
+                              "fill": "$Color/Green/900",
+                              "fontFamily": "$Typography/Reference/fontFamily",
+                              "fontSize": "$Typography/Reference/fontSize",
+                              "fontWeight": "$Typography/Reference/fontWeight",
+                              "letterSpacing": "$Typography/Reference/letterSpacing",
+                              "lineHeight": "$Typography/Reference/lineHeight",
+                              "content": "50 per day"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "isYHw",
+                          "name": "Team invitations",
+                          "width": "fill_container",
+                          "justifyContent": "space_between",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "skYiz",
+                              "name": "Label",
+                              "fill": "$Color/Green/900",
+                              "fontFamily": "$Typography/Paragraph/fontFamily",
+                              "fontSize": "$Typography/Paragraph/fontSize",
+                              "fontWeight": "$Typography/Paragraph/fontWeight",
+                              "letterSpacing": "$Typography/Paragraph/letterSpacing",
+                              "lineHeight": "$Typography/Paragraph/lineHeight",
+                              "content": "Team invitations"
+                            },
+                            {
+                              "type": "text",
+                              "id": "jflOU",
+                              "name": "Value",
+                              "fill": "$Color/Green/900",
+                              "fontFamily": "$Typography/Reference/fontFamily",
+                              "fontSize": "$Typography/Reference/fontSize",
+                              "fontWeight": "$Typography/Reference/fontWeight",
+                              "letterSpacing": "$Typography/Reference/letterSpacing",
+                              "lineHeight": "$Typography/Reference/lineHeight",
+                              "content": "Included"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "DPViz",
+                      "name": "Monthly total",
+                      "width": "fill_container",
+                      "fill": "$Color/Lime/300",
+                      "cornerRadius": "$Radius/4",
+                      "padding": [
+                        12,
+                        14
+                      ],
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "R6MdL",
+                          "name": "Label",
+                          "fill": "$Color/Green/900",
+                          "fontFamily": "$Typography/Title/fontFamily",
+                          "fontSize": "$Typography/Title/fontSize",
+                          "fontWeight": "$Typography/Title/fontWeight",
+                          "letterSpacing": "$Typography/Title/letterSpacing",
+                          "lineHeight": "$Typography/Title/lineHeight",
+                          "content": "Monthly total"
+                        },
+                        {
+                          "type": "text",
+                          "id": "g5qub",
+                          "name": "Price",
+                          "fill": "$Color/Green/900",
+                          "fontFamily": "$Typography/H2/fontFamily",
+                          "fontSize": "$Typography/H2/fontSize",
+                          "fontWeight": "$Typography/H2/fontWeight",
+                          "letterSpacing": "$Typography/H2/letterSpacing",
+                          "lineHeight": "$Typography/H2/lineHeight",
+                          "content": "$19.00"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "qRKC0",
+                      "name": "Subscribe to Pro",
+                      "width": "fill_container",
+                      "height": 56,
+                      "fill": "$Color/Green/900",
+                      "cornerRadius": "$Radius/9",
+                      "gap": "$Space/18",
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "ybBVT",
+                          "name": "Label",
+                          "fill": "$Color/Slate/0",
+                          "fontFamily": "$Typography/Title/fontFamily",
+                          "fontSize": "$Typography/Title/fontSize",
+                          "fontWeight": "$Typography/Title/fontWeight",
+                          "letterSpacing": "$Typography/Title/letterSpacing",
+                          "lineHeight": "$Typography/Title/lineHeight",
+                          "content": "Subscribe to Pro"
+                        },
+                        {
+                          "type": "icon",
+                          "id": "QD8pk",
+                          "name": "arrow-up-right",
+                          "width": 21,
+                          "height": 21,
+                          "library": "lucide",
+                          "icon": "arrow-up-right",
+                          "fill": "$Color/Slate/0"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "CJHfC",
+                  "name": "What’s included on Free?",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 10,
+                  "padding": [
+                    12,
+                    0,
+                    0,
+                    0
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "hK8JF",
+                      "name": "Title",
+                      "width": "fill_container",
+                      "fill": "$Color/Green/900",
+                      "fontFamily": "$Typography/H4/fontFamily",
+                      "fontSize": "$Typography/H4/fontSize",
+                      "fontWeight": "$Typography/H4/fontWeight",
+                      "letterSpacing": "$Typography/H4/letterSpacing",
+                      "lineHeight": "$Typography/H4/lineHeight",
+                      "content": "What’s included on Free?",
+                      "textGrowth": "fixed-width"
+                    },
+                    {
+                      "type": "text",
+                      "id": "nvPna",
+                      "name": "Explanation",
+                      "width": "fill_container",
+                      "fill": "$Color/Slate/740",
+                      "fontFamily": "$Typography/Paragraph/fontFamily",
+                      "fontSize": "$Typography/Paragraph/fontSize",
+                      "fontWeight": "$Typography/Paragraph/fontWeight",
+                      "letterSpacing": "$Typography/Paragraph/letterSpacing",
+                      "lineHeight": "$Typography/Paragraph/lineHeight",
+                      "content": "Review up to 10 invoices a month for $0. Check line items and export to CSV.",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "jkwj1",
+                  "name": "Sign up free",
+                  "width": "fill_container",
+                  "height": 56,
+                  "fill": "$Color/Slate/170",
+                  "cornerRadius": "$Radius/9",
+                  "gap": "$Space/18",
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "bCC1I",
+                      "name": "Label",
+                      "fill": "$Color/Green/900",
+                      "fontFamily": "$Typography/Body strong/fontFamily",
+                      "fontSize": "$Typography/Body strong/fontSize",
+                      "fontWeight": "$Typography/Body strong/fontWeight",
+                      "letterSpacing": "$Typography/Body strong/letterSpacing",
+                      "lineHeight": "$Typography/Body strong/lineHeight",
+                      "content": "Sign up free"
+                    },
+                    {
+                      "type": "icon",
+                      "id": "d9a8g",
+                      "name": "arrow-up-right",
+                      "width": 21,
+                      "height": 21,
+                      "library": "lucide",
+                      "icon": "arrow-up-right",
+                      "fill": "$Color/Green/900"
+                    }
+                  ]
+                },
+                {
+                  "type": "rectangle",
+                  "id": "iM2AE",
+                  "name": "Rule",
+                  "width": "fill_container",
+                  "height": 1,
+                  "fill": "$Color/Alpha/Dark/25"
+                },
+                {
+                  "type": "frame",
+                  "id": "MYqLm",
+                  "name": "FAQ",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 28,
+                  "padding": [
+                    12,
+                    0,
+                    0,
+                    0
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "gl1HU",
+                      "name": "FAQ title",
+                      "width": "fill_container",
+                      "fill": "$Color/Green/900",
+                      "fontFamily": "$Typography/H1/fontFamily",
+                      "fontSize": "$Typography/H1/fontSize",
+                      "fontWeight": "$Typography/H1/fontWeight",
+                      "letterSpacing": "$Typography/H1/letterSpacing",
+                      "lineHeight": "$Typography/H1/lineHeight",
+                      "content": "Questions before\nyou sign up",
+                      "textGrowth": "fixed-width"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "x2ufnZ",
+                      "name": "FAQ list",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 20,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "xACFQ",
+                          "name": "Which files can I upload?",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 8,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "VJxjg",
+                              "name": "Question",
+                              "width": "fill_container",
+                              "fill": "$Color/Green/900",
+                              "fontFamily": "$Typography/H4/fontFamily",
+                              "fontSize": "$Typography/H4/fontSize",
+                              "fontWeight": "$Typography/H4/fontWeight",
+                              "letterSpacing": "$Typography/H4/letterSpacing",
+                              "lineHeight": "$Typography/H4/lineHeight",
+                              "content": "Which files can I upload?",
+                              "textGrowth": "fixed-width"
+                            },
+                            {
+                              "type": "text",
+                              "id": "ERdpR",
+                              "name": "Answer",
+                              "width": "fill_container",
+                              "fill": "$Color/Slate/740",
+                              "fontFamily": "$Typography/Paragraph/fontFamily",
+                              "fontSize": "$Typography/Paragraph/fontSize",
+                              "fontWeight": "$Typography/Paragraph/fontWeight",
+                              "letterSpacing": "$Typography/Paragraph/letterSpacing",
+                              "lineHeight": "$Typography/Paragraph/lineHeight",
+                              "content": "PDFs, including scanned ones. Each file should hold one invoice.",
+                              "textGrowth": "fixed-width"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "PUqik",
+                          "name": "Rule",
+                          "width": "fill_container",
+                          "height": 1,
+                          "fill": "$Color/Alpha/Dark/25"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "Jf35G",
+                          "name": "What happens after 10 invoices on Free?",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 8,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "UYjOp",
+                              "name": "Question",
+                              "width": "fill_container",
+                              "fill": "$Color/Green/900",
+                              "fontFamily": "$Typography/H4/fontFamily",
+                              "fontSize": "$Typography/H4/fontSize",
+                              "fontWeight": "$Typography/H4/fontWeight",
+                              "letterSpacing": "$Typography/H4/letterSpacing",
+                              "lineHeight": "$Typography/H4/lineHeight",
+                              "content": "What happens after 10 invoices on Free?",
+                              "textGrowth": "fixed-width"
+                            },
+                            {
+                              "type": "text",
+                              "id": "g1JI1K",
+                              "name": "Answer",
+                              "width": "fill_container",
+                              "fill": "$Color/Slate/740",
+                              "fontFamily": "$Typography/Paragraph/fontFamily",
+                              "fontSize": "$Typography/Paragraph/fontSize",
+                              "fontWeight": "$Typography/Paragraph/fontWeight",
+                              "letterSpacing": "$Typography/Paragraph/letterSpacing",
+                              "lineHeight": "$Typography/Paragraph/lineHeight",
+                              "content": "You can upload again when your allowance resets next month, or subscribe to Pro and carry on.",
+                              "textGrowth": "fixed-width"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "J2e94",
+                          "name": "Rule",
+                          "width": "fill_container",
+                          "height": 1,
+                          "fill": "$Color/Alpha/Dark/25"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "VONiU",
+                          "name": "Who can see my invoices?",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 8,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "tKym3",
+                              "name": "Question",
+                              "width": "fill_container",
+                              "fill": "$Color/Green/900",
+                              "fontFamily": "$Typography/H4/fontFamily",
+                              "fontSize": "$Typography/H4/fontSize",
+                              "fontWeight": "$Typography/H4/fontWeight",
+                              "letterSpacing": "$Typography/H4/letterSpacing",
+                              "lineHeight": "$Typography/H4/lineHeight",
+                              "content": "Who can see my invoices?",
+                              "textGrowth": "fixed-width"
+                            },
+                            {
+                              "type": "text",
+                              "id": "UFHEm",
+                              "name": "Answer",
+                              "width": "fill_container",
+                              "fill": "$Color/Slate/740",
+                              "fontFamily": "$Typography/Paragraph/fontFamily",
+                              "fontSize": "$Typography/Paragraph/fontSize",
+                              "fontWeight": "$Typography/Paragraph/fontWeight",
+                              "letterSpacing": "$Typography/Paragraph/letterSpacing",
+                              "lineHeight": "$Typography/Paragraph/lineHeight",
+                              "content": "Only the people in your workspace. Other companies never see them.",
+                              "textGrowth": "fixed-width"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "dTvXW",
+                          "name": "Rule",
+                          "width": "fill_container",
+                          "height": 1,
+                          "fill": "$Color/Alpha/Dark/25"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "juDvK",
+                          "name": "Are my invoices used to train AI?",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 8,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "Uy08H",
+                              "name": "Question",
+                              "width": "fill_container",
+                              "fill": "$Color/Green/900",
+                              "fontFamily": "$Typography/H4/fontFamily",
+                              "fontSize": "$Typography/H4/fontSize",
+                              "fontWeight": "$Typography/H4/fontWeight",
+                              "letterSpacing": "$Typography/H4/letterSpacing",
+                              "lineHeight": "$Typography/H4/lineHeight",
+                              "content": "Are my invoices used to train AI?",
+                              "textGrowth": "fixed-width"
+                            },
+                            {
+                              "type": "text",
+                              "id": "khnSY",
+                              "name": "Answer",
+                              "width": "fill_container",
+                              "fill": "$Color/Slate/740",
+                              "fontFamily": "$Typography/Paragraph/fontFamily",
+                              "fontSize": "$Typography/Paragraph/fontSize",
+                              "fontWeight": "$Typography/Paragraph/fontWeight",
+                              "letterSpacing": "$Typography/Paragraph/letterSpacing",
+                              "lineHeight": "$Typography/Paragraph/lineHeight",
+                              "content": "No. Our AI provider reads them to fill in the fields and may not train on them.",
+                              "textGrowth": "fixed-width"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "WB2h2",
+                          "name": "Rule",
+                          "width": "fill_container",
+                          "height": 1,
+                          "fill": "$Color/Alpha/Dark/25"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "Lvpaj",
+                          "name": "Can I cancel Pro at any time?",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 8,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "mCE0A",
+                              "name": "Question",
+                              "width": "fill_container",
+                              "fill": "$Color/Green/900",
+                              "fontFamily": "$Typography/H4/fontFamily",
+                              "fontSize": "$Typography/H4/fontSize",
+                              "fontWeight": "$Typography/H4/fontWeight",
+                              "letterSpacing": "$Typography/H4/letterSpacing",
+                              "lineHeight": "$Typography/H4/lineHeight",
+                              "content": "Can I cancel Pro at any time?",
+                              "textGrowth": "fixed-width"
+                            },
+                            {
+                              "type": "text",
+                              "id": "iF01e",
+                              "name": "Answer",
+                              "width": "fill_container",
+                              "fill": "$Color/Slate/740",
+                              "fontFamily": "$Typography/Paragraph/fontFamily",
+                              "fontSize": "$Typography/Paragraph/fontSize",
+                              "fontWeight": "$Typography/Paragraph/fontWeight",
+                              "letterSpacing": "$Typography/Paragraph/letterSpacing",
+                              "lineHeight": "$Typography/Paragraph/lineHeight",
+                              "content": "Yes. Pro stays on until the end of the month you paid for, then you return to Free.",
+                              "textGrowth": "fixed-width"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "rectangle",
+                  "id": "lntSz",
+                  "name": "Rule",
+                  "width": "fill_container",
+                  "height": 1,
+                  "fill": "$Color/Alpha/Dark/25"
+                },
+                {
+                  "type": "frame",
+                  "id": "z67Hc",
+                  "name": "Footer",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 20,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "z4HDC",
+                      "name": "Brand",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "path",
+                          "id": "ZXE2q",
+                          "name": "Folded paper",
+                          "width": 26,
+                          "height": 26,
+                          "fill": "$Color/Green/900",
+                          "geometry": "M1 4l7 0-7 13z m10 0l7 0-10 18-7 0z m9 1l4 6-7 12-7 0z",
+                          "viewBox": [
+                            0,
+                            0,
+                            24,
+                            24
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "hix7k",
+                          "name": "InvoiceFlow",
+                          "fill": "$Color/Green/900",
+                          "fontFamily": "$Typography/H4/fontFamily",
+                          "fontSize": "$Typography/H4/fontSize",
+                          "fontWeight": "$Typography/H4/fontWeight",
+                          "letterSpacing": "$Typography/H4/letterSpacing",
+                          "lineHeight": "$Typography/H4/lineHeight",
+                          "content": "InvoiceFlow"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "gbdFV",
+                      "name": "Footer links",
+                      "gap": 28,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "K7XIs",
+                          "name": "Privacy",
+                          "fill": "$Color/Green/900",
+                          "fontFamily": "$Typography/Body medium/fontFamily",
+                          "fontSize": "$Typography/Body medium/fontSize",
+                          "fontWeight": "$Typography/Body medium/fontWeight",
+                          "letterSpacing": "$Typography/Body medium/letterSpacing",
+                          "lineHeight": "$Typography/Body medium/lineHeight",
+                          "content": "Privacy"
+                        },
+                        {
+                          "type": "text",
+                          "id": "LYQ4m",
+                          "name": "Sign in",
+                          "fill": "$Color/Green/900",
+                          "fontFamily": "$Typography/Body medium/fontFamily",
+                          "fontSize": "$Typography/Body medium/fontSize",
+                          "fontWeight": "$Typography/Body medium/fontWeight",
+                          "letterSpacing": "$Typography/Body medium/letterSpacing",
+                          "lineHeight": "$Typography/Body medium/lineHeight",
+                          "content": "Sign in"
+                        },
+                        {
+                          "type": "text",
+                          "id": "HaIZ1",
+                          "name": "GitHub",
+                          "fill": "$Color/Green/900",
+                          "fontFamily": "$Typography/Body medium/fontFamily",
+                          "fontSize": "$Typography/Body medium/fontSize",
+                          "fontWeight": "$Typography/Body medium/fontWeight",
+                          "letterSpacing": "$Typography/Body medium/letterSpacing",
+                          "lineHeight": "$Typography/Body medium/lineHeight",
+                          "content": "GitHub"
                         }
                       ]
                     }

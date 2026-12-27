@@ -26,6 +26,10 @@ _Avoid_: Invite link, magic link
 An email address whose holder has proved they receive its mail by using a link sent to it. Uploading a **Source file** and sending an **Invitation** require one.
 _Avoid_: Verified email, activated account
 
+**Plan**:
+What a **Workspace** may use, either Free or Pro. It belongs to the **Workspace**, not to a person, and only Pro allows **Invitations**.
+_Avoid_: Tier, subscription, package
+
 ### Invoices
 
 **Invoice**:
