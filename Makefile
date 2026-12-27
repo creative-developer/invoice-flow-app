@@ -4,7 +4,7 @@ API := apps/api
 WEB := apps/web
 
 .DEFAULT_GOAL := help
-.PHONY: help install services migrate api web openapi lint test format
+.PHONY: help install services migrate api web openapi lint test test-web format
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
@@ -37,6 +37,9 @@ lint: ## Lint and type-check both apps
 
 test: ## Run API tests (needs `make services`)
 	cd $(API) && uv run bash scripts/test.sh
+
+test-web: ## Run web tests
+	cd $(WEB) && pnpm test
 
 format: ## Format both apps
 	cd $(API) && uv run bash scripts/format.sh

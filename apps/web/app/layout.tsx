@@ -1,8 +1,8 @@
 import { Geist, Geist_Mono, Manrope, IBM_Plex_Sans } from "next/font/google"
 
-import "./globals.css"
-import { ThemeProvider } from "@/components/theme-provider"
-import { cn } from "@/lib/utils";
+import "@app/styles/globals.css"
+import { ThemeProvider } from "@app/providers/theme-provider"
+import { cn } from "@shared/lib/utils"
 
 const ibmPlexSansHeading = IBM_Plex_Sans({subsets:['latin'],variable:'--font-heading'});
 
