@@ -300,6 +300,101 @@ test("after an ended session, signing in in one tab returns the other to its pag
   expect(await getRecord(other)).toBeNull()
 })
 
+// An address of another site, so that the tab leaves the app
+const ELSEWHERE = "about:blank"
+
+test("a notice that was never answered is not shown after a later sign-out", async ({
+  page,
+  context,
+  newPerson,
+}) => {
+  await signUp(page, newPerson)
+  await endSession(context)
+  await returnToTab(page)
+  await expect(notice(page)).toBeVisible()
+  await page.goto(ELSEWHERE)
+
+  const other = await context.newPage()
+  await other.goto("/sign-in")
+  await fillInSignIn(other, newPerson)
+  await pressSignIn(other)
+  await expect(heading(other, newPerson.name)).toBeVisible()
+  await page.goto("/")
+  await expect(heading(page, newPerson.name)).toBeVisible()
+  expect(await getRecord(page)).toBeNull()
+
+  await signOut(other)
+  await expect(page).toHaveURL("/sign-in")
+  await expect(page.locator("form")).toBeVisible()
+  await expect(notice(page)).toHaveCount(0)
+})
+
+test("a sign-out while the other tab is on another site is not an ended session", async ({
+  page,
+  context,
+  newPerson,
+}) => {
+  await signUp(page, newPerson)
+  const other = await context.newPage()
+  await other.goto("/")
+  await expect(heading(other, newPerson.name)).toBeVisible()
+  await page.goto(ELSEWHERE)
+  await signOut(other)
+
+  await page.goto("/")
+  await expect(page).toHaveURL("/sign-in")
+  await expect(page.locator("form")).toBeVisible()
+  await expect(notice(page)).toHaveCount(0)
+  expect(await readStorage(page)).toBe("{}")
+})
+
+test("a notice of a session that ended before a sign-out is out of date", async ({
+  page,
+  context,
+  newPerson,
+}) => {
+  await signUp(page, newPerson)
+  await endSession(context)
+  await returnToTab(page)
+  await expect(notice(page)).toBeVisible()
+  await page.goto(ELSEWHERE)
+
+  const other = await context.newPage()
+  await other.goto("/sign-in")
+  await fillInSignIn(other, newPerson)
+  await pressSignIn(other)
+  await expect(heading(other, newPerson.name)).toBeVisible()
+  await signOut(other)
+
+  await page.goto("/sign-in")
+  await expect(page.locator("form")).toBeVisible()
+  await expect(notice(page)).toHaveCount(0)
+})
+
+test("a failed read after signing in does not lose the way back", async ({
+  page,
+  context,
+  newPerson,
+}) => {
+  await signUp(page, newPerson)
+  await page.goto(ANNAS_PAGE)
+  await expect(heading(page, newPerson.name)).toBeVisible()
+  await endSession(context)
+  await returnToTab(page)
+  await expect(notice(page)).toBeVisible()
+
+  await fillInSignIn(page, newPerson)
+  // Once: the next attempt gets through
+  await page.route(`${API_URL}/api/v1/me`, (route) => route.abort(), {
+    times: 1,
+  })
+  await pressSignIn(page)
+
+  await expect(heading(page, newPerson.name)).toBeVisible()
+  await expect(page).toHaveURL(ANNAS_PAGE)
+  expect(await getRecord(page)).toBeNull()
+})
+
 // Without the lock in session.ts these two fail: the late answer to the refresh
 // brings back the cookies that the sign-out has just cleared
 for (const where of ["the same tab", "another tab"]) {

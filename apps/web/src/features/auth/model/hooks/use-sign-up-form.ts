@@ -1,14 +1,18 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useRef, type SubmitEvent } from "react"
+import type { SubmitEvent } from "react"
 import { useForm } from "react-hook-form"
 
 import { useSignUp } from "@shared/api/generated/endpoints/auth/auth"
 import { leaveTo } from "@shared/api/session"
 
 import { getCarriedEmail } from "../helpers/carried-email"
-import { showFormError } from "../helpers/show-form-error"
+import {
+  getPasswordErrorFields,
+  showFormError,
+} from "../helpers/show-form-error"
 import { clearSignInRecord } from "../helpers/sign-in-record"
 import { signUpFieldTexts, signUpSchema } from "../schemas/sign-up-schema"
+import { useSingleSend } from "./use-single-send"
 
 export function useSignUpForm() {
   const form = useForm({
@@ -18,8 +22,7 @@ export function useSignUpForm() {
     }),
     defaultValues: { name: "", email: getCarriedEmail(), password: "" },
   })
-  // The second press can come before the button is drawn as disabled
-  const isSent = useRef(false)
+  const { sendOnce, allowAgain } = useSingleSend()
 
   const signUp = useSignUp({
     mutation: {
@@ -29,15 +32,13 @@ export function useSignUpForm() {
         leaveTo("/")
       },
       onError: (error) => {
-        isSent.current = false
+        allowAgain()
         showFormError(form, error, {
           fieldTexts: signUpFieldTexts,
           fieldByCode: {
             email_taken: "email",
             disposable_email: "email",
-            password_too_common: "password",
-            password_too_long: "password",
-            password_too_short: "password",
+            ...getPasswordErrorFields("password"),
           },
         })
       },
@@ -45,11 +46,7 @@ export function useSignUpForm() {
   })
 
   const handleSubmit = (event: SubmitEvent) =>
-    form.handleSubmit((data) => {
-      if (isSent.current) return
-      isSent.current = true
-      signUp.mutate({ data })
-    })(event)
+    form.handleSubmit((data) => sendOnce(() => signUp.mutate({ data })))(event)
 
   return {
     form,

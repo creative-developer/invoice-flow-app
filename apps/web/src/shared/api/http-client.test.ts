@@ -17,6 +17,7 @@ import {
   isNotSignedIn,
   NetworkError,
 } from "./http-client"
+import { createTestPerson } from "./test-person"
 import {
   apiUrl,
   http,
@@ -26,11 +27,7 @@ import {
   server,
 } from "./test-server"
 
-const anna = {
-  id: "0b0e7a52-5f0c-4a3e-9d0e-3f1f6f1f2a11",
-  name: "Anna",
-  email: "anna@forma.example",
-  email_confirmed: false,
+const anna = createTestPerson({
   workspaces: [
     {
       id: "6f3c1f0e-0a5b-4b53-8b57-0d7a3f0f6c22",
@@ -38,7 +35,7 @@ const anna = {
       role: "owner",
     },
   ],
-}
+})
 
 test("gives the answer that follows the contract", async () => {
   server.use(http.get(apiUrl("/me"), () => HttpResponse.json(anna)))

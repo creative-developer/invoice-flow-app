@@ -76,16 +76,27 @@ export function Field({
           </button>
         )}
       </div>
-      {/* With a hint the note keeps its room, so that an error moves nothing */}
-      <div className={cn("flex flex-col", hint && "min-h-8")}>
+      <div
+        className={cn(
+          "flex",
+          // With a hint the note keeps its room, so that an error moves nothing
+          hint && "min-h-8 flex-col",
+          // Under an error of two lines or more the design leaves 4px more. The empty
+          // box stands beside a short error, and wraps under one that fills the line
+          error &&
+            !hint &&
+            !isErrorShared &&
+            "flex-wrap after:h-1 after:content-['']"
+        )}
+      >
         {error ? (
           <p
             id={noteId}
             role="alert"
             className={cn(
-              "break-words",
+              "min-w-0 break-words",
               isErrorShared
-                ? "mt-2 type-compact-medium leading-5 text-destructive"
+                ? "mt-2 type-compact-alert text-destructive"
                 : "mt-1.5 type-compact text-danger-text",
               !isErrorShared && (hint ? "-mb-1.5" : "mb-0.5")
             )}
@@ -96,7 +107,7 @@ export function Field({
           hint && (
             <p
               id={noteId}
-              className="mt-3 type-compact leading-[19px] text-muted-foreground"
+              className="mt-3 type-compact-hint text-muted-foreground"
             >
               {hint}
             </p>

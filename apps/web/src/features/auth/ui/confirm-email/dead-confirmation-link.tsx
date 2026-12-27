@@ -1,7 +1,7 @@
 import { Link2Off, MailCheck } from "lucide-react"
 
 import { useCurrentPerson } from "@entities/current-person"
-import { getErrorMessage } from "@shared/api/error-messages"
+import { getErrorMessage, LINK_EXPIRED } from "@shared/api/error-messages"
 import { Button } from "@shared/ui/button"
 import { FormNotice } from "@shared/ui/form-notice"
 
@@ -34,7 +34,7 @@ export function DeadConfirmationLink() {
       Icon={Link2Off}
       tone="error"
       title="This link no longer works"
-      text="This link has expired or has already been used."
+      text={LINK_EXPIRED}
     >
       {message && <FormNotice>{message}</FormNotice>}
       <Button

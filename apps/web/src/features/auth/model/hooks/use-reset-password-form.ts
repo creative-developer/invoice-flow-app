@@ -1,23 +1,27 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useRef, type SubmitEvent } from "react"
+import type { SubmitEvent } from "react"
 import { useForm } from "react-hook-form"
 
 import {
   signOut,
   useResetPassword,
 } from "@shared/api/generated/endpoints/auth/auth"
-import { ApiError } from "@shared/api/http-client"
+import { hasErrorCode } from "@shared/api/http-client"
 import { leaveTo } from "@shared/api/session"
 
-import { showFormError } from "../helpers/show-form-error"
+import {
+  getPasswordErrorFields,
+  showFormError,
+} from "../helpers/show-form-error"
 import { saveSignInRecord } from "../helpers/sign-in-record"
 import {
   resetPasswordFieldTexts,
   resetPasswordSchema,
 } from "../schemas/reset-password-schema"
+import { useSingleSend } from "./use-single-send"
 
 const isLinkExpired = (error: Error | null) =>
-  error instanceof ApiError && error.body?.code === "link_expired"
+  hasErrorCode(error, "link_expired")
 
 export function useResetPasswordForm(token: string | undefined) {
   const form = useForm({
@@ -26,8 +30,7 @@ export function useResetPasswordForm(token: string | undefined) {
     }),
     defaultValues: { new_password: "" },
   })
-  // The second press can come before the button is drawn as disabled
-  const isSent = useRef(false)
+  const { sendOnce, allowAgain } = useSingleSend()
 
   const reset = useResetPassword({
     mutation: {
@@ -43,14 +46,12 @@ export function useResetPasswordForm(token: string | undefined) {
         leaveTo("/sign-in")
       },
       onError: (error) => {
-        isSent.current = false
+        allowAgain()
         if (isLinkExpired(error)) return
         showFormError(form, error, {
           fieldTexts: resetPasswordFieldTexts,
           fieldByCode: {
-            password_too_common: "new_password",
-            password_too_long: "new_password",
-            password_too_short: "new_password",
+            ...getPasswordErrorFields("new_password"),
           },
         })
       },
@@ -59,9 +60,8 @@ export function useResetPasswordForm(token: string | undefined) {
 
   const handleSubmit = (event: SubmitEvent) =>
     form.handleSubmit((data) => {
-      if (isSent.current || !token) return
-      isSent.current = true
-      reset.mutate({ data: { ...data, token } })
+      if (!token) return
+      sendOnce(() => reset.mutate({ data: { ...data, token } }))
     })(event)
 
   return {

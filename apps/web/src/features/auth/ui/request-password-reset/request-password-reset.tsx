@@ -2,13 +2,11 @@
 
 import { useId } from "react"
 
-import { Button } from "@shared/ui/button"
 import { Field } from "@shared/ui/field"
-import { FormNotice } from "@shared/ui/form-notice"
 
 import { useRequestPasswordResetForm } from "../../model/hooks/use-request-password-reset-form"
 import { AccessLink, inlineLinkLook } from "../access-link"
-import { AccessForm, FormPageState } from "../form-page"
+import { AccessForm, FormPageState, SubmitButton } from "../form-page"
 
 // The form and "Check your email" after it
 export function RequestPasswordReset() {
@@ -63,12 +61,7 @@ export function RequestPasswordReset() {
       textId={textId}
       text="Enter your email to receive a reset link."
     >
-      <AccessForm
-        onSubmit={handleSubmit}
-        notice={
-          errors.root?.api && <FormNotice>{errors.root.api.message}</FormNotice>
-        }
-      >
+      <AccessForm onSubmit={handleSubmit} error={errors.root?.api?.message}>
         <Field
           label="Email address"
           type="email"
@@ -76,14 +69,9 @@ export function RequestPasswordReset() {
           error={errors.email?.message}
           {...form.register("email")}
         />
-        <Button
-          type="submit"
-          size="touch"
-          className="mt-6 w-full"
-          isLoading={isPending}
-        >
+        <SubmitButton className="mt-6" isLoading={isPending}>
           Send reset link
-        </Button>
+        </SubmitButton>
         <AccessLink
           href="/sign-in"
           getEmail={getEmail}

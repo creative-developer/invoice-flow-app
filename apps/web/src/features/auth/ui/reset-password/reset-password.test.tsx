@@ -12,6 +12,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest"
 
 import { createQueryClient } from "@shared/api/query-client"
 import { leaveTo } from "@shared/api/session"
+import { createTestPerson } from "@shared/api/test-person"
 import { renderWithApi } from "@shared/api/test-render"
 import {
   apiUrl,
@@ -97,10 +98,14 @@ test("what is typed while the page is loading stays, and so does the focus", asy
   const input = password() as HTMLInputElement
   input.focus()
   input.value = PASSWORD
+  // Until then the browser would send the form itself
+  expect(submitButton()).toBeDisabled()
+  expect(container.querySelector("form")).toHaveAttribute("method", "post")
 
   render(page, { container, hydrate: true })
   expect(password()).toHaveFocus()
   expect(password()).toHaveValue(PASSWORD)
+  expect(submitButton()).toBeEnabled()
 
   await userEvent.click(submitButton())
   await waitFor(() =>
@@ -261,13 +266,7 @@ test("a double press sends one request, and the person can send again after a fa
 describe("a finished reset is told at sign-in", () => {
   const DONE = "Password changed. Sign in with your new password."
 
-  const anna = {
-    id: "0b0e7a52-3f0e-4c3b-8f0f-2f3f0d3f5a11",
-    name: "Anna Park",
-    email: "anna@example.com",
-    email_confirmed: true,
-    workspaces: [],
-  }
+  const anna = createTestPerson({ email_confirmed: true })
 
   const openSignIn = () =>
     renderWithApi(

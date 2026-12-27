@@ -2,6 +2,7 @@ import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { expect, test } from "vitest"
 
+import { createTestPerson } from "@shared/api/test-person"
 import { renderWithApi } from "@shared/api/test-render"
 import {
   apiUrl,
@@ -14,13 +15,7 @@ import {
 import { GuestsOnly } from "./guests-only"
 import { SignedInOnly } from "./signed-in-only"
 
-const anna = {
-  id: "0b0e7a52-3f0e-4c3b-8f0f-2f3f0d3f5a11",
-  name: "Anna Park",
-  email: "anna@example.com",
-  email_confirmed: false,
-  workspaces: [],
-}
+const anna = createTestPerson()
 
 const answerMe = (answer: () => Response) =>
   server.use(http.get(apiUrl("/me"), answer))

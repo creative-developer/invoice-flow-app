@@ -1,26 +1,19 @@
-import { useRef } from "react"
-
 import { useSendConfirmationMessage as useSendConfirmationMessageRequest } from "@shared/api/generated/endpoints/auth/auth"
+
+import { useSingleSend } from "./use-single-send"
 
 // Sends the message with the confirmation link again. The previous link stops working
 export function useSendConfirmationMessage() {
-  // The second press can come before the button is drawn as disabled
-  const isSent = useRef(false)
+  const { sendOnce, allowAgain } = useSingleSend()
 
   const request = useSendConfirmationMessageRequest({
     mutation: {
-      onSettled: () => {
-        isSent.current = false
-      },
+      onSettled: allowAgain,
     },
   })
 
   return {
-    sendMessage: () => {
-      if (isSent.current) return
-      isSent.current = true
-      request.mutate()
-    },
+    sendMessage: () => sendOnce(() => request.mutate()),
     isPending: request.isPending,
     isSuccess: request.isSuccess,
     error: request.error,

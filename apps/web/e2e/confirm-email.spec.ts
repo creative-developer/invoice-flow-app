@@ -3,6 +3,7 @@ import type { BrowserContext, Page } from "@playwright/test"
 import { getAlerts } from "./support/alerts"
 import { getEmailedLink } from "./support/mailpit"
 import { expectToFitPhone, PHONE } from "./support/phone"
+import { endSession, returnToTab } from "./support/session"
 import { API_URL } from "./support/settings"
 import { fillInSignIn, pressSignIn, signOut } from "./support/sign-in"
 import { signUp } from "./support/sign-up"
@@ -107,6 +108,63 @@ test("a guest signs in, and the same link confirms the email", async ({
     await page.evaluate(() => sessionStorage.getItem("sign-in-record"))
   ).toBeNull()
   expect(await getLeaks()).toEqual([])
+})
+
+// In the tab of a link that has already said what came of it
+for (const how of ["returns to the tab", "loads the page again"]) {
+  test(`after "Email confirmed" an ended session is told as such: the person ${how}`, async ({
+    page,
+    context,
+    newPerson,
+  }) => {
+    const boris = {
+      ...newPerson,
+      name: "Boris Lane",
+      // Without her address in his, which would find his messages as well
+      email: newPerson.email.replace("anna", "boris"),
+    }
+    await signUp(page, boris)
+    await signOut(page)
+    await signUp(page, newPerson)
+    await page.goto(await getLink(newPerson))
+    await expect(heading(page, "Email confirmed")).toBeVisible()
+
+    await endSession(context)
+    if (how === "returns to the tab") await returnToTab(page)
+    else await page.reload()
+    await expect(page).toHaveURL("/sign-in")
+    await expect(page.getByRole("status")).toHaveText(
+      "Your session has ended. Please sign in again."
+    )
+
+    // Anna's link is nothing to Boris
+    await fillInSignIn(page, boris)
+    await pressSignIn(page)
+    await expect(heading(page, boris.name)).toBeVisible()
+    await expect(page).toHaveURL("/")
+  })
+}
+
+test('after "Email confirmed" a sign-out in another tab leads to an ordinary sign-in page', async ({
+  page,
+  context,
+  newPerson,
+}) => {
+  await signUp(page, newPerson)
+  await page.goto(await getLink(newPerson))
+  await expect(heading(page, "Email confirmed")).toBeVisible()
+
+  const other = await context.newPage()
+  await other.goto("/")
+  await signOut(other)
+
+  await expect(page).toHaveURL("/sign-in")
+  await expect(page.locator("form")).toBeVisible()
+  await expect(page.getByRole("status")).toHaveCount(0)
+  // The token is not kept either
+  expect(await page.evaluate(() => JSON.stringify({ ...sessionStorage }))).toBe(
+    "{}"
+  )
 })
 
 test("a link for another account confirms nothing and still works for its holder", async ({

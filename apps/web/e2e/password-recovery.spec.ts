@@ -120,6 +120,76 @@ test("a used link is dead, and a new one can be requested, also when signed in",
   await expect(heading(page, newPerson.name)).toBeVisible()
 })
 
+test.describe("before the scripts have loaded", () => {
+  const link = "/reset-password?token=from-the-link"
+
+  // The page as the server sends it, for as long as the test needs
+  test.beforeEach(async ({ page }) => {
+    await page.route(/\/_next\/.*\.js/, (route) => route.abort())
+    await page.goto(link)
+    await page.getByLabel("New password", { exact: true }).fill(NEW_PASSWORD)
+  })
+
+  test("the new password cannot be sent", async ({ page }) => {
+    const sent: string[] = []
+    page.on("request", (request) => sent.push(request.url()))
+    await page.getByLabel("New password", { exact: true }).press("Enter")
+    await page
+      .getByRole("button", { name: "Save password" })
+      .click({ force: true })
+    // The scripts are late, so the button says that it cannot be pressed
+    await expect(page.getByRole("button", { name: "Save password" })).toHaveCSS(
+      "background-color",
+      "rgb(232, 237, 235)"
+    )
+
+    expect(sent).toEqual([])
+    await expect(page).toHaveURL(link)
+    await expect(page.getByLabel("New password", { exact: true })).toHaveValue(
+      NEW_PASSWORD
+    )
+  })
+
+  test("a form sent all the same keeps the password out of the address", async ({
+    page,
+  }) => {
+    const sent = page.waitForRequest((request) => request.isNavigationRequest())
+    await page
+      .locator("form")
+      .evaluate((form) => (form as HTMLFormElement).submit())
+
+    expect((await sent).url()).not.toContain(NEW_PASSWORD)
+    await expect(page).toHaveURL(link)
+  })
+})
+
+test("a page that loads normally never shows its button as disabled", async ({
+  page,
+}) => {
+  // The colour in every frame from the first one with the button
+  await page.addInitScript(() => {
+    const colors = new Set<string>()
+    Object.assign(window, { colors })
+    const look = () => {
+      const button = document.querySelector("button[type=submit]")
+      if (button) colors.add(getComputedStyle(button).backgroundColor)
+      requestAnimationFrame(look)
+    }
+    look()
+  })
+  await page.goto("/reset-password?token=from-the-link")
+  await expect(
+    page.getByRole("button", { name: "Save password" })
+  ).toBeEnabled()
+  await page.waitForTimeout(300)
+
+  expect(
+    await page.evaluate(() => [
+      ...(window as unknown as { colors: Set<string> }).colors,
+    ])
+  ).toEqual(["rgb(7, 91, 72)"])
+})
+
 test("an address without a token is a dead link at once", async ({ page }) => {
   for (const address of [
     "/reset-password",

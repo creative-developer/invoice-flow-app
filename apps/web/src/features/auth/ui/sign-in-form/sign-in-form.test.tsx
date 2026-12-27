@@ -200,7 +200,12 @@ test("a double press sends one request, and the person can send again after a re
 describe("the notice says why the person is here", () => {
   test.each<[SignInRecord, string]>([
     [
-      { reason: "session_ended", returnTo: "/", personId: "anna" },
+      {
+        reason: "session_ended",
+        returnTo: "/",
+        personId: "anna",
+        shownAt: Date.now(),
+      },
       "Your session has ended. Please sign in again.",
     ],
     [

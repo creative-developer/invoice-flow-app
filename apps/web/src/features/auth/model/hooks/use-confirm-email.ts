@@ -4,11 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { useCurrentPerson } from "@entities/current-person"
 import { useConfirmEmail as useConfirmEmailRequest } from "@shared/api/generated/endpoints/auth/auth"
 import { getReadCurrentPersonQueryKey } from "@shared/api/generated/endpoints/current-person/current-person"
-import type { ErrorCode } from "@shared/api/generated/model"
-import { ApiError } from "@shared/api/http-client"
-
-const hasCode = (error: Error | null, code: ErrorCode) =>
-  error instanceof ApiError && error.body?.code === code
+import { hasErrorCode } from "@shared/api/http-client"
 
 // Uses the link up as soon as the page opens. For a signed-in person only
 export function useConfirmEmail(token: string) {
@@ -31,7 +27,7 @@ export function useConfirmEmail(token: string) {
       onError: async (error) => {
         // Another tab, or an attempt whose answer was lost, may have used the link
         // since we read the person
-        if (hasCode(error, "link_expired")) {
+        if (hasErrorCode(error, "link_expired")) {
           setCheckError((await readPersonAgain()).error)
         }
         isSent.current = false
@@ -53,8 +49,9 @@ export function useConfirmEmail(token: string) {
   const error = checkError ?? request.error
   const getState = () => {
     if (token && request.isSuccess) return "confirmed"
-    if (hasCode(error, "link_for_another_account")) return "another_account"
-    if (!token || hasCode(error, "link_expired")) {
+    if (hasErrorCode(error, "link_for_another_account"))
+      return "another_account"
+    if (!token || hasErrorCode(error, "link_expired")) {
       return person?.email_confirmed ? "already_confirmed" : "dead_link"
     }
     return error ? "failed" : "confirming"

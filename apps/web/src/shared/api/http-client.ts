@@ -1,13 +1,18 @@
 import axios, { AxiosError, CanceledError, isAxiosError, isCancel } from "axios"
 import type { ZodError, ZodType } from "zod"
 
-import { ErrorResponse } from "./generated/model"
-import { announceSessionChange, isLeaving, withSessionLock } from "./session"
+import { ErrorResponse, type ErrorCode } from "./generated/model"
+import {
+  announceSessionChange,
+  isLeaving,
+  rememberSignOut,
+  withSessionLock,
+} from "./session"
 
 declare module "axios" {
   interface AxiosRequestConfig {
     // Answer 401 as it is, without renewing the session
-    skipRefresh?: boolean
+    isRefreshSkipped?: boolean
   }
 }
 
@@ -21,12 +26,13 @@ const baseConfig = {
 }
 
 const REFRESH_URL = "/api/v1/auth/refresh"
+const SIGN_OUT_URL = "/api/v1/auth/sign-out"
 
 // These set or clear the session cookies
 const CHANGES_SESSION = new Set([
   "/api/v1/auth/sign-in",
   "/api/v1/auth/sign-up",
-  "/api/v1/auth/sign-out",
+  SIGN_OUT_URL,
 ])
 
 const api = axios.create(baseConfig)
@@ -62,10 +68,13 @@ export class NetworkError extends Error {
 
 export const isCanceled = (error: unknown) => isCancel(error)
 
+export const hasErrorCode = (error: unknown, code: ErrorCode) =>
+  error instanceof ApiError && error.body?.code === code
+
 export const isNotSignedIn = (error: unknown) =>
   error instanceof ApiError &&
   error.status === 401 &&
-  error.body?.code === "not_signed_in"
+  hasErrorCode(error, "not_signed_in")
 
 // An axios error goes no further: its config holds the request, with a password
 function toClientError(error: unknown) {
@@ -94,7 +103,7 @@ api.interceptors.response.use(undefined, async (error: unknown) => {
   const clientError = toClientError(error)
   const config = isAxiosError(error) ? error.config : undefined
   // A wrong password is also a 401, but refreshing would not help
-  if (!config || config.skipRefresh || !isNotSignedIn(clientError)) {
+  if (!config || config.isRefreshSkipped || !isNotSignedIn(clientError)) {
     throw clientError
   }
 
@@ -102,7 +111,7 @@ api.interceptors.response.use(undefined, async (error: unknown) => {
   // Another person may have signed in meanwhile: do not repeat this for them
   if (isLeaving() || config.signal?.aborted) throw new CanceledError()
   if (refreshError) throw refreshError
-  return api.request({ ...config, skipRefresh: true })
+  return api.request({ ...config, isRefreshSkipped: true })
 })
 
 type RequestOptions = {
@@ -120,10 +129,12 @@ async function send(
   if (!CHANGES_SESSION.has(url)) {
     return api.request({ ...config, url, data: body })
   }
-  // skipRefresh: a refresh would wait for the lock that we hold
+  // isRefreshSkipped: a refresh would wait for the lock that we hold
   const response = await withSessionLock(() =>
-    api.request({ ...config, url, data: body, skipRefresh: true })
+    api.request({ ...config, url, data: body, isRefreshSkipped: true })
   )
+  // First, so that the tabs that hear the news find it
+  if (url === SIGN_OUT_URL) rememberSignOut()
   announceSessionChange()
   return response
 }

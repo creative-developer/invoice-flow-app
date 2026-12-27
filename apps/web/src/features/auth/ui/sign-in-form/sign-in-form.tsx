@@ -3,15 +3,13 @@
 import { useState } from "react"
 
 import { cn } from "@shared/lib/utils"
-import { Button } from "@shared/ui/button"
 import { CheckboxRow } from "@shared/ui/checkbox-row"
 import { Field } from "@shared/ui/field"
-import { FormNotice } from "@shared/ui/form-notice"
 
 import { getSignInRecord } from "../../model/helpers/sign-in-record"
 import { useSignInForm } from "../../model/hooks/use-sign-in-form"
 import { AccessLink, OtherPageLink } from "../access-link"
-import { AccessForm, FormPage } from "../form-page"
+import { AccessForm, FormPage, SubmitButton } from "../form-page"
 import { withLinks } from "../with-links"
 import { SignInNotice } from "./sign-in-notice"
 
@@ -29,15 +27,8 @@ export function SignInForm() {
         onSubmit={handleSubmit}
         // This error makes the page 24 px longer, and nothing above it moves
         className={cn(isRefused && "-mb-6")}
-        notice={
-          errors.root?.api ? (
-            <FormNotice>
-              {withLinks(errors.root.api.message, getEmail)}
-            </FormNotice>
-          ) : (
-            reason && <SignInNotice reason={reason} />
-          )
-        }
+        error={withLinks(errors.root?.api?.message, getEmail)}
+        notice={reason && <SignInNotice reason={reason} />}
       >
         <Field
           label="Email address"
@@ -70,14 +61,12 @@ export function SignInForm() {
             {...form.register("remember_me")}
           />
         </div>
-        <Button
-          type="submit"
-          size="touch"
-          className={cn("w-full", isRefused ? "mt-5" : "mt-6")}
+        <SubmitButton
+          className={isRefused ? "mt-5" : "mt-6"}
           isLoading={isPending}
         >
           Sign in
-        </Button>
+        </SubmitButton>
         <OtherPageLink href="/sign-up" getEmail={getEmail}>
           {"New to InvoiceFlow?  Sign up free"}
         </OtherPageLink>

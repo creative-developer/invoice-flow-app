@@ -108,3 +108,29 @@ test.describe("on a phone 390 px wide", () => {
     await expect(await askToSignOut(page)).toBeVisible()
   })
 })
+
+test("the toast does not cover a button that the keyboard has reached", async ({
+  page,
+  newPerson,
+}) => {
+  await signUp(page, newPerson)
+  await expect(getToast(page)).toBeVisible()
+  const button = page.getByRole("button", { name: "Sign out" })
+  for (const size of [
+    { width: 390, height: 400 },
+    { width: 320, height: 300 },
+    { width: 320, height: 568 },
+  ]) {
+    await page.setViewportSize(size)
+    await page.reload()
+    await expect(getToast(page)).toBeVisible()
+    await page.keyboard.press("Tab")
+    await expect(button).toBeFocused()
+
+    const box = (await button.boundingBox())!
+    const toast = (await getToast(page).boundingBox())!
+    expect(box.y).toBeGreaterThanOrEqual(0)
+    // With room for the outline
+    expect(box.y + box.height + 2).toBeLessThanOrEqual(toast.y)
+  }
+})

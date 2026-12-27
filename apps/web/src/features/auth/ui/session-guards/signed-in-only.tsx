@@ -12,8 +12,8 @@ import {
 } from "@shared/api/session"
 
 import {
-  forgetShownPerson,
   getCurrentAddress,
+  hasShownPersonHere,
   rememberShownPerson,
   saveEndedSession,
   saveSignInRecord,
@@ -22,23 +22,23 @@ import { SessionCheck } from "./session-check"
 
 type SignedInOnlyProps = {
   // The page of an emailed link: a guest is told why to sign in, and whoever signs in
-  // returns to it. Without it only an ended session brings the person back
+  // returns to it. Without it, and once the link has been open for a signed-in person,
+  // only an ended session brings that person back
   signInReason?: "confirmation_link"
   children: ReactNode
 }
 
 export function SignedInOnly({ signInReason, children }: SignedInOnlyProps) {
-  const { data: person, error, refetch } = useCurrentPerson()
+  const { data: person, dataUpdatedAt, error, refetch } = useCurrentPerson()
   const personId = person?.id
   const shownPersonId = useRef<string>(undefined)
   const [hasEnded, setHasEnded] = useState(false)
 
-  // Signed out in another tab, the session has not ended by itself
-  useEffect(() => watchSessionChange(forgetShownPerson), [])
+  useEffect(() => watchSessionChange(), [])
   useEffect(
     () =>
       onSessionExpired(() => {
-        if (signInReason) {
+        if (signInReason && !hasShownPersonHere()) {
           saveSignInRecord({
             reason: signInReason,
             returnTo: getCurrentAddress(),
@@ -55,9 +55,10 @@ export function SignedInOnly({ signInReason, children }: SignedInOnlyProps) {
   useEffect(() => {
     if (!personId) return
     shownPersonId.current ??= personId
-    if (shownPersonId.current === personId) rememberShownPerson(personId)
-    else reloadPage()
-  }, [personId])
+    if (shownPersonId.current === personId) {
+      rememberShownPerson(personId, dataUpdatedAt)
+    } else reloadPage()
+  }, [personId, dataUpdatedAt])
 
   // A failed check in the background does not close a page that is already open
   if (person && !hasEnded) return children

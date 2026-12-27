@@ -1,5 +1,7 @@
 import { Geist } from "next/font/google"
 
+import { cn } from "@shared/lib/utils"
+
 import artwork from "./dark-panel.svg"
 
 // Loaded only where the panel is shown
@@ -20,18 +22,9 @@ export const DarkPanel = () => (
       className="size-full bg-contain bg-top bg-no-repeat"
       style={{ backgroundImage: `url(${artwork.src})` }}
     >
-      {/* The style "Display", in the units of the picture and not in pixels of the page.
-          The design says -2.16, but the browser's Geist is a little narrower: with this
-          the lines end where they end in the design */}
-      <g
-        className={geist.className}
-        style={{
-          fontSize: 48,
-          fontWeight: 600,
-          letterSpacing: -2.095,
-        }}
-      >
-        <text x="54" y="206.5" className="fill-white">
+      {/* Its pixels are units of the picture here, not pixels of the page */}
+      <g className={cn(geist.className, "type-display")}>
+        <text x="54" y="206.5" className="fill-primary-foreground">
           See what changed.
         </text>
         <text x="54" y="262.5" className="fill-highlight">

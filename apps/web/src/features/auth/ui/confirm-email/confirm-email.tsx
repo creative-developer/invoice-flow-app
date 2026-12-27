@@ -7,7 +7,10 @@ import {
   UserRoundX,
 } from "lucide-react"
 
-import { getErrorMessage } from "@shared/api/error-messages"
+import {
+  getErrorMessage,
+  LINK_FOR_ANOTHER_ACCOUNT,
+} from "@shared/api/error-messages"
 import { Button } from "@shared/ui/button"
 
 import { useConfirmEmail } from "../../model/hooks/use-confirm-email"
@@ -52,10 +55,10 @@ export function ConfirmEmail({ token }: { token: string }) {
           Icon={UserRoundX}
           tone="info"
           title={
-            <>
-              This link is for a <br />
-              different account
-            </>
+            // On two lines of about the same length, as in the design
+            <span className="block text-balance">
+              {LINK_FOR_ANOTHER_ACCOUNT}
+            </span>
           }
         >
           <GoToApp />

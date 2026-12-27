@@ -89,10 +89,27 @@
   --color-backdrop: var(--backdrop);
   --shadow-toast: 0 5px 20px #132c2820;
   --shadow-dialog: 0 5px 42px #132c2820;
+
+  /* A primary button that is disabled looks so only after a second */
+  --animate-late-disabled: late-disabled 1s step-end;
+  @keyframes late-disabled {
+    from {
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+    }
+  }
 }
 
 /* The text styles of the design. Each sets the size, weight, line height and letter
    spacing together, so do not add those to it */
+@utility type-display {
+  /* Only in the picture of the dark panel, in Geist. The design says -2.16px, but the
+     browser's Geist is a little narrower: with this the lines end where they do there */
+  font-size: 48px;
+  font-weight: 600;
+  line-height: 48px;
+  letter-spacing: -2.095px;
+}
 @utility type-h2 {
   font-size: 1.875rem;
   font-weight: 700;
@@ -135,6 +152,20 @@
   line-height: 1rem;
   letter-spacing: 0;
 }
+/* The rule under a password */
+@utility type-compact-hint {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.1875rem;
+  letter-spacing: 0;
+}
+/* An error of more than one field */
+@utility type-compact-alert {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  letter-spacing: 0;
+}
 @utility type-compact-strong {
   font-size: 0.8125rem;
   font-weight: 600;
@@ -154,6 +185,10 @@
   }
   body {
     @apply bg-background type-body text-foreground;
+  }
+  a {
+    /* The browser draws the outline of a link 1px off, the design on the edge */
+    @apply outline-offset-0;
   }
   html {
     @apply font-sans;

@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
+import { createTestPerson } from "@shared/api/test-person"
 import { renderWithApi } from "@shared/api/test-render"
 import {
   apiUrl,
@@ -15,13 +16,7 @@ import {
 import { SignedInOnly } from "../session-guards/signed-in-only"
 import { ConfirmEmailReminder } from "./confirm-email-reminder"
 
-const anna = {
-  id: "0b0e7a52-3f0e-4c3b-8f0f-2f3f0d3f5a11",
-  name: "Anna Park",
-  email: "anna@example.com",
-  email_confirmed: false,
-  workspaces: [],
-}
+const anna = createTestPerson()
 
 // Whether the API has Anna's email as confirmed
 let isConfirmed = false

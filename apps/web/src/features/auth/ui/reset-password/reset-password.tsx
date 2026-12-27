@@ -3,14 +3,14 @@
 import { Link2Off } from "lucide-react"
 import { useId, useState } from "react"
 
+import { LINK_EXPIRED } from "@shared/api/error-messages"
 import { Button } from "@shared/ui/button"
 import { Field } from "@shared/ui/field"
-import { FormNotice } from "@shared/ui/form-notice"
 
 import { getCarriedEmail } from "../../model/helpers/carried-email"
 import { useResetPasswordForm } from "../../model/hooks/use-reset-password-form"
 import { AccessLink } from "../access-link"
-import { AccessForm, FormPageState } from "../form-page"
+import { AccessForm, FormPageState, SubmitButton } from "../form-page"
 import { Outcome } from "../outcome"
 import { RequestPasswordReset } from "../request-password-reset/request-password-reset"
 
@@ -38,7 +38,7 @@ export function ResetPassword({ token }: ResetPasswordProps) {
         Icon={Link2Off}
         tone="error"
         title="This link no longer works"
-        text="This link has expired or has already been used."
+        text={LINK_EXPIRED}
       >
         <Button
           size="touch"
@@ -64,12 +64,7 @@ export function ResetPassword({ token }: ResetPasswordProps) {
         </>
       }
     >
-      <AccessForm
-        onSubmit={handleSubmit}
-        notice={
-          errors.root?.api && <FormNotice>{errors.root.api.message}</FormNotice>
-        }
-      >
+      <AccessForm onSubmit={handleSubmit} error={errors.root?.api?.message}>
         <Field
           label="New password"
           type="password"
@@ -80,14 +75,9 @@ export function ResetPassword({ token }: ResetPasswordProps) {
           error={errors.new_password?.message}
           {...form.register("new_password")}
         />
-        <Button
-          type="submit"
-          size="touch"
-          className="mt-6 w-full"
-          isLoading={isPending}
-        >
+        <SubmitButton className="mt-6" isLoading={isPending}>
           Save password
-        </Button>
+        </SubmitButton>
         <AccessLink
           href="/sign-in"
           getEmail={getCarriedEmail}

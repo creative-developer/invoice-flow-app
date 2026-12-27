@@ -1,5 +1,7 @@
 import * as z from "zod"
 
+import { hasSignedOutSince } from "@shared/api/session"
+
 // What the sign-in page needs to know after a full page load, which clears memory.
 // In sessionStorage, so each tab has its own. `returnTo` can hold the token of an
 // emailed link: never log the record or put it into an address
@@ -9,6 +11,8 @@ const signInRecordSchema = z.discriminatedUnion("reason", [
     returnTo: z.string(),
     // Only this person returns to the address
     personId: z.string(),
+    // When we last knew that they were signed in
+    shownAt: z.number(),
   }),
   // The API decides whose link it is, so anyone who signs in returns to it
   z.object({ reason: z.literal("confirmation_link"), returnTo: z.string() }),
@@ -23,9 +27,15 @@ const signInRecordSchema = z.discriminatedUnion("reason", [
 export type SignInRecord = z.infer<typeof signInRecordSchema>
 
 const RECORD = "sign-in-record"
-// Whom this tab shows. Apart from the record, because it is there while the person
-// is signed in, and outlives a reload: the session can end while the page is closed
+// Whom this tab shows, where and when. Apart from the record, because it is there while
+// the person is signed in, and outlives a reload: the session can end while the page is
+// closed. The address can hold the token of a link too
 const SHOWN_PERSON = "shown-person"
+const shownPersonSchema = z.object({
+  id: z.string(),
+  address: z.string(),
+  at: z.number(),
+})
 
 export const getCurrentAddress = () =>
   window.location.pathname + window.location.search + window.location.hash
@@ -36,14 +46,22 @@ export function saveSignInRecord(record: SignInRecord) {
   sessionStorage.setItem(RECORD, JSON.stringify(record))
 }
 
-export function getSignInRecord(): SignInRecord | null {
+function readStored<T>(key: string, schema: z.ZodType<T>): T | null {
   try {
-    const stored: unknown = JSON.parse(sessionStorage.getItem(RECORD) ?? "null")
-    return signInRecordSchema.safeParse(stored).data ?? null
+    const stored: unknown = JSON.parse(sessionStorage.getItem(key) ?? "null")
+    return schema.safeParse(stored).data ?? null
   } catch {
     // Not JSON: someone else has changed it
     return null
   }
+}
+
+export function getSignInRecord(): SignInRecord | null {
+  const record = readStored(RECORD, signInRecordSchema)
+  // The person has signed in again since, and out: nothing to come back to
+  const isOutOfDate =
+    record?.reason === "session_ended" && hasSignedOutSince(record.shownAt)
+  return isOutOfDate ? null : record
 }
 
 export function clearSignInRecord() {
@@ -62,19 +80,35 @@ export function forgetOldSession() {
   if (hasOldSession()) clearSignInRecord()
 }
 
-export const rememberShownPerson = (id: string) =>
-  sessionStorage.setItem(SHOWN_PERSON, id)
+// `at` is when the API said who it is
+export function rememberShownPerson(id: string, at: number) {
+  // Signed in, perhaps in another tab, the person needs no reason to sign in. After a
+  // reset they still do
+  if (!hasOldSession()) sessionStorage.removeItem(RECORD)
+  sessionStorage.setItem(
+    SHOWN_PERSON,
+    JSON.stringify({ id, address: getCurrentAddress(), at })
+  )
+}
 
-export const forgetShownPerson = () => sessionStorage.removeItem(SHOWN_PERSON)
+const getShownPerson = () => readStored(SHOWN_PERSON, shownPersonSchema)
+
+// Whether this tab has shown a signed-in person at this very address
+export const hasShownPersonHere = () =>
+  getShownPerson()?.address === getCurrentAddress()
 
 // A guest whom this tab has not shown signed in has no session that could end
 export function saveEndedSession() {
-  const personId = sessionStorage.getItem(SHOWN_PERSON)
-  if (!personId) return
+  const shown = getShownPerson()
+  if (!shown) return
+  clearSignInRecord()
+  // They ended it themselves, in another tab
+  if (hasSignedOutSince(shown.at)) return
   saveSignInRecord({
     reason: "session_ended",
     returnTo: getCurrentAddress(),
-    personId,
+    personId: shown.id,
+    shownAt: shown.at,
   })
 }
 
@@ -90,7 +124,7 @@ function toAddressInApp(address: string) {
 }
 
 // Where to go now that this person is signed in. Clears the record
-export function takeReturnAddress(personId: string | undefined) {
+export function takeReturnAddress(personId?: string) {
   const record = getSignInRecord()
   clearSignInRecord()
   if (!record || record.reason === "password_reset") return "/"

@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useRef, type SubmitEvent } from "react"
+import type { SubmitEvent } from "react"
 import { useForm } from "react-hook-form"
 
 import { useRequestPasswordReset } from "@shared/api/generated/endpoints/auth/auth"
@@ -10,6 +10,7 @@ import {
   requestPasswordResetFieldTexts,
   requestPasswordResetSchema,
 } from "../schemas/request-password-reset-schema"
+import { useSingleSend } from "./use-single-send"
 
 export function useRequestPasswordResetForm() {
   const form = useForm({
@@ -18,13 +19,12 @@ export function useRequestPasswordResetForm() {
     }),
     defaultValues: { email: getCarriedEmail() },
   })
-  // The second press can come before the button is drawn as disabled
-  const isSent = useRef(false)
+  const { sendOnce, allowAgain } = useSingleSend()
 
   const request = useRequestPasswordReset({
     mutation: {
       onError: (error) => {
-        isSent.current = false
+        allowAgain()
         showFormError(form, error, {
           fieldTexts: requestPasswordResetFieldTexts,
         })
@@ -33,11 +33,7 @@ export function useRequestPasswordResetForm() {
   })
 
   const handleSubmit = (event: SubmitEvent) =>
-    form.handleSubmit((data) => {
-      if (isSent.current) return
-      isSent.current = true
-      request.mutate({ data })
-    })(event)
+    form.handleSubmit((data) => sendOnce(() => request.mutate({ data })))(event)
 
   return {
     form,
@@ -48,7 +44,7 @@ export function useRequestPasswordResetForm() {
     sentTo: request.isSuccess ? request.variables.data.email : null,
     // Back to the form, which keeps the email
     tryAgain: () => {
-      isSent.current = false
+      allowAgain()
       request.reset()
     },
   }

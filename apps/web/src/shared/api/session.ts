@@ -3,6 +3,7 @@
 
 const NAME = "session"
 const EXPIRED = "session-expired"
+const SIGNED_OUT_AT = "signed-out-at"
 
 let channel: BroadcastChannel | undefined
 let isLeavingPage = false
@@ -22,6 +23,16 @@ export async function withSessionLock<T>(action: () => Promise<T>): Promise<T> {
 export function announceSessionChange() {
   getChannel().postMessage(null)
 }
+
+// In localStorage, for the tabs that miss the news: one that shows another site, or
+// that the browser has put to sleep
+export const rememberSignOut = () =>
+  localStorage.setItem(SIGNED_OUT_AT, String(Date.now()))
+
+// Whether someone has signed out in this browser since that moment. Then a session that
+// is gone has not ended by itself
+export const hasSignedOutSince = (time: number) =>
+  Number(localStorage.getItem(SIGNED_OUT_AT) ?? 0) >= time
 
 // A full page load, so that nothing of the previous person stays in memory
 export function leaveTo(path: string) {
@@ -46,11 +57,19 @@ export function onSessionExpired(listener: () => void) {
   return () => window.removeEventListener(EXPIRED, listener)
 }
 
+const hidePage = () => {
+  document.documentElement.style.visibility = "hidden"
+}
+
 // Reloads the page when it may show the wrong person. `onOtherTab` runs before that
 // if someone has signed in or out in another tab
 export function watchSessionChange(onOtherTab?: () => void) {
   const tabs = getChannel()
-  // The browser can bring back a page from its history as it was
+  // The browser can keep a page that is left, and bring it back from its history as it
+  // was. Hidden before that, it shows nothing of the person until it has loaded anew
+  const onPageHide = (event: PageTransitionEvent) => {
+    if (event.persisted) hidePage()
+  }
   const onPageShow = (event: PageTransitionEvent) => {
     if (event.persisted) reloadPage()
   }
@@ -59,9 +78,11 @@ export function watchSessionChange(onOtherTab?: () => void) {
     reloadPage()
   }
   tabs.addEventListener("message", onMessage)
+  window.addEventListener("pagehide", onPageHide)
   window.addEventListener("pageshow", onPageShow)
   return () => {
     tabs.removeEventListener("message", onMessage)
+    window.removeEventListener("pagehide", onPageHide)
     window.removeEventListener("pageshow", onPageShow)
   }
 }

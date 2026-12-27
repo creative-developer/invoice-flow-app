@@ -1,13 +1,11 @@
 "use client"
 
-import { Button } from "@shared/ui/button"
 import { Field } from "@shared/ui/field"
-import { FormNotice } from "@shared/ui/form-notice"
 
 import { useSignUpForm } from "../../model/hooks/use-sign-up-form"
 import { signUpFieldTexts } from "../../model/schemas/sign-up-schema"
 import { OtherPageLink } from "../access-link"
-import { AccessForm, FormPage } from "../form-page"
+import { AccessForm, FormPage, SubmitButton } from "../form-page"
 import { withLinks } from "../with-links"
 
 export function SignUpForm() {
@@ -21,12 +19,7 @@ export function SignUpForm() {
       title="Create your account"
       text="Start with 10 free invoices each month."
     >
-      <AccessForm
-        onSubmit={handleSubmit}
-        notice={
-          errors.root?.api && <FormNotice>{errors.root.api.message}</FormNotice>
-        }
-      >
+      <AccessForm onSubmit={handleSubmit} error={errors.root?.api?.message}>
         <Field
           label="Full name"
           autoComplete="name"
@@ -50,14 +43,9 @@ export function SignUpForm() {
           error={errors.password?.message}
           {...form.register("password")}
         />
-        <Button
-          type="submit"
-          size="touch"
-          className="mt-5 w-full"
-          isLoading={isPending}
-        >
+        <SubmitButton className="mt-5" isLoading={isPending}>
           Sign up free
-        </Button>
+        </SubmitButton>
         <OtherPageLink href="/sign-in" getEmail={getEmail}>
           {"Already have an account?  Sign in"}
         </OtherPageLink>

@@ -4,18 +4,12 @@ import { CircleAlert, CircleCheck, Clock3, Mail } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 
 import { useCurrentPerson } from "@entities/current-person"
-import { getErrorMessage } from "@shared/api/error-messages"
-import { ApiError } from "@shared/api/http-client"
+import { getErrorLines } from "@shared/api/error-messages"
+import { hasErrorCode } from "@shared/api/http-client"
 import { Button } from "@shared/ui/button"
 import { Toast, ToastMessage } from "@shared/ui/toast"
 
 import { useSendConfirmationMessage } from "../../model/hooks/use-send-confirmation-message"
-
-// "Too many attempts. Try again in 1 minute." stands on two lines
-function splitMessage(message: string) {
-  const end = message.indexOf(". ") + 1
-  return { title: message.slice(0, end), text: message.slice(end + 1) }
-}
 
 const looks = {
   asking: { Icon: Mail, iconClassName: "text-primary" },
@@ -33,13 +27,11 @@ export function ConfirmEmailReminder() {
     useSendConfirmationMessage()
   const toast = useRef<HTMLElement>(null)
 
-  const message = error && getErrorMessage(error)
+  const message = error && getErrorLines(error)
   const getState = () => {
     if (isSuccess) return "sent"
     if (!message) return "asking"
-    const isTooSoon =
-      error instanceof ApiError && error.body?.code === "too_many_attempts"
-    return isTooSoon ? "tooSoon" : "failed"
+    return hasErrorCode(error, "too_many_attempts") ? "tooSoon" : "failed"
   }
   const state = getState()
   const canSend = state === "asking" || state === "failed"
@@ -73,7 +65,7 @@ export function ConfirmEmailReminder() {
       </div>
       {message && (
         <div role="alert">
-          <ToastMessage {...splitMessage(message)} />
+          <ToastMessage {...message} />
         </div>
       )}
       {canSend && (

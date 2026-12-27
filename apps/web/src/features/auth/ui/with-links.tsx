@@ -1,43 +1,35 @@
 import { Fragment } from "react"
 
-import { SUPPORT_EMAIL } from "@shared/config/support"
+import { linkWords } from "@shared/api/error-messages"
 
 import { AccessLink, inlineLinkLook } from "./access-link"
 
-const pages = {
-  "Sign in": "/sign-in",
-  "reset your password": "/request-password-reset",
-} as const
+const pages = new Map([
+  [linkWords.signIn, "/sign-in"],
+  [linkWords.resetPassword, "/request-password-reset"],
+] as const)
 
-const isPage = (text: string): text is keyof typeof pages => text in pages
-
-const LINKS = new RegExp(
-  `(${[...Object.keys(pages), SUPPORT_EMAIL].join("|")})`
-)
+const LINKS = new RegExp(`(${Object.values(linkWords).join("|")})`)
 
 // Turns the words of an error that lead somewhere into links
 export function withLinks(message: string | undefined, getEmail: () => string) {
   return message?.split(LINKS).map((text, index) => {
-    if (isPage(text)) {
+    const page = pages.get(text)
+    if (page) {
       return (
-        <AccessLink
-          key={index}
-          href={pages[text]}
-          getEmail={getEmail}
-          look="inline"
-        >
+        <AccessLink key={index} href={page} getEmail={getEmail} look="inline">
           {text}
         </AccessLink>
       )
     }
-    if (text === SUPPORT_EMAIL) {
+    if (text === linkWords.support) {
       return (
         <a
           key={index}
-          href={`mailto:${SUPPORT_EMAIL}`}
+          href={`mailto:${linkWords.support}`}
           className={inlineLinkLook}
         >
-          {SUPPORT_EMAIL}
+          {linkWords.support}
         </a>
       )
     }

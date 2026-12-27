@@ -14,6 +14,13 @@ type FormErrorOptions<Values extends FieldValues> = {
   messages?: Partial<ErrorMessages>
 }
 
+// The codes that refuse a new password, for the field where it is typed
+export const getPasswordErrorFields = <Field extends string>(field: Field) => ({
+  password_too_common: field,
+  password_too_long: field,
+  password_too_short: field,
+})
+
 // Puts an API error under its field, or above the form if it belongs to none
 export function showFormError<Values extends FieldValues>(
   form: UseFormReturn<Values>,

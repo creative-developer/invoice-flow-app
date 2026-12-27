@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { StrictMode } from "react"
 import { beforeEach, expect, test } from "vitest"
 
+import { createTestPerson } from "@shared/api/test-person"
 import { renderWithApi } from "@shared/api/test-render"
 import {
   apiUrl,
@@ -16,13 +17,7 @@ import {
 import { SignedInOnly } from "../session-guards/signed-in-only"
 import { ConfirmEmail } from "./confirm-email"
 
-const anna = {
-  id: "0b0e7a52-3f0e-4c3b-8f0f-2f3f0d3f5a11",
-  name: "Anna Park",
-  email: "anna@example.com",
-  email_confirmed: false,
-  workspaces: [],
-}
+const anna = createTestPerson()
 
 type Answer = () => Response | Promise<Response>
 

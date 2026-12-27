@@ -1,8 +1,10 @@
 "use client"
 
-import type { ReactNode, Ref } from "react"
+import { useSyncExternalStore, type ReactNode, type Ref } from "react"
 
 import { cn } from "@shared/lib/utils"
+import { Button } from "@shared/ui/button"
+import { FormNotice } from "@shared/ui/form-notice"
 
 import { useTitleFocus } from "../model/hooks/use-title-focus"
 import { pagePlaces } from "./page-places"
@@ -54,7 +56,9 @@ export function FormPageState(props: Omit<FormPageProps, "titleRef">) {
 
 type AccessFormProps = {
   onSubmit: (event: React.SubmitEvent) => void
-  // Above the fields: an error of the whole form, or why the person is here
+  // An error of the whole form. Above the fields, in place of the notice
+  error?: ReactNode
+  // Why the person is here
   notice?: ReactNode
   className?: string
   children: ReactNode
@@ -62,12 +66,50 @@ type AccessFormProps = {
 
 export const AccessForm = ({
   onSubmit,
+  error,
   notice,
   className,
   children,
-}: AccessFormProps) => (
-  <form noValidate onSubmit={onSubmit} className={cn("mt-8", className)}>
-    {notice && <div className="-mt-4 mb-7">{notice}</div>}
-    {children}
-  </form>
-)
+}: AccessFormProps) => {
+  const message = error ? <FormNotice>{error}</FormNotice> : notice
+  return (
+    // "post": should the browser ever send the form itself, a password must not get into
+    // the address
+    <form
+      method="post"
+      noValidate
+      onSubmit={onSubmit}
+      className={cn("mt-8", className)}
+    >
+      {message && <div className="-mt-4 mb-7">{message}</div>}
+      {children}
+    </form>
+  )
+}
+
+const subscribeToNothing = () => () => {}
+
+type SubmitButtonProps = {
+  isLoading: boolean
+  className: string
+  children: string
+}
+
+// Disabled until the scripts can take the form: before that the browser would send it
+// itself, also on Enter. It looks disabled only if they are late
+export function SubmitButton({ className, ...props }: SubmitButtonProps) {
+  const isReady = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false
+  )
+  return (
+    <Button
+      type="submit"
+      size="touch"
+      disabled={!isReady}
+      className={cn("w-full", !isReady && "animate-late-disabled", className)}
+      {...props}
+    />
+  )
+}
