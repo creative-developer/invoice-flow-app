@@ -116,12 +116,15 @@ const boundaries = {
       TSImportType: check,
       TSImportEqualsDeclaration: check,
       'CallExpression[callee.name="require"]': check,
+      // vi.mock("…"), vi.importActual("…") and the like
+      'CallExpression[callee.object.name="vi"][callee.property.name=/^(do)?(un)?mock$|^import(Actual|Mock)$/i]':
+        check,
     }
   },
 }
 
 export const fsdBoundaries = {
-  files: ["app/**/*.{ts,tsx}", "src/**/*.{ts,tsx}"],
+  files: ["{app,src}/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
   // eslint-disable comments have no effect in these files
   linterOptions: { noInlineConfig: true },
   plugins: { fsd: { rules: { boundaries } } },

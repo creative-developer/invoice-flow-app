@@ -310,6 +310,8 @@ run("every kind of import", {
     "a full re-export": `export * from "${TO_FEATURE}"`,
     "an import inside a type": `type X = import("${TO_FEATURE}").X`,
     "import with require": `import x = require("${TO_FEATURE}")`,
+    "a module replaced in a test": `vi.mock("${TO_FEATURE}")`,
+    "a real module in a test": `vi.importActual("${TO_FEATURE}")`,
     require: `const x = require("${TO_FEATURE}")`,
   }).map(([name, code]) => ({
     name,
