@@ -10,6 +10,7 @@ import { FormNotice } from "@shared/ui/form-notice"
 import { getSignInRecord } from "../../model/helpers/sign-in-record"
 import { useSignInForm } from "../../model/hooks/use-sign-in-form"
 import { AccessLink } from "../access-link"
+import { withLinks } from "../with-links"
 import { SignInNotice } from "./sign-in-notice"
 
 export function SignInForm() {
@@ -22,7 +23,7 @@ export function SignInForm() {
   return (
     <form noValidate onSubmit={handleSubmit} className="space-y-5">
       {errors.root?.api ? (
-        <FormNotice>{errors.root.api.message}</FormNotice>
+        <FormNotice>{withLinks(errors.root.api.message, getEmail)}</FormNotice>
       ) : (
         reason && <SignInNotice reason={reason} />
       )}
@@ -38,6 +39,15 @@ export function SignInForm() {
         type="password"
         autoComplete="current-password"
         error={errors.password?.message}
+        aside={
+          <AccessLink
+            href="/request-password-reset"
+            getEmail={getEmail}
+            className="text-[13px]"
+          >
+            Forgot password?
+          </AccessLink>
+        }
         {...form.register("password")}
       />
       <CheckboxRow

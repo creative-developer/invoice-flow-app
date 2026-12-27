@@ -6,7 +6,11 @@ import { useCurrentPerson } from "@entities/current-person"
 import { isNotSignedIn } from "@shared/api/http-client"
 import { leaveTo, watchSessionChange } from "@shared/api/session"
 
-import { takeReturnAddress } from "../../model/helpers/sign-in-record"
+import {
+  forgetOldSession,
+  hasOldSession,
+  takeReturnAddress,
+} from "../../model/helpers/sign-in-record"
 import { SessionCheck } from "./session-check"
 
 export function GuestsOnly({ children }: { children: ReactNode }) {
@@ -15,12 +19,15 @@ export function GuestsOnly({ children }: { children: ReactNode }) {
   // removing the form would lose what the person has typed
   const [isGuest, setIsGuest] = useState(false)
   if (!isGuest && isNotSignedIn(error)) setIsGuest(true)
+  // Remembered too, because signing in clears the record before the page has changed
+  const [isAfterReset, setIsAfterReset] = useState(false)
+  if (person && !isAfterReset && hasOldSession()) setIsAfterReset(true)
 
-  useEffect(() => watchSessionChange(), [])
+  useEffect(() => watchSessionChange(forgetOldSession), [])
   useEffect(() => {
-    if (person) leaveTo(takeReturnAddress(person.id))
-  }, [person])
+    if (person && !isAfterReset) leaveTo(takeReturnAddress(person.id))
+  }, [person, isAfterReset])
 
-  if (isGuest && !person) return children
+  if (isAfterReset || (isGuest && !person)) return children
   return <SessionCheck error={error} onRetry={() => void refetch()} />
 }

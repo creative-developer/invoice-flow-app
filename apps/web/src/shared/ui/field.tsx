@@ -10,10 +10,19 @@ type FieldProps = ComponentProps<"input"> & {
   // Stays beside an error, unless the error says the same
   hint?: string
   error?: ReactNode
+  // Stands across from the label, such as a link
+  aside?: ReactNode
 }
 
 // A labelled input. A password gets a button that shows it
-export function Field({ label, hint, error, type, ...props }: FieldProps) {
+export function Field({
+  label,
+  hint,
+  error,
+  aside,
+  type,
+  ...props
+}: FieldProps) {
   const id = useId()
   const [isShown, setIsShown] = useState(false)
   const isPassword = type === "password"
@@ -24,12 +33,12 @@ export function Field({ label, hint, error, type, ...props }: FieldProps) {
 
   return (
     <div>
-      <label
-        htmlFor={id}
-        className="mb-2 block text-xs font-medium text-muted-foreground"
-      >
-        {label}
-      </label>
+      <div className="mb-2 flex items-center justify-between text-xs">
+        <label htmlFor={id} className="font-medium text-muted-foreground">
+          {label}
+        </label>
+        {aside}
+      </div>
       <div className="relative">
         <input
           id={id}

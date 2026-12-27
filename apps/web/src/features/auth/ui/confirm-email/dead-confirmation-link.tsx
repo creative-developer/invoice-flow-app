@@ -4,8 +4,8 @@ import { Button } from "@shared/ui/button"
 import { FormNotice } from "@shared/ui/form-notice"
 
 import { useSendConfirmationMessage } from "../../model/hooks/use-send-confirmation-message"
+import { Outcome } from "../outcome"
 import { GoToApp } from "./go-to-app"
-import { Outcome } from "./outcome"
 
 export function DeadConfirmationLink() {
   const { data: person } = useCurrentPerson()

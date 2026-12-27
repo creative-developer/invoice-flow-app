@@ -7,9 +7,9 @@ import { Button } from "@shared/ui/button"
 import { FormNotice } from "@shared/ui/form-notice"
 
 import { useConfirmEmail } from "../../model/hooks/use-confirm-email"
+import { Outcome } from "../outcome"
 import { DeadConfirmationLink } from "./dead-confirmation-link"
 import { GoToApp } from "./go-to-app"
-import { Outcome } from "./outcome"
 
 // Put it inside `SignedInOnly`. An empty token is a dead link
 export function ConfirmEmail({ token }: { token: string }) {

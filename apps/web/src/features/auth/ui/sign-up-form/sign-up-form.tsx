@@ -1,8 +1,5 @@
 "use client"
 
-import type { ReactNode } from "react"
-
-import { SUPPORT_EMAIL } from "@shared/config/support"
 import { Button } from "@shared/ui/button"
 import { Field } from "@shared/ui/field"
 import { FormNotice } from "@shared/ui/form-notice"
@@ -10,6 +7,7 @@ import { FormNotice } from "@shared/ui/form-notice"
 import { useSignUpForm } from "../../model/hooks/use-sign-up-form"
 import { signUpFieldTexts } from "../../model/schemas/sign-up-schema"
 import { AccessLink } from "../access-link"
+import { withLinks } from "../with-links"
 
 export function SignUpForm() {
   const { form, handleSubmit, isPending } = useSignUpForm()
@@ -56,44 +54,5 @@ export function SignUpForm() {
         </AccessLink>
       </p>
     </form>
-  )
-}
-
-// Turns the words of an error that lead somewhere into links
-function withLinks(message: string | undefined, getEmail: () => string) {
-  if (message?.includes(SUPPORT_EMAIL)) {
-    return replaceText(
-      message,
-      SUPPORT_EMAIL,
-      <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold underline">
-        {SUPPORT_EMAIL}
-      </a>
-    )
-  }
-  // The error of a taken email. "reset your password" has no page yet
-  if (message?.includes("Sign in")) {
-    return replaceText(
-      message,
-      "Sign in",
-      <AccessLink
-        href="/sign-in"
-        getEmail={getEmail}
-        className="text-inherit underline"
-      >
-        Sign in
-      </AccessLink>
-    )
-  }
-  return message
-}
-
-function replaceText(message: string, text: string, link: ReactNode) {
-  const [before, after] = message.split(text)
-  return (
-    <>
-      {before}
-      {link}
-      {after}
-    </>
   )
 }

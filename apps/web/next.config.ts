@@ -10,9 +10,9 @@ const nextConfig: NextConfig = {
     },
   ],
   logging: {
-    // `next dev` prints the address of each request, and this one holds the token of
-    // an emailed link
-    incomingRequests: { ignore: [/^\/confirm-email/] },
+    // `next dev` prints the address of each request, and these hold the token of an
+    // emailed link
+    incomingRequests: { ignore: [/^\/(confirm-email|reset-password)/] },
   },
 }
 

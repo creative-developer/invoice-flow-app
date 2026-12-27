@@ -1,5 +1,7 @@
 export { ConfirmEmail } from "./ui/confirm-email/confirm-email"
 export { ConfirmEmailReminder } from "./ui/confirm-email-reminder/confirm-email-reminder"
+export { RequestPasswordReset } from "./ui/request-password-reset/request-password-reset"
+export { ResetPassword } from "./ui/reset-password/reset-password"
 export { GuestsOnly } from "./ui/session-guards/guests-only"
 export { SignedInOnly } from "./ui/session-guards/signed-in-only"
 export { SignInForm } from "./ui/sign-in-form/sign-in-form"

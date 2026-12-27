@@ -182,9 +182,10 @@ A full page load clears memory, so what the sign-in page needs to know travels i
 
 - Call `saveSignInRecord`, then `leaveTo("/sign-in")`.
 - `takeReturnAddress` gives the way back and clears the record. It accepts only an address inside the app.
+- After a reset, `password_reset` is saved when the sign-out call has ended, whether it worked or not, because signing out from the app clears the record. If it failed, `hasOldSession` says so: the old access token still works for up to 10 minutes, and without this `GuestsOnly` would send the person into the app instead of telling them that the password has changed.
 - Signing up and signing out clear the record too. A failed sign-out does not.
 - A guest who opens a page of the app without a reason sees an ordinary sign-in page and then goes to `/`. To tell them from a person whose session ended while the page was closed, the tab also remembers the id of the person it shows.
-- The return address can hold the token of a link. Never log the record or put it into the address of another page. For the same reason [`next.config.ts`](../next.config.ts) tells the browser to send only the origin as the referrer, and keeps the address of the link out of the output of `next dev`.
+- The return address can hold the token of a link. Never log the record or put it into the address of another page. For the same reason [`next.config.ts`](../next.config.ts) tells the browser to send only the origin as the referrer, and keeps the addresses of the links out of the output of `next dev`.
 
 While we do not know, the page shows loading. If the API does not answer, it shows the error and a retry button. **A signed-in person never sees the sign-in or sign-up form, not even for a moment.**
 
@@ -222,7 +223,7 @@ export type DateModel = {
 
 ### Features: doing
 
-A feature is a whole topic, such as `auth` with sign-in, sign-up, sign-out and email confirmation. It is not one slice for each action.
+A feature is a whole topic, such as `auth` with sign-in, sign-up, sign-out, email confirmation and password recovery. It is not one slice for each action.
 
 ```
 features/auth/
@@ -236,6 +237,8 @@ features/auth/
     ├── sign-in-form/
     ├── sign-up-form/
     ├── sign-out-button/
+    ├── request-password-reset/
+    ├── reset-password/
     ├── confirm-email/
     └── confirm-email-reminder/
 ```
@@ -248,6 +251,8 @@ Every form shows API errors in one way: under a field if the error belongs to it
 
 The component, such as [`SignUpForm`](../src/features/auth/ui/sign-up-form/sign-up-form.tsx), registers the fields, shows `errors.<field>` under each and `errors.root?.api` above the form, and disables the button while `isPending`. When a second feature has a form, move `showFormError` to `shared/api`.
 
+- A component whose heading changes with its state, such as [`ResetPassword`](../src/features/auth/ui/reset-password/reset-password.tsx), draws the heading itself, with [`Outcome`](../src/features/auth/ui/outcome.tsx). It moves the focus to the title of each new state, so that a screen reader says it.
+- **The API judges a reset link only when the new password is submitted**, so the form always opens. Only an address without a token is dead at once. "Request a new link" shows the request form in place: `/request-password-reset` is closed to a signed-in person, and a reset link works for them too.
 - Field names stay as in the API, so that `fields` in its refusal match the form.
 - Link one access page to another with [`AccessLink`](../src/features/auth/ui/access-link.tsx). It carries the typed email over in memory, never in the address.
 - After an action, the feature that ran it refreshes the reads it changed, using the generated key functions.
@@ -275,14 +280,18 @@ app/
 ├── (guest)/
 │   ├── layout.tsx           # <AccessLayout> with <GuestsOnly>
 │   ├── sign-in/page.tsx
-│   └── sign-up/page.tsx
+│   ├── sign-up/page.tsx
+│   └── request-password-reset/page.tsx
 ├── (private)/
 │   ├── layout.tsx           # <SignedInOnly> with <ConfirmEmailReminder>
 │   └── page.tsx             # the address /
-└── confirm-email/page.tsx
+├── confirm-email/page.tsx
+└── reset-password/          # <AccessLayout> without a guard: open to everyone
+    ├── layout.tsx
+    └── page.tsx
 ```
 
-A `page.tsx` only returns its screen. `confirm-email` also reads `token` from `searchParams`, which is a Promise in this version of Next.js. The emails point to `/confirm-email` and `/reset-password`, so these two addresses cannot change. Never log their tokens.
+A `page.tsx` only returns its screen. `confirm-email` and `reset-password` also read `token` from `searchParams`, which is a Promise in this version of Next.js. The emails point to `/confirm-email` and `/reset-password`, so these two addresses cannot change. Never log their tokens.
 
 [`QueryProvider`](../src/app/providers/query-provider.tsx) creates its client in state, `useState(createQueryClient)`, so that people never share a cache on the server.
 
@@ -340,13 +349,13 @@ These session scenarios belong there:
 
 ## 10. The first slice
 
-**In:** sign-up, sign-in, sign-out, email confirmation, and a home page with the person's name. Email confirmation is in because the API sends that link right after sign-up.
+**In:** sign-up, sign-in, sign-out, email confirmation, password recovery, and a home page with the person's name. Email confirmation is in because the API sends that link right after sign-up.
 
-**Later:** resetting and changing the password, changing the name, signing out on all or on the other devices, widgets, a store, and everything about invoices. Do not show "Forgot password?" until its page exists.
+**Later:** changing the password, changing the name, signing out on all or on the other devices, widgets, a store, and everything about invoices.
 
 ### Moving from the current code
 
-The files are in their layers, and the tools, sign-up, sign-in, sign-out, email confirmation, the home page and the session across tabs work.
+The files are in their layers, and the tools, sign-up, sign-in, sign-out, email confirmation, password recovery, the home page and the session across tabs work.
 
 If shadcn adds `use-mobile.ts`, it fails our lint: rewrite it with `useSyncExternalStore`.
 
