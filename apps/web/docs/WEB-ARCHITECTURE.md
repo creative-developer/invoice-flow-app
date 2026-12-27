@@ -71,6 +71,7 @@ apps/web/
 │   │   ├── providers/
 │   │   └── styles/globals.css
 │   ├── screens/
+│   ├── widgets/              # access-layout: the frame of the access screens
 │   ├── features/
 │   ├── entities/
 │   └── shared/
@@ -84,6 +85,7 @@ apps/web/
 │       ├── ui/               # shadcn/ui
 │       ├── hooks/
 │       └── lib/
+├── e2e/                      # Playwright tests
 ├── eslint/fsd-boundaries.mjs
 └── orval.config.ts
 ```
@@ -174,101 +176,11 @@ After signing in, the person returns to the page they were sent from, but only t
 
 While we do not know, the page shows loading. If the API does not answer, it shows the error and a retry button. **A signed-in person never sees the sign-in or sign-up form, not even for a moment.**
 
-Two components in `features/auth` do this:
+Two components in `features/auth` do this. Until `/sign-in` exists, a guest is sent to `/sign-up`.
 
-```tsx
-// src/features/auth/ui/session-guards/signed-in-only.tsx
-"use client"
-
-import { useEffect, useRef, type ReactNode } from "react"
-
-import { useCurrentPerson } from "@entities/current-person"
-import { isNotSignedIn } from "@shared/api/http-client"
-import {
-  leaveTo,
-  onSessionExpired,
-  reloadPage,
-  watchSessionChange,
-} from "@shared/api/session"
-
-import { SessionCheck } from "./session-check"
-
-export function SignedInOnly({ children }: { children: ReactNode }) {
-  const { data: person, error, refetch } = useCurrentPerson()
-  const shownPersonId = useRef<string>(undefined)
-
-  useEffect(() => watchSessionChange(), [])
-  useEffect(() => onSessionExpired(() => leaveTo("/sign-in")), [])
-
-  // The query runs again when the person returns to the tab. If a message from
-  // another tab was lost, this still notices that someone else has signed in
-  useEffect(() => {
-    if (!person) return
-    shownPersonId.current ??= person.id
-    if (shownPersonId.current !== person.id) reloadPage()
-  }, [person])
-
-  // A failed check in the background does not close a page that is already open
-  if (person) return children
-  // On a 401 the page is already leaving for /sign-in
-  const shownError = isNotSignedIn(error) ? null : error
-  return <SessionCheck error={shownError} onRetry={() => void refetch()} />
-}
-```
-
-```tsx
-// src/features/auth/ui/session-guards/guests-only.tsx
-"use client"
-
-import { useEffect, useState, type ReactNode } from "react"
-
-import { useCurrentPerson } from "@entities/current-person"
-import { isNotSignedIn } from "@shared/api/http-client"
-import { leaveTo, watchSessionChange } from "@shared/api/session"
-
-import { SessionCheck } from "./session-check"
-
-export function GuestsOnly({ children }: { children: ReactNode }) {
-  const { data: person, error, refetch } = useCurrentPerson()
-  // Remembered, because the query is "pending" again each time it repeats, and
-  // removing the form would lose what the person has typed
-  const [isGuest, setIsGuest] = useState(false)
-  if (!isGuest && isNotSignedIn(error)) setIsGuest(true)
-
-  useEffect(() => watchSessionChange(), [])
-  useEffect(() => {
-    if (person) leaveTo("/")
-  }, [person])
-
-  if (isGuest && !person) return children
-  return <SessionCheck error={error} onRetry={() => void refetch()} />
-}
-```
-
-```tsx
-// src/features/auth/ui/session-guards/session-check.tsx
-import { getErrorMessage } from "@shared/api/error-messages"
-import { Button } from "@shared/ui/button"
-import { Skeleton } from "@shared/ui/skeleton"
-
-type SessionCheckProps = {
-  // null while we wait
-  error: Error | null
-  onRetry: () => void
-}
-
-// Shown until we know whether the person is signed in
-export function SessionCheck({ error, onRetry }: SessionCheckProps) {
-  const message = error && getErrorMessage(error)
-  if (!message) return <Skeleton className="h-svh" />
-  return (
-    <div role="alert">
-      <p>{message}</p>
-      <Button onClick={onRetry}>Try again</Button>
-    </div>
-  )
-}
-```
+- [`SignedInOnly`](../src/features/auth/ui/session-guards/signed-in-only.tsx) also reloads the page when it notices that someone else has signed in. A failed check in the background does not close a page that is already open.
+- [`GuestsOnly`](../src/features/auth/ui/session-guards/guests-only.tsx) keeps the form on the page once it knows that this is a guest, so that a later check does not lose what they typed.
+- [`SessionCheck`](../src/features/auth/ui/session-guards/session-check.tsx) is what both show until they know: loading, or the error with "Try again". The frame around it, such as `AccessLayout`, comes from the route's layout.
 
 They hide the interface, they do not protect data. Only the API does that.
 
@@ -278,21 +190,9 @@ They hide the interface, they do not protect data. Only the API does that.
 
 An entity reads data and never changes it.
 
-```ts
-// src/entities/current-person/api/use-current-person.ts
-import { useReadCurrentPerson } from "@shared/api/generated/endpoints/current-person/current-person"
+The example is [`current-person`](../src/entities/current-person/index.ts).
 
-export const useCurrentPerson = () => useReadCurrentPerson()
-```
-
-```ts
-// src/entities/current-person/index.ts
-export type { CurrentPerson } from "@shared/api/generated/model"
-
-export { useCurrentPerson } from "./api/use-current-person"
-```
-
-**Write a mapper only when the data must change its shape.** The current person needs none, so the entity exports the generated type and keeps the API's names, such as `email_confirmed`.
+**Write a mapper only when the data must change its shape.** The current person needs none, so the entity keeps the generated type and the API's names, such as `email_confirmed`.
 
 A date does need one. The API sends a string; the screen needs a text to show and a `Date` to compare:
 
@@ -341,96 +241,15 @@ export const signInSchema = signInRequest.extend({
 })
 ```
 
-```ts
-// src/features/auth/model/schemas/sign-up-schema.ts
-import { z } from "zod"
+[`sign-up-schema.ts`](../src/features/auth/model/schemas/sign-up-schema.ts) does the same for sign-up, and holds the text for each invalid field.
 
-import { SignUpForm as signUpRequest } from "@shared/api/generated/model"
-
-export const signUpSchema = signUpRequest.extend({
-  // The API checks the rest: the longest length and the common passwords
-  password: z.string().min(8, "The password must have at least 8 characters."),
-})
-```
-
-A hook joins the form and the generated mutation:
-
-```ts
-// src/features/auth/model/hooks/use-sign-up-form.ts
-import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm } from "react-hook-form"
-
-import { useSignUp } from "@shared/api/generated/endpoints/auth/auth"
-import { leaveTo } from "@shared/api/session"
-
-import { showFormError } from "../helpers/show-form-error"
-import { signUpSchema } from "../schemas/sign-up-schema"
-
-export function useSignUpForm() {
-  const form = useForm({
-    resolver: zodResolver(signUpSchema),
-    defaultValues: { name: "", email: "", password: "" },
-  })
-
-  const signUp = useSignUp({
-    mutation: {
-      // Signing up also signs the person in
-      onSuccess: () => leaveTo("/"),
-      onError: (error) =>
-        showFormError(form, error, {
-          email_taken: "email",
-          disposable_email: "email",
-          password_too_common: "password",
-          password_too_long: "password",
-          password_too_short: "password",
-        }),
-    },
-  })
-
-  return {
-    form,
-    handleSubmit: form.handleSubmit((data) => signUp.mutate({ data })),
-    isPending: signUp.isPending || signUp.isSuccess,
-  }
-}
-```
+A hook joins the form and the generated mutation: [`use-sign-up-form.ts`](../src/features/auth/model/hooks/use-sign-up-form.ts). Its `isSent` stops a second press that comes before the button is drawn as disabled.
 
 `use-sign-in-form.ts` is the same with `useSignIn`, `signInSchema`, the values `email`, `password` and `remember_me`, and no codes tied to a field.
 
-Every form shows API errors in one way: under a field if the error belongs to it, otherwise above the form.
+Every form shows API errors in one way: under a field if the error belongs to it, otherwise above the form. [`show-form-error.ts`](../src/features/auth/model/helpers/show-form-error.ts) does it.
 
-```ts
-// src/features/auth/model/helpers/show-form-error.ts
-import type { FieldValues, Path, UseFormReturn } from "react-hook-form"
-
-import { getErrorMessage } from "@shared/api/error-messages"
-import type { ErrorCode } from "@shared/api/generated/model"
-import { ApiError } from "@shared/api/http-client"
-
-// Puts an API error under its field, or above the form if it belongs to none
-export function showFormError<Values extends FieldValues>(
-  form: UseFormReturn<Values>,
-  error: Error,
-  fieldByCode: Partial<Record<ErrorCode, Path<Values>>> = {}
-) {
-  const body = error instanceof ApiError ? error.body : null
-
-  const invalid = (body?.fields ?? []).filter(
-    (name) => name in form.getValues()
-  )
-  for (const name of invalid) {
-    form.setError(name as Path<Values>, { message: "Check this field." })
-  }
-  if (invalid.length > 0) return
-
-  const message = getErrorMessage(error)
-  if (!message) return
-  const field = body && fieldByCode[body.code]
-  form.setError(field ?? "root.api", { message })
-}
-```
-
-The component registers the fields, shows `errors.<field>` under each and `errors.root?.api` above the form, and disables the button while `isPending`. When a second feature has a form, move `showFormError` to `shared/api`.
+The component, such as [`SignUpForm`](../src/features/auth/ui/sign-up-form/sign-up-form.tsx), registers the fields, shows `errors.<field>` under each and `errors.root?.api` above the form, and disables the button while `isPending`. When a second feature has a form, move `showFormError` to `shared/api`.
 
 - Field names stay as in the API, so that `fields` in its refusal match the form.
 - After an action, the feature that ran it refreshes the reads it changed, using the generated key functions.
@@ -452,10 +271,10 @@ A screen places components from `features` and `widgets`, adds a heading and pas
 
 ```
 app/
-├── layout.tsx               # ThemeProvider, QueryProvider, fonts, styles
+├── layout.tsx               # QueryProvider, font, styles
 ├── error.tsx, global-error.tsx, not-found.tsx
 ├── (guest)/
-│   ├── layout.tsx           # <GuestsOnly>
+│   ├── layout.tsx           # <AccessLayout> with <GuestsOnly>
 │   ├── sign-in/page.tsx
 │   └── sign-up/page.tsx
 ├── (private)/
@@ -466,7 +285,7 @@ app/
 
 A `page.tsx` only returns its screen. `confirm-email` also reads `token` from `searchParams`, which is a Promise in this version of Next.js. The emails point to `/confirm-email` and `/reset-password`, so these two addresses cannot change. Never log their tokens.
 
-`QueryProvider` creates its client in state, `useState(createQueryClient)`, so that people never share a cache on the server.
+[`QueryProvider`](../src/app/providers/query-provider.tsx) creates its client in state, `useState(createQueryClient)`, so that people never share a cache on the server.
 
 ### State
 
@@ -507,7 +326,11 @@ When the rule stops you: join the slices in a layer above, move the common code 
 
 Vitest is set up in [`vitest.config.mts`](../vitest.config.mts) and [`vitest.setup.ts`](../vitest.setup.ts). The setup starts the MSW server of [`src/shared/api/test-server.ts`](../src/shared/api/test-server.ts) for every test: give it the answers with `server.use`. A request without an answer fails.
 
-Playwright runs against the real API and a separate database:
+Render a component that calls the API with `renderWithApi` from [`src/shared/api/test-render.tsx`](../src/shared/api/test-render.tsx).
+
+Playwright is set up in [`playwright.config.ts`](../playwright.config.ts). Each run builds the web app and starts its own API on a new database, so it needs only `make services`. The tests are in `e2e/`, and import `test` from [`e2e/support/test.ts`](../e2e/support/test.ts): it gives each test an IP address of its own, because the API limits sign-ups from one address, and a person whose email no other test uses.
+
+These session scenarios belong there:
 
 1. Sign up, sign out, sign in. The page `/` shows the person's name.
 2. A signed-in person who opens `/sign-in` lands on `/`, and the form never appears.
@@ -524,11 +347,7 @@ Playwright runs against the real API and a separate database:
 
 ### Moving from the current code
 
-The files are in their layers, and the aliases, the import rule, the API client and Vitest with MSW work. What is left:
-
-1. Install `react-hook-form` and `@hookform/resolvers`, and for development `@playwright/test`. Each comes with the first code that uses it.
-2. Give Playwright its own CI job.
-3. Build the slice.
+The files are in their layers, and the tools and sign-up with the home page work. The rest of the slice is left.
 
 If shadcn adds `use-mobile.ts`, it fails our lint: rewrite it with `useSyncExternalStore`.
 

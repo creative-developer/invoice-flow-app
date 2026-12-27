@@ -2,7 +2,7 @@
 
 The InvoiceFlow web app: Next.js, Tailwind CSS and shadcn/ui. [How the code is organised](docs/WEB-ARCHITECTURE.md).
 
-Run it with `make web` from the repo root, and its tests with `make test-web`.
+Run it with `make web` from the repo root, its tests with `make test-web`, and its browser tests with `make test-e2e`.
 
 ## Adding components
 

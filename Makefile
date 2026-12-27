@@ -4,10 +4,10 @@ API := apps/api
 WEB := apps/web
 
 .DEFAULT_GOAL := help
-.PHONY: help install services migrate api web openapi lint test test-web format
+.PHONY: help install services migrate api web openapi lint test test-web test-e2e format
 
 help: ## Show this help
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
+	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
 
 install: ## Install API and web dependencies
 	cd $(API) && uv sync
@@ -40,6 +40,9 @@ test: ## Run API tests (needs `make services`)
 
 test-web: ## Run web tests
 	cd $(WEB) && pnpm test
+
+test-e2e: ## Run browser tests on their own API and database (needs `make services`)
+	cd $(WEB) && pnpm test:e2e
 
 format: ## Format both apps
 	cd $(API) && uv run bash scripts/format.sh

@@ -19,4 +19,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   - Requests go through `src/shared/api/http-client.ts` (axios). It renews the session, checks answers and throws `ApiError`, `NetworkError` or `InvalidResponseError`. Do not import axios elsewhere or call `fetch`. It takes the base URL from `NEXT_PUBLIC_API_URL` (default `http://localhost:8000`).
   - Take the text of an error from `getErrorMessage` in `src/shared/api/error-messages.ts`, never from the API's `message`. A new error code needs a text there, or `pnpm typecheck` fails.
 - Tests run with `pnpm test` (Vitest), or `make test-web` from the repo root. Put a test beside the file it checks, as `<name>.test.ts` or `.test.tsx` (`.test.mjs` in `eslint/`). Tests in the root `app/` do not run. MSW stands in for the API: give answers with `server.use` from `@shared/api/test-server`.
-- Before finishing: `pnpm lint`, `pnpm typecheck` and `pnpm test` must pass. A lint warning, such as an unused import or type, fails `pnpm lint` and `pnpm build`: fix the cause.
+  - Render a component that calls the API with `renderWithApi` from `@shared/api/test-render`.
+- Browser tests run with `pnpm test:e2e` (Playwright), or `make test-e2e` from the repo root. They need `make services`, the root `.env` and, once, `pnpm exec playwright install chromium`. Put them in `e2e/` and import `test` from `e2e/support/test.ts`.
+  - A run builds the app and starts its own API and web server on ports 8100 and 3100. It drops and creates the database `app_e2e`, and never touches `app`.
+  - To run in two worktrees at once, give one of them other values: `E2E_API_PORT=8101 E2E_WEB_PORT=3101 E2E_DATABASE=app_2_e2e pnpm test:e2e`. The name of the database must end in `_e2e`. Mailpit is shared: look for messages by the address of the test's `newPerson`.
+  - The build stays in `.next` with the address of the test API. Run `pnpm build` again before `pnpm start`.
+- Before finishing: `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm test:e2e` must pass. A lint warning, such as an unused import or type, fails `pnpm lint` and `pnpm build`: fix the cause.
