@@ -13,8 +13,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Node 22 (repo-root `.nvmrc`, run `nvm use`) and pnpm. Run commands from `apps/web/`.
 - The code follows Feature-Sliced Design. Before adding or moving a file, read `docs/WEB-ARCHITECTURE.md`: it says where code goes and how to name it.
   - The root `app/` holds only Next.js routes. Everything else is in `src/<layer>/`, and a layer imports only from the layers after it: `app`, `screens`, `widgets`, `features`, `entities`, `shared`.
-  - Each layer has an alias, such as `@shared/ui/button`. Import a slice from outside only through its `index.ts` (`@features/auth`), and use relative paths inside it.
-  - ESLint checks this (`eslint/fsd-boundaries.mjs`), and `eslint-disable` has no effect in `app/` and `src/`. When it stops you, move the code instead of adding an exception.
+  - Each layer has an alias, such as `@shared/ui/button`. Import a slice from outside only through its `index.ts` (`@features/auth`), and use relative paths inside it. `app` and `shared` have no slices or `index.ts`: import the file itself.
+  - ESLint checks this (`eslint/fsd-boundaries.mjs`), and `eslint-disable` has no effect in `app/` and `src/`. When it stops you, move the code. Section 8 of that document covers the rare exception.
 - Call the API only through the generated SDK in `src/shared/api/generated/`, and only from `entities`, `features` and `shared/api` (`import { readCurrentPerson } from "@shared/api/generated"`). Never edit that folder: `make openapi` from the repo root regenerates it from `apps/api/openapi.json`. The base URL is set in `src/shared/api/config.ts` from `NEXT_PUBLIC_API_URL` (default `http://localhost:8000`).
-- Tests run with `pnpm test` (Vitest), or `make test-web` from the repo root. Put a test beside the file it checks, as `<name>.test.ts` or `.test.tsx`.
+- Tests run with `pnpm test` (Vitest), or `make test-web` from the repo root. Put a test beside the file it checks, as `<name>.test.ts` or `.test.tsx` (`.test.mjs` in `eslint/`). Tests in the root `app/` do not run.
 - Before finishing: `pnpm lint`, `pnpm typecheck` and `pnpm test` must pass.

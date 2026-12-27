@@ -837,7 +837,7 @@ A store such as Zustand comes only when something does not fit this table.
 
 The rule is in [`eslint/fsd-boundaries.mjs`](../eslint/fsd-boundaries.mjs), and its tests are beside it.
 
-`eslint-disable` comments do not work in `app/` and `src/`; a rare exception goes in the config, where review sees it. If the aliases change, change `resolveImport` too.
+`eslint-disable` comments do not work in `app/` and `src/`; a rare exception goes in the config, where review sees it. If the layers or aliases change, change the rule too.
 
 When the rule stops you: join the slices in a layer above, move the common code down, or merge two slices that always change together.
 

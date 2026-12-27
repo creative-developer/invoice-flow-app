@@ -237,6 +237,51 @@ run("the generated client", {
 
 const TO_FEATURE = "@features/auth"
 
+run("Next.js routes", {
+  valid: [allowed("a route uses a file beside it", ROUTE, "./helper")],
+  invalid: [
+    refused(
+      "from shared, by the root alias",
+      BUTTON,
+      "@/app/page",
+      "upperLayer"
+    ),
+    refused(
+      "from the app layer, by a relative path",
+      PROVIDER,
+      "../../../app/page",
+      "upperLayer"
+    ),
+  ],
+})
+
+run("layers without slices", {
+  valid: [
+    allowed(
+      "the index of the generated client",
+      CURRENT_PERSON,
+      "@shared/api/generated"
+    ),
+  ],
+  invalid: [
+    refused("a folder of shared", SIGN_IN_FORM, "@shared/ui", "file"),
+    refused(
+      "an index file of shared",
+      SIGN_IN_FORM,
+      "@shared/ui/index",
+      "file"
+    ),
+    refused(
+      "a folder of shared, by a relative path",
+      SIGN_IN_FORM,
+      "../../../../shared/ui",
+      "file"
+    ),
+    refused("a folder of the app layer", ROUTE, "@app/providers", "file"),
+    refused("a folder of shared, from shared", BUTTON, "@shared/lib", "file"),
+  ],
+})
+
 run("every kind of import", {
   valid: [
     { name: "a package", filename: inApp(BUTTON), code: 'import "react"' },
