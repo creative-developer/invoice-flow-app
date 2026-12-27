@@ -1,21 +1,31 @@
 "use client"
 
+import { useState } from "react"
+
 import { Button } from "@shared/ui/button"
 import { CheckboxRow } from "@shared/ui/checkbox-row"
 import { Field } from "@shared/ui/field"
 import { FormNotice } from "@shared/ui/form-notice"
 
+import { getSignInRecord } from "../../model/helpers/sign-in-record"
 import { useSignInForm } from "../../model/hooks/use-sign-in-form"
 import { AccessLink } from "../access-link"
+import { SignInNotice } from "./sign-in-notice"
 
 export function SignInForm() {
   const { form, handleSubmit, isPending } = useSignInForm()
   const { errors } = form.formState
+  // Kept, because the record is cleared before the next page has loaded
+  const [reason] = useState(() => getSignInRecord()?.reason)
   const getEmail = () => form.getValues("email")
 
   return (
     <form noValidate onSubmit={handleSubmit} className="space-y-5">
-      {errors.root?.api && <FormNotice>{errors.root.api.message}</FormNotice>}
+      {errors.root?.api ? (
+        <FormNotice>{errors.root.api.message}</FormNotice>
+      ) : (
+        reason && <SignInNotice reason={reason} />
+      )}
       <Field
         label="Email address"
         type="email"

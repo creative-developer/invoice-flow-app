@@ -3,11 +3,21 @@ import { useRef, type SubmitEvent } from "react"
 import { useForm } from "react-hook-form"
 
 import { useSignIn } from "@shared/api/generated/endpoints/auth/auth"
+import { readCurrentPerson } from "@shared/api/generated/endpoints/current-person/current-person"
 import { leaveTo } from "@shared/api/session"
 
 import { getCarriedEmail } from "../helpers/carried-email"
 import { showFormError } from "../helpers/show-form-error"
+import { getSignInRecord, takeReturnAddress } from "../helpers/sign-in-record"
 import { signInFieldTexts, signInSchema } from "../schemas/sign-in-schema"
+
+// The answer to a sign-in does not say who has signed in, so ask only when it matters.
+// The person is signed in even if this fails: they start at the home page
+async function readPersonToCompare() {
+  if (getSignInRecord()?.reason !== "session_ended") return undefined
+  const person = await readCurrentPerson().catch(() => undefined)
+  return person?.id
+}
 
 export function useSignInForm() {
   const form = useForm({
@@ -26,7 +36,10 @@ export function useSignInForm() {
 
   const signIn = useSignIn({
     mutation: {
-      onSuccess: () => leaveTo("/"),
+      onSuccess: async () => {
+        const personId = await readPersonToCompare()
+        leaveTo(takeReturnAddress(personId))
+      },
       onError: (error) => {
         isSent.current = false
         showFormError(form, error, {

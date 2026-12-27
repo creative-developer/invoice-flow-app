@@ -7,6 +7,7 @@ import { leaveTo } from "@shared/api/session"
 
 import { getCarriedEmail } from "../helpers/carried-email"
 import { showFormError } from "../helpers/show-form-error"
+import { clearSignInRecord } from "../helpers/sign-in-record"
 import { signUpFieldTexts, signUpSchema } from "../schemas/sign-up-schema"
 
 export function useSignUpForm() {
@@ -23,7 +24,10 @@ export function useSignUpForm() {
   const signUp = useSignUp({
     mutation: {
       // Signing up also signs the person in
-      onSuccess: () => leaveTo("/"),
+      onSuccess: () => {
+        clearSignInRecord()
+        leaveTo("/")
+      },
       onError: (error) => {
         isSent.current = false
         showFormError(form, error, {

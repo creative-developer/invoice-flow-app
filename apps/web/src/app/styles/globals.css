@@ -32,6 +32,10 @@
   --backdrop: #102821;
   --notice-error: #fdebe9;
   --notice-error-foreground: #7d2122;
+  --notice-success: #e3f5eb;
+  --notice-success-foreground: #0b4f40;
+  --notice-info: #e8f0ff;
+  --notice-info-foreground: #21477f;
   --radius: 0.625rem;
 }
 
@@ -60,6 +64,10 @@
   --color-backdrop: var(--backdrop);
   --color-notice-error: var(--notice-error);
   --color-notice-error-foreground: var(--notice-error-foreground);
+  --color-notice-success: var(--notice-success);
+  --color-notice-success-foreground: var(--notice-success-foreground);
+  --color-notice-info: var(--notice-info);
+  --color-notice-info-foreground: var(--notice-info-foreground);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);

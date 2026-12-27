@@ -46,17 +46,22 @@ export function onSessionExpired(listener: () => void) {
   return () => window.removeEventListener(EXPIRED, listener)
 }
 
-// Reloads the page when it may show the wrong person
-export function watchSessionChange() {
+// Reloads the page when it may show the wrong person. `onOtherTab` runs before that
+// if someone has signed in or out in another tab
+export function watchSessionChange(onOtherTab?: () => void) {
   const tabs = getChannel()
   // The browser can bring back a page from its history as it was
   const onPageShow = (event: PageTransitionEvent) => {
     if (event.persisted) reloadPage()
   }
-  tabs.addEventListener("message", reloadPage)
+  const onMessage = () => {
+    onOtherTab?.()
+    reloadPage()
+  }
+  tabs.addEventListener("message", onMessage)
   window.addEventListener("pageshow", onPageShow)
   return () => {
-    tabs.removeEventListener("message", reloadPage)
+    tabs.removeEventListener("message", onMessage)
     window.removeEventListener("pageshow", onPageShow)
   }
 }

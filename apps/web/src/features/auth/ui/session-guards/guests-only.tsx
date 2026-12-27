@@ -6,6 +6,7 @@ import { useCurrentPerson } from "@entities/current-person"
 import { isNotSignedIn } from "@shared/api/http-client"
 import { leaveTo, watchSessionChange } from "@shared/api/session"
 
+import { takeReturnAddress } from "../../model/helpers/sign-in-record"
 import { SessionCheck } from "./session-check"
 
 export function GuestsOnly({ children }: { children: ReactNode }) {
@@ -17,7 +18,7 @@ export function GuestsOnly({ children }: { children: ReactNode }) {
 
   useEffect(() => watchSessionChange(), [])
   useEffect(() => {
-    if (person) leaveTo("/")
+    if (person) leaveTo(takeReturnAddress(person.id))
   }, [person])
 
   if (isGuest && !person) return children

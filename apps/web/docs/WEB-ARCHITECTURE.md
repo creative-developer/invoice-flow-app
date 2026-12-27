@@ -172,7 +172,19 @@ The API keeps two tokens in `HttpOnly` cookies, so no script can read them: an a
 | `/confirm-email` | Opens | Goes to `/sign-in`, then back |
 | `/reset-password` | Opens | Opens |
 
-After signing in, the person returns to the page they were sent from, but only to an address inside the app. If their session ended and someone else signs in, they go to `/`. Never put the token of a link into the address of `/sign-in`.
+A full page load clears memory, so what the sign-in page needs to know travels in a small record in the tab's `sessionStorage`: [`sign-in-record.ts`](../src/features/auth/model/helpers/sign-in-record.ts). It says why the person is there, and the sign-in form shows the text for that reason.
+
+| Reason | Who saves it | After signing in |
+| --- | --- | --- |
+| `session_ended` | `SignedInOnly` | The same person returns to their page, anyone else goes to `/` |
+| `confirmation_link` | The confirmation page, for a guest | Returns to the link, whoever it is |
+| `password_reset` | The form for a new password | Goes to `/` |
+
+- Call `saveSignInRecord`, then `leaveTo("/sign-in")`.
+- `takeReturnAddress` gives the way back and clears the record. It accepts only an address inside the app.
+- Signing up and signing out clear the record too. A failed sign-out does not.
+- A guest who opens a page of the app without a reason sees an ordinary sign-in page and then goes to `/`. To tell them from a person whose session ended while the page was closed, the tab also remembers the id of the person it shows.
+- The return address can hold the token of a link. Never log the record or put it into the address of another page. For the same reason the root layout tells the browser to send only the origin as the referrer.
 
 While we do not know, the page shows loading. If the API does not answer, it shows the error and a retry button. **A signed-in person never sees the sign-in or sign-up form, not even for a moment.**
 
@@ -320,7 +332,7 @@ These session scenarios belong there:
 1. Sign up, sign out, sign in. The page `/` shows the person's name.
 2. A signed-in person who opens `/sign-in` lands on `/`, and the form never appears.
 3. Two tabs: signing out in one closes the other, and signing in opens it.
-4. Signing out during a refresh, in the same tab and in another one: afterwards `/me` answers 401. Send the answer to the refresh right after the answer to sign-out. **This test must fail when the lock is removed**; with a merely slow refresh it passes either way. Delay answers in a small proxy in front of the API. Playwright's `route.fetch` stores the cookies too early.
+4. Signing out during a refresh, in the same tab and in another one: afterwards `/me` answers 401. Send the answer to the refresh right after the answer to sign-out. **This test must fail when the lock is removed**; with a merely slow refresh it passes either way. [`held-refresh.ts`](../e2e/support/held-refresh.ts) delays the answers in a small proxy in front of the API. Playwright's `route.fetch` stores the cookies too early.
 5. A failed sign-out keeps the person on the page, and the second attempt works.
 6. A guest types an email, leaves the tab and returns: the text is still there.
 
@@ -332,7 +344,7 @@ These session scenarios belong there:
 
 ### Moving from the current code
 
-The files are in their layers, and the tools, sign-up, sign-in, sign-out and the home page work. The rest of the slice is left.
+The files are in their layers, and the tools, sign-up, sign-in, sign-out, the home page and the session across tabs work. The rest of the slice is left.
 
 If shadcn adds `use-mobile.ts`, it fails our lint: rewrite it with `useSyncExternalStore`.
 

@@ -11,6 +11,10 @@ import {
   server,
 } from "@shared/api/test-server"
 
+import {
+  saveSignInRecord,
+  type SignInRecord,
+} from "../../model/helpers/sign-in-record"
 import { SignInForm } from "./sign-in-form"
 
 const anna = { email: "anna@example.com", password: "quiet-river-41" }
@@ -18,6 +22,7 @@ const anna = { email: "anna@example.com", password: "quiet-river-41" }
 let sent: unknown[] = []
 beforeEach(() => {
   sent = []
+  sessionStorage.clear()
 })
 
 function answerSignIn(answer: () => Response | Promise<Response>) {
@@ -190,4 +195,53 @@ test("a double press sends one request, and the person can send again after a re
 
   await user.click(submitButton())
   await waitFor(() => expect(sent).toHaveLength(2))
+})
+
+describe("the notice says why the person is here", () => {
+  test.each<[SignInRecord, string]>([
+    [
+      { reason: "session_ended", returnTo: "/", personId: "anna" },
+      "Your session has ended. Please sign in again.",
+    ],
+    [
+      { reason: "confirmation_link", returnTo: "/confirm-email?token=secret" },
+      "Sign in to confirm your email.",
+    ],
+    [
+      { reason: "password_reset" },
+      "Password changed. Sign in with your new password.",
+    ],
+  ])("$reason", async (record, text) => {
+    saveSignInRecord(record)
+    renderWithApi(<SignInForm />)
+
+    const notice = screen.getByRole("status")
+    expect(notice.textContent).toBe(text)
+    expect(notice.compareDocumentPosition(field("Email address"))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    )
+  })
+
+  test.each([
+    ["nothing", null],
+    ["not JSON", "{"],
+    ["an unknown reason", '{"reason":"other","returnTo":"/"}'],
+  ])("no notice when the tab has stored %s", (_case, stored) => {
+    if (stored) sessionStorage.setItem("sign-in-record", stored)
+    renderWithApi(<SignInForm />)
+
+    expect(field("Email address")).toBeVisible()
+    expect(screen.queryByRole("status")).toBeNull()
+  })
+
+  test("an error above the form takes its place", async () => {
+    saveSignInRecord({ reason: "password_reset" })
+    answerSignIn(() => refuse(429, "too_many_attempts", { retry_after: 60 }))
+    await signIn(anna)
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Too many attempts. Try again in 1 minute."
+    )
+    expect(screen.queryByRole("status")).toBeNull()
+  })
 })

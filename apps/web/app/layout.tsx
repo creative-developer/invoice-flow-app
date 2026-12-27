@@ -7,6 +7,8 @@ import { QueryProvider } from "@app/providers/query-provider"
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" })
 
 export const metadata: Metadata = {
+  // Sends only the origin: an address can hold the token of an emailed link
+  referrer: "strict-origin",
   title: { default: "InvoiceFlow", template: "%s · InvoiceFlow" },
 }
 

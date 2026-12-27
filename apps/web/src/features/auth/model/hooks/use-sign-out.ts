@@ -3,6 +3,8 @@ import { useRef, useState } from "react"
 import { useSignOut as useSignOutRequest } from "@shared/api/generated/endpoints/auth/auth"
 import { leaveTo } from "@shared/api/session"
 
+import { clearSignInRecord } from "../helpers/sign-in-record"
+
 export function useSignOut() {
   const [isAsking, setIsAsking] = useState(false)
   // The second press can come before the button is drawn as disabled
@@ -10,7 +12,10 @@ export function useSignOut() {
 
   const request = useSignOutRequest({
     mutation: {
-      onSuccess: () => leaveTo("/sign-in"),
+      onSuccess: () => {
+        clearSignInRecord()
+        leaveTo("/sign-in")
+      },
       onError: () => {
         isSent.current = false
       },
