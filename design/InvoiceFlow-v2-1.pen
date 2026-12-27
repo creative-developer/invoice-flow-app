@@ -29270,7 +29270,7 @@
                   "layoutPosition": "absolute",
                   "width": 724,
                   "height": 385,
-                  "scriptUri": "../../../Downloads/invoiceflow-v3/scripts/dot-field.js",
+                  "scriptUri": "landing/dot-field.js",
                   "inputs": {
                     "color": "$Color/Green/750",
                     "spacing": 18,
@@ -30241,7 +30241,7 @@
                   "height": 844,
                   "effect": {
                     "type": "shader",
-                    "url": "../../../Downloads/invoiceflow-v3/shaders/print-key.glsl",
+                    "url": "landing/print-key.glsl",
                     "uniforms": {
                       "u_content": "pencil:object"
                     }
@@ -30249,7 +30249,7 @@
                   "fill": {
                     "type": "image",
                     "enabled": true,
-                    "url": "../../../Downloads/generated-1.png",
+                    "url": "landing/invoice-scan.png",
                     "mode": "contain"
                   }
                 }
@@ -37307,7 +37307,7 @@
                                   "type": "frame",
                                   "id": "hVqdq",
                                   "name": "Cell · 4 Oct 2026",
-                                  "width": 144,
+                                  "width": 147,
                                   "height": 28,
                                   "padding": [
                                     4,
@@ -37341,13 +37341,13 @@
                                   "type": "frame",
                                   "id": "CfAf9",
                                   "name": "Cell · $1,950.00",
-                                  "width": 274,
+                                  "width": 271,
                                   "height": 32,
                                   "padding": [
                                     0,
                                     0,
                                     0,
-                                    34
+                                    31
                                   ],
                                   "children": [
                                     {
@@ -37858,7 +37858,7 @@
                       "fill": {
                         "type": "shader",
                         "enabled": true,
-                        "url": "../../../Downloads/invoiceflow-v3/shaders/paper.glsl",
+                        "url": "landing/paper.glsl",
                         "uniforms": {
                           "u_color": "#FEFFFC",
                           "u_fibres": 0.23,
@@ -37946,7 +37946,7 @@
                               "name": "Plan barcode",
                               "width": 167,
                               "height": 38,
-                              "scriptUri": "../../../Downloads/invoiceflow-v3/scripts/statement-bars.js",
+                              "scriptUri": "landing/statement-bars.js",
                               "inputs": {
                                 "digits": "50005029",
                                 "ink": "$Color/Green/900"
@@ -38099,6 +38099,12 @@
                                       "id": "G2GcD",
                                       "name": "1",
                                       "width": 240,
+                                      "padding": [
+                                        2,
+                                        0,
+                                        0,
+                                        0
+                                      ],
                                       "children": [
                                         {
                                           "type": "text",
@@ -38151,6 +38157,12 @@
                                       "id": "X7fAd",
                                       "name": "500",
                                       "width": 240,
+                                      "padding": [
+                                        2,
+                                        0,
+                                        0,
+                                        0
+                                      ],
                                       "children": [
                                         {
                                           "type": "text",
@@ -38203,6 +38215,12 @@
                                       "id": "u35VV",
                                       "name": "50 per day",
                                       "width": 240,
+                                      "padding": [
+                                        2,
+                                        0,
+                                        0,
+                                        0
+                                      ],
                                       "children": [
                                         {
                                           "type": "text",
@@ -38255,6 +38273,12 @@
                                       "id": "T9iFSd",
                                       "name": "Included",
                                       "width": 240,
+                                      "padding": [
+                                        2,
+                                        0,
+                                        0,
+                                        0
+                                      ],
                                       "children": [
                                         {
                                           "type": "text",
@@ -58074,7 +58098,7 @@
                         "top": 1
                       },
                       "strokeAlignment": "inner",
-                      "gap": 12,
+                      "gap": 10,
                       "padding": [
                         0,
                         19,
