@@ -4,6 +4,7 @@
 const NAME = "session"
 const EXPIRED = "session-expired"
 const SIGNED_OUT_AT = "signed-out-at"
+const SIGNED_IN_AT = "signed-in-at"
 
 let channel: BroadcastChannel | undefined
 let isLeavingPage = false
@@ -28,11 +29,18 @@ export function announceSessionChange() {
 // that the browser has put to sleep
 export const rememberSignOut = () =>
   localStorage.setItem(SIGNED_OUT_AT, String(Date.now()))
+export const rememberSignIn = () =>
+  localStorage.setItem(SIGNED_IN_AT, String(Date.now()))
+
+const hasHappenedSince = (key: string, time: number) =>
+  Number(localStorage.getItem(key) ?? 0) >= time
 
 // Whether someone has signed out in this browser since that moment. Then a session that
 // is gone has not ended by itself
 export const hasSignedOutSince = (time: number) =>
-  Number(localStorage.getItem(SIGNED_OUT_AT) ?? 0) >= time
+  hasHappenedSince(SIGNED_OUT_AT, time)
+export const hasSignedInSince = (time: number) =>
+  hasHappenedSince(SIGNED_IN_AT, time)
 
 // A full page load, so that nothing of the previous person stays in memory
 export function leaveTo(path: string) {

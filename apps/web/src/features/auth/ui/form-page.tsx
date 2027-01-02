@@ -1,6 +1,6 @@
 "use client"
 
-import { useSyncExternalStore, type ReactNode, type Ref } from "react"
+import { useState, useSyncExternalStore, type ReactNode, type Ref } from "react"
 
 import { cn } from "@shared/lib/utils"
 import { Button } from "@shared/ui/button"
@@ -15,6 +15,8 @@ type FormPageProps = {
   text: ReactNode
   // Lets the title, and a field if need be, be described by the text
   textId?: string
+  // Something else that describes the title
+  titleNoteId?: string
   titleRef?: Ref<HTMLHeadingElement>
   children: ReactNode
 }
@@ -25,6 +27,7 @@ export function FormPage({
   title,
   text,
   textId,
+  titleNoteId = textId,
   titleRef,
   children,
 }: FormPageProps) {
@@ -33,7 +36,7 @@ export function FormPage({
       <h1
         ref={titleRef}
         tabIndex={titleRef ? -1 : undefined}
-        aria-describedby={textId}
+        aria-describedby={titleNoteId}
         className="flex min-h-12 items-center type-h2 outline-none"
       >
         {title}
@@ -58,7 +61,7 @@ type AccessFormProps = {
   onSubmit: (event: React.SubmitEvent) => void
   // An error of the whole form. Above the fields, in place of the notice
   error?: ReactNode
-  // Why the person is here
+  // Why the person is here. After the first error it does not come back
   notice?: ReactNode
   className?: string
   children: ReactNode
@@ -71,7 +74,15 @@ export const AccessForm = ({
   className,
   children,
 }: AccessFormProps) => {
-  const message = error ? <FormNotice>{error}</FormNotice> : notice
+  // The error goes away while the form is sent again. The notice would appear in its
+  // place for that moment
+  const [hasFailed, setHasFailed] = useState(false)
+  if (error && !hasFailed) setHasFailed(true)
+  const message = error ? (
+    <FormNotice>{error}</FormNotice>
+  ) : (
+    !hasFailed && notice
+  )
   return (
     // "post": should the browser ever send the form itself, a password must not get into
     // the address

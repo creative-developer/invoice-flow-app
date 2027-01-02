@@ -5,6 +5,7 @@ import { ErrorResponse, type ErrorCode } from "./generated/model"
 import {
   announceSessionChange,
   isLeaving,
+  rememberSignIn,
   rememberSignOut,
   withSessionLock,
 } from "./session"
@@ -135,6 +136,7 @@ async function send(
   )
   // First, so that the tabs that hear the news find it
   if (url === SIGN_OUT_URL) rememberSignOut()
+  else rememberSignIn()
   announceSessionChange()
   return response
 }

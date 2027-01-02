@@ -11,7 +11,7 @@ import { renderToString } from "react-dom/server"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
 import { createQueryClient } from "@shared/api/query-client"
-import { leaveTo } from "@shared/api/session"
+import { leaveTo, rememberSignIn } from "@shared/api/session"
 import { createTestPerson } from "@shared/api/test-person"
 import { renderWithApi } from "@shared/api/test-render"
 import {
@@ -23,6 +23,7 @@ import {
   server,
 } from "@shared/api/test-server"
 
+import { saveSignInRecord } from "../../model/helpers/sign-in-record"
 import { GuestsOnly } from "../session-guards/guests-only"
 import { SignInForm } from "../sign-in-form/sign-in-form"
 import { ResetPassword } from "./reset-password"
@@ -43,6 +44,7 @@ beforeEach(() => {
   sent = []
   signOuts = 0
   sessionStorage.clear()
+  localStorage.clear()
   vi.mocked(leaveTo).mockClear()
 })
 
@@ -309,6 +311,49 @@ describe("a finished reset is told at sign-in", () => {
     expect(screen.getByLabelText("Password")).toBeVisible()
     expect(leaveTo).not.toHaveBeenCalled()
   })
+
+  test("when signing out takes long", async () => {
+    const { promise: held, resolve: release } = Promise.withResolvers<void>()
+    answerReset(noContent, async () => {
+      await held
+      return noContent()
+    })
+    await save(PASSWORD)
+    await waitFor(() => expect(signOuts).toBe(1))
+    // Already now, should the person leave the page
+    expect(sessionStorage.getItem("sign-in-record")).toContain("password_reset")
+    await waitFor(() => expect(leaveTo).toHaveBeenCalledWith("/sign-in"), {
+      timeout: 4000,
+    })
+    // So that it does not keep the turn from the next test
+    release()
+    cleanup()
+    vi.mocked(leaveTo).mockClear()
+
+    server.use(http.get(apiUrl("/me"), () => HttpResponse.json(anna)))
+    openSignIn()
+    expect(await screen.findByText(DONE)).toBeVisible()
+    expect(leaveTo).not.toHaveBeenCalled()
+  })
+
+  const MINUTE = 60 * 1000
+  test.each([
+    ["more than 10 minutes ago", 11 * MINUTE, false],
+    ["and someone has signed in since in another tab", MINUTE, true],
+  ])(
+    "signing out failed %s: a signed-in person goes to the app",
+    async (_case, age, hasSignedIn) => {
+      saveSignInRecord({
+        reason: "password_reset",
+        oldSessionSince: Date.now() - age,
+      })
+      if (hasSignedIn) rememberSignIn()
+      server.use(http.get(apiUrl("/me"), () => HttpResponse.json(anna)))
+      openSignIn()
+      await waitFor(() => expect(leaveTo).toHaveBeenCalledWith("/"))
+      expect(screen.queryByLabelText("Password")).toBeNull()
+    }
+  )
 
   test("a person who has signed in since goes to the app", async () => {
     answerReset(noContent)

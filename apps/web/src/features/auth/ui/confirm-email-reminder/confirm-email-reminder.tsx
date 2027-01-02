@@ -9,6 +9,7 @@ import { hasErrorCode } from "@shared/api/http-client"
 import { Button } from "@shared/ui/button"
 import { Toast, ToastMessage } from "@shared/ui/toast"
 
+import { focusPageTitle } from "../../model/helpers/focus-page-title"
 import { useSendConfirmationMessage } from "../../model/hooks/use-send-confirmation-message"
 
 const looks = {
@@ -49,7 +50,11 @@ export function ConfirmEmailReminder() {
       ref={toast}
       label="Confirm your email"
       {...looks[state]}
-      onClose={() => setIsClosed(true)}
+      onClose={() => {
+        setIsClosed(true)
+        // The pressed button goes away with the toast
+        focusPageTitle()
+      }}
     >
       {state === "asking" && (
         <ToastMessage

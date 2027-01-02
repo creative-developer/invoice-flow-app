@@ -92,6 +92,12 @@ describe("an invalid form sends nothing", () => {
     ["no name", { name: "" }, "Full name", "Enter your name."],
     ["only spaces", { name: "   " }, "Full name", "Enter your name."],
     [
+      "a long name",
+      { name: "A".repeat(256) },
+      "Full name",
+      "Use at most 255 characters.",
+    ],
+    [
       "a malformed email",
       { email: "anna@" },
       "Email address",
@@ -114,6 +120,16 @@ describe("an invalid form sends nothing", () => {
     expectKept({ ...anna, ...wrong })
     expect(sent).toEqual([])
   })
+})
+
+test("a tab in a pasted name is sent as a space", async () => {
+  answerSignUp(() => HttpResponse.error())
+  const user = await fillIn({ ...anna, name: "" })
+  await user.click(field("Full name"))
+  await user.paste("Anna\tPark")
+  await user.click(submitButton())
+
+  await waitFor(() => expect(sent).toEqual([anna]))
 })
 
 describe("a refusal that belongs to a field appears under it", () => {

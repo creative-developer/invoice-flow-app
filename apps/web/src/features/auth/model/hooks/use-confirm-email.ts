@@ -4,7 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { useCurrentPerson } from "@entities/current-person"
 import { useConfirmEmail as useConfirmEmailRequest } from "@shared/api/generated/endpoints/auth/auth"
 import { getReadCurrentPersonQueryKey } from "@shared/api/generated/endpoints/current-person/current-person"
+import type { CurrentPerson } from "@shared/api/generated/model"
 import { hasErrorCode } from "@shared/api/http-client"
+
+import { rememberFinishedLink } from "../helpers/sign-in-record"
 
 // Uses the link up as soon as the page opens. For a signed-in person only
 export function useConfirmEmail(token: string) {
@@ -18,10 +21,13 @@ export function useConfirmEmail(token: string) {
   const request = useConfirmEmailRequest({
     mutation: {
       onSuccess: () => {
-        // Not awaited: the email is confirmed even if this fails
-        void queryClient.invalidateQueries({
-          queryKey: getReadCurrentPersonQueryKey(),
-        })
+        const queryKey = getReadCurrentPersonQueryKey()
+        // Known already, so the app does not remind of it even if the read fails
+        queryClient.setQueryData<CurrentPerson>(
+          queryKey,
+          (current) => current && { ...current, email_confirmed: true }
+        )
+        void queryClient.invalidateQueries({ queryKey })
       },
       // The request counts as pending until this ends
       onError: async (error) => {
@@ -57,8 +63,17 @@ export function useConfirmEmail(token: string) {
     return error ? "failed" : "confirming"
   }
 
+  const state = getState()
+  const isFinished =
+    state === "confirmed" ||
+    state === "already_confirmed" ||
+    state === "dead_link"
+  useEffect(() => {
+    if (isFinished) rememberFinishedLink()
+  }, [isFinished])
+
   return {
-    state: getState(),
+    state,
     error,
     tryAgain: () => {
       setCheckError(null)

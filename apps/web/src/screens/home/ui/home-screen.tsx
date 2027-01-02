@@ -8,7 +8,7 @@ export function HomeScreen() {
   const { data: person } = useCurrentPerson()
   return (
     <>
-      <h1 className="mb-6 type-h2 break-words">{person?.name}</h1>
+      <h1 className="mb-6 type-h2 break-words outline-none">{person?.name}</h1>
       <SignOutButton />
     </>
   )

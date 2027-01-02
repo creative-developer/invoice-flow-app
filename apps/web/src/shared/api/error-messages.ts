@@ -17,9 +17,10 @@ const GENERAL_MESSAGE = [
 ] as const
 const NO_ANSWER = ["Could not reach the server.", "Please try again."] as const
 
-// Also shown when an address has no token, so without an error
+// Also shown without an error: when an address has no token, or on the sign-in page
 export const LINK_EXPIRED = "This link has expired or has already been used."
 export const LINK_FOR_ANOTHER_ACCOUNT = "This link is for a different account"
+export const SESSION_ENDED = "Your session has ended. Please sign in again."
 
 // Words that a form turns into links. Build a message from them, so that a new wording
 // does not lose the link
@@ -50,7 +51,7 @@ const messages: ErrorMessages = {
   invalid_request: GENERAL_MESSAGE,
   link_expired: LINK_EXPIRED,
   link_for_another_account: LINK_FOR_ANOTHER_ACCOUNT,
-  not_signed_in: "Your session has ended. Please sign in again.",
+  not_signed_in: SESSION_ENDED,
   password_too_common:
     "This password is too common. Choose a less predictable one.",
   password_too_long: "Use at most 128 characters.",

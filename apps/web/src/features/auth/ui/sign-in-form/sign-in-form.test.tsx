@@ -90,6 +90,12 @@ describe("an invalid form sends nothing", () => {
       "Email address",
       "Enter a valid email address.",
     ],
+    [
+      "an email without a full domain",
+      { email: "anna@example" },
+      "Email address",
+      "Enter a valid email address.",
+    ],
   ])("%s", async (_case, wrong, label, text) => {
     answerSignIn(() => HttpResponse.error())
     await signIn({ ...anna, ...wrong })
@@ -101,6 +107,14 @@ describe("an invalid form sends nothing", () => {
     expectKept({ ...anna, ...wrong })
     expect(sent).toEqual([])
   })
+})
+
+test("an address with rare characters is not malformed", async () => {
+  answerSignIn(() => refuse(401, "wrong_email_or_password"))
+  await signIn({ ...anna, email: "o&m/a@example.com" })
+
+  await waitFor(() => expect(sent).toHaveLength(1))
+  expect(sent[0]).toMatchObject({ email: "o&m/a@example.com" })
 })
 
 test("a wrong email or password is told under the password", async () => {
@@ -222,6 +236,10 @@ describe("the notice says why the person is here", () => {
 
     const notice = screen.getByRole("status")
     expect(notice.textContent).toBe(text)
+    // A screen reader reads out the title with the notice
+    const title = screen.getByRole("heading", { name: "Sign in" })
+    expect(title).toHaveFocus()
+    expect(title).toHaveAccessibleDescription(text)
     expect(notice.compareDocumentPosition(field("Email address"))).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING
     )
@@ -247,6 +265,19 @@ describe("the notice says why the person is here", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Too many attempts. Try again in 1 minute, or reset your password."
     )
+    expect(screen.queryByRole("status")).toBeNull()
+  })
+
+  test("it does not come back while the form is sent again", async () => {
+    saveSignInRecord({ reason: "password_reset" })
+    answerSignIn(() => refuse(429, "too_many_attempts", { retry_after: 60 }))
+    const user = await signIn(anna)
+    await screen.findByRole("alert")
+
+    answerSignIn(() => new Promise<never>(() => {}))
+    await user.click(submitButton())
+    await waitFor(() => expect(sent).toHaveLength(2))
+    expect(screen.queryByRole("alert")).toBeNull()
     expect(screen.queryByRole("status")).toBeNull()
   })
 })

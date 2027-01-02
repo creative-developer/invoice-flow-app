@@ -14,6 +14,7 @@ import {
   server,
 } from "@shared/api/test-server"
 
+import { ConfirmEmailReminder } from "../confirm-email-reminder/confirm-email-reminder"
 import { SignedInOnly } from "../session-guards/signed-in-only"
 import { ConfirmEmail } from "./confirm-email"
 
@@ -101,6 +102,29 @@ test("shows the progress and then that the email is confirmed, with one request"
   ).toBeVisible()
   expectWayToApp()
   expect(confirmations).toEqual([{ token: "secret" }])
+})
+
+test("after the confirmation nothing reminds of it, even if the person cannot be read again", async () => {
+  let failedReads = 0
+  answerConfirmation(() => {
+    server.use(
+      http.get(apiUrl("/me"), () => {
+        failedReads += 1
+        return HttpResponse.error()
+      })
+    )
+    return noContent()
+  })
+  renderWithApi(
+    <SignedInOnly signInReason="confirmation_link">
+      <ConfirmEmail token="secret" />
+      <ConfirmEmailReminder />
+    </SignedInOnly>
+  )
+
+  expect(await findTitle("Email confirmed")).toBeVisible()
+  await waitFor(() => expect(failedReads).toBe(1))
+  expect(screen.queryByRole("region")).toBeNull()
 })
 
 test("a used link of a confirmed person: the email is already confirmed", async () => {

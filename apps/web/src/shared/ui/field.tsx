@@ -55,7 +55,7 @@ export function Field({
             cn((error || hint) && noteId, describedBy) || undefined
           }
           className={cn(
-            "block h-11 w-full rounded-[7px] border bg-background px-[11px] pb-0.5 type-body-medium outline-none focus-visible:inset-ring-1 disabled:border-input disabled:bg-muted disabled:text-disabled-foreground",
+            "block h-11 w-full rounded-[7px] border bg-background px-[11px] pb-0.5 type-body-medium outline-hidden focus-visible:inset-ring-1 disabled:border-input disabled:bg-muted disabled:text-disabled-foreground",
             // iOS zooms the page into a field with text smaller than this
             "supports-[-webkit-touch-callout:none]:text-base",
             isMarked

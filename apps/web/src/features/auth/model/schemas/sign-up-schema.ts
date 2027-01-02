@@ -1,10 +1,23 @@
 import { z } from "zod"
 
-import { SignUpForm as signUpRequest } from "@shared/api/generated/model"
+import {
+  signUpFormNameMax,
+  SignUpForm as signUpRequest,
+} from "@shared/api/generated/model"
+
+import { emailSchema } from "./email-schema"
+
+const NAME_TOO_LONG = `Use at most ${signUpFormNameMax} characters.`
 
 export const signUpSchema = signUpRequest.extend({
-  // Trimmed first: the API counts a name of only spaces as empty
-  name: z.string().trim().pipe(signUpRequest.shape.name),
+  // The API counts a name of only spaces as empty, and refuses control characters. A
+  // pasted name can hold a tab, which nobody sees in the field
+  name: z
+    .string()
+    .transform((name) => name.replace(/\p{Cc}+/gu, " ").trim())
+    .pipe(z.string().max(signUpFormNameMax, NAME_TOO_LONG))
+    .pipe(signUpRequest.shape.name),
+  email: emailSchema,
   // The API checks the rest: the longest length and the common passwords
   password: signUpRequest.shape.password.min(8),
 })

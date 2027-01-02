@@ -1,3 +1,5 @@
+import { useState } from "react"
+
 import { getErrorMessage } from "@shared/api/error-messages"
 import { cn } from "@shared/lib/utils"
 import { Button } from "@shared/ui/button"
@@ -20,7 +22,13 @@ export function SessionCheck({
   error,
   onRetry,
 }: SessionCheckProps) {
-  const message = error && getErrorMessage(error)
+  // Kept while the check runs again, so that the pressed button stays, and the focus
+  // with it. The number makes a screen reader read out the same message again
+  const [last, setLast] = useState({ error, number: 0 })
+  if (error && error !== last.error) {
+    setLast({ error, number: last.number + 1 })
+  }
+  const message = last.error && getErrorMessage(last.error)
   const place = isAccessScreen && pagePlaces.status
   if (!message) {
     return (
@@ -34,8 +42,13 @@ export function SessionCheck({
   }
   return (
     <div className={cn("space-y-6", place)}>
-      <FormNotice>{message}</FormNotice>
-      <Button size="touch" className="w-full" onClick={onRetry}>
+      <FormNotice key={last.number}>{message}</FormNotice>
+      <Button
+        size="touch"
+        className="w-full"
+        isLoading={!error}
+        onClick={onRetry}
+      >
         Try again
       </Button>
     </div>

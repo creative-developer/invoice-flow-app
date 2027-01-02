@@ -301,6 +301,26 @@ test("a reset is reported as done even if signing out afterwards fails", async (
   await expect(heading(page, newPerson.name)).toBeVisible()
 })
 
+test("a reset is reported soon even if signing out afterwards takes long", async ({
+  page,
+  newPerson,
+}) => {
+  await signUp(page, newPerson)
+  const link = await getResetLink(page, newPerson.email)
+  // Never answered
+  await page.route(`${API_URL}/**/sign-out`, () => {})
+  await page.goto(link)
+  const back = page.getByRole("link", { name: "Back to sign in" })
+  await expect(back).toBeVisible()
+  const sent = page.waitForRequest(`${API_URL}/**/sign-out`)
+  await saveNewPassword(page, NEW_PASSWORD)
+  await sent
+  await expect(back).toBeHidden()
+
+  await expect(page).toHaveURL("/sign-in")
+  await expect(page.getByRole("status")).toHaveText(DONE)
+})
+
 test("after a failed sign-out the person signs in with the new password", async ({
   page,
   newPerson,

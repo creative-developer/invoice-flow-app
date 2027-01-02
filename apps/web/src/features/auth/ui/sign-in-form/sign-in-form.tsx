@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useId, useState } from "react"
 
 import { cn } from "@shared/lib/utils"
 import { CheckboxRow } from "@shared/ui/checkbox-row"
@@ -8,6 +8,7 @@ import { Field } from "@shared/ui/field"
 
 import { getSignInRecord } from "../../model/helpers/sign-in-record"
 import { useSignInForm } from "../../model/hooks/use-sign-in-form"
+import { useTitleFocus } from "../../model/hooks/use-title-focus"
 import { AccessLink, OtherPageLink } from "../access-link"
 import { AccessForm, FormPage, SubmitButton } from "../form-page"
 import { withLinks } from "../with-links"
@@ -18,17 +19,26 @@ export function SignInForm() {
   const { errors } = form.formState
   // Kept, because the record is cleared before the next page has loaded
   const [reason] = useState(() => getSignInRecord()?.reason)
+  const noticeId = useId()
+  // With the focus on the title, a screen reader reads out the notice that describes it
+  const titleRef = useTitleFocus(Boolean(reason))
   const isRefused = errors.password?.type === "wrong_email_or_password"
   const getEmail = () => form.getValues("email")
 
   return (
-    <FormPage place="signIn" title="Sign in" text="Continue to your workspace.">
+    <FormPage
+      place="signIn"
+      title="Sign in"
+      titleRef={titleRef}
+      titleNoteId={reason && noticeId}
+      text="Continue to your workspace."
+    >
       <AccessForm
         onSubmit={handleSubmit}
         // This error makes the page 24 px longer, and nothing above it moves
         className={cn(isRefused && "-mb-6")}
         error={withLinks(errors.root?.api?.message, getEmail)}
-        notice={reason && <SignInNotice reason={reason} />}
+        notice={reason && <SignInNotice id={noticeId} reason={reason} />}
       >
         <Field
           label="Email address"

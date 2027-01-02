@@ -81,7 +81,6 @@ apps/web/
 │       │   └── error-messages.ts
 │       ├── config/           # settings, such as the support address
 │       ├── ui/               # shadcn/ui
-│       ├── hooks/
 │       └── lib/
 ├── e2e/                      # Playwright tests
 ├── eslint/fsd-boundaries.mjs
@@ -142,7 +141,7 @@ Zod drops unknown fields, so a new field in an answer breaks nothing. A new valu
 
 ### Texts
 
-[`src/shared/api/error-messages.ts`](../src/shared/api/error-messages.ts) holds one general text for each code. The type makes a new code fail `pnpm typecheck` until it has a text. A feature can pass `getErrorMessage` its own texts as the second argument; `formatWait` turns `retry_after` into words for them. A toast takes the same text on two lines from `getErrorLines`. Words that become links are in `linkWords`: build a message from them, and a new wording keeps its link. A text that a screen also shows without an error, such as `LINK_EXPIRED`, is exported from there.
+[`src/shared/api/error-messages.ts`](../src/shared/api/error-messages.ts) holds one general text for each code. The type makes a new code fail `pnpm typecheck` until it has a text. A feature can pass `getErrorMessage` its own texts as the second argument; `formatWait` turns `retry_after` into words for them. A toast takes the same text on two lines from `getErrorLines`. Words that become links are in `linkWords`: build a message from them, and a new wording keeps its link. A text that a screen also shows without an error, such as `LINK_EXPIRED` or `SESSION_ENDED`, is exported from there.
 
 One text is not from there: a failed sign-out always says "Could not sign you out. Please try again.", whatever the reason, as #58 decided.
 
@@ -186,25 +185,27 @@ A full page load clears memory, so what the sign-in page needs to know travels i
 | Reason | Who saves it | After signing in |
 | --- | --- | --- |
 | `session_ended` | `SignedInOnly` | The same person returns to their page, anyone else goes to `/` |
-| `confirmation_link` | The confirmation page, for a guest: this tab has not shown it to a signed-in person | Returns to the link, whoever it is |
+| `confirmation_link` | The confirmation page, while the link can still be used. Not after "Email confirmed" or a dead link | Returns to the link, whoever it is |
 | `password_reset` | The form for a new password | Goes to `/` |
 
 - Call `saveSignInRecord`, then `leaveTo("/sign-in")`.
 - `takeReturnAddress` gives the way back and clears the record. It accepts only an address inside the app. After an ended session the sign-in form loads the sign-in page once more, and `GuestsOnly` there finds out who has signed in. So a failed read is repeated, and the way back is not lost.
-- After a reset, `password_reset` is saved when the sign-out call has ended, whether it worked or not, because signing out from the app clears the record. If it failed, `hasOldSession` says so: the old access token still works for up to 10 minutes, and without this `GuestsOnly` would send the person into the app instead of telling them that the password has changed.
+- After a reset, `password_reset` is saved at once, before the sign-out call, so that the person learns of the new password even if they leave meanwhile. The page waits for that call for 3 seconds at most. Until it has worked, `oldSessionSince` stands in the record: the old access token still works for up to 10 minutes, and without this `GuestsOnly` would send the person into the app instead of telling them that the password has changed. It counts for those 10 minutes, or until someone signs in in another tab.
+- A confirmation link for another account, or one that got no answer, is not finished. If the session goes, the next person to sign in returns to it, because they may be its holder.
 - Signing up and signing out clear the record too. A failed sign-out does not.
-- A guest who opens a page of the app without a reason sees an ordinary sign-in page and then goes to `/`. To tell them from a person whose session ended while the page was closed, the tab also remembers whom it shows, at which address and when.
-- A sign-out leaves its time in `localStorage`, for tabs that miss the message about it. A session that was seen before that time did not end by itself, so there is no notice.
-- When a page shows a signed-in person, it clears an old record, except after a reset with `hasOldSession`.
+- A guest who opens a page of the app without a reason sees an ordinary sign-in page and then goes to `/`. To tell them from a person whose session ended while the page was closed, the tab also remembers whom it shows and when.
+- A sign-in and a sign-out leave their time in `localStorage`, for tabs that miss the message about it. A session that was seen before a sign-out did not end by itself, so there is no notice.
+- When a page shows a signed-in person, it clears an old record, except after a reset while the old session counts.
+- While the page is leaving (`isLeaving`), the guards write nothing: a late answer is about a session that is over, and the record is already for the next page.
 - The return address can hold the token of a link. Never log the record or put it into the address of another page. For the same reason [`next.config.ts`](../next.config.ts) tells the browser to send only the origin as the referrer, and keeps the addresses of the links out of the output of `next dev`.
 
 While we do not know, the page shows loading. If the API does not answer, it shows the error and a retry button. **A signed-in person never sees the sign-in or sign-up form, not even for a moment.**
 
-Two components in `features/auth` do this.
+Two guards in `features/auth` do this, and both show `SessionCheck` until they know.
 
 - [`SignedInOnly`](../src/features/auth/ui/session-guards/signed-in-only.tsx) also reloads the page when it notices that someone else has signed in. A failed check in the background does not close a page that is already open. The page of an emailed link gives it a `signInReason`, so that a guest returns to the link.
 - [`GuestsOnly`](../src/features/auth/ui/session-guards/guests-only.tsx) keeps the form on the page once it knows that this is a guest, so that a later check does not lose what they typed.
-- [`SessionCheck`](../src/features/auth/ui/session-guards/session-check.tsx) is what both show until they know: loading, or the error with "Try again". The frame around it, such as `AccessLayout`, comes from the route's layout.
+- [`SessionCheck`](../src/features/auth/ui/session-guards/session-check.tsx) shows loading, or the error with "Try again", which stays while the check runs again. The frame around it, such as `AccessLayout`, comes from the route's layout.
 
 They hide the interface, they do not protect data. Only the API does that.
 
@@ -270,7 +271,7 @@ The component, such as [`SignUpForm`](../src/features/auth/ui/sign-up-form/sign-
 - After an action, the feature that ran it refreshes the reads it changed, using the generated key functions.
 - **The email confirmation link is used without a button, once we know that a person is signed in.** A guest signs in first and comes back to it. It works once, and React runs effects twice in development, so [`use-confirm-email.ts`](../src/features/auth/model/hooks/use-confirm-email.ts) sends it only once. After success it refreshes the current person. After `link_expired` it reads them again too, because only they tell a used link from an expired one. A link for another account is refused with `link_for_another_account` and keeps working for its holder.
 - [`ConfirmEmailReminder`](../src/features/auth/ui/confirm-email-reminder/confirm-email-reminder.tsx) stands once, in the layout of the signed-in pages. Closed, it is back on the next page load, so do not put it on a screen: there it would come back with every page. The layout keeps room for it at the end of the page, so that it covers nothing for good. After "Sent." and "Too many attempts." it has no "Send again", and the toast itself takes the focus of the button that is gone. After any other failure the button stays.
-- Known limit: the generated check accepts only Latin email addresses, while the API also accepts addresses such as `анна@почта.рф`.
+- The forms check an email with [`email-schema.ts`](../src/features/auth/model/schemas/email-schema.ts), because the generated check refuses addresses that the API takes, such as `o&m@example.com`. Known limit: both accept only Latin addresses, while the API also accepts addresses such as `анна@почта.рф`.
 
 ### Slots
 
@@ -350,7 +351,7 @@ Vitest is set up in [`vitest.config.mts`](../vitest.config.mts) and [`vitest.set
 
 Render a component that calls the API with `renderWithApi` from [`src/shared/api/test-render.tsx`](../src/shared/api/test-render.tsx).
 
-Playwright is set up in [`playwright.config.ts`](../playwright.config.ts). Each run builds the web app and starts its own API on a new database, so it needs only `make services`. The tests are in `e2e/`, and import `test` from [`e2e/support/test.ts`](../e2e/support/test.ts): it gives each test an IP address of its own, because the API limits sign-ups from one address, and a person whose email no other test uses.
+Playwright is set up in [`playwright.config.ts`](../playwright.config.ts). Each run builds the web app and starts its own API on a new database, so it needs `make services`, the root `.env` for the connection to the database server, which must be on this machine, and once `pnpm exec playwright install chromium`. The tests are in `e2e/`, and import `test` from [`e2e/support/test.ts`](../e2e/support/test.ts): it gives each test an IP address of its own, because the API limits sign-ups from one address, and a person whose email no other test uses.
 
 These session scenarios belong there:
 

@@ -4,6 +4,7 @@ import { Link2Off } from "lucide-react"
 import { useId, useState } from "react"
 
 import { LINK_EXPIRED } from "@shared/api/error-messages"
+import { cn } from "@shared/lib/utils"
 import { Button } from "@shared/ui/button"
 import { Field } from "@shared/ui/field"
 
@@ -21,7 +22,7 @@ type ResetPasswordProps = {
 
 // The form, or what to do when the link is dead
 export function ResetPassword({ token }: ResetPasswordProps) {
-  const { form, handleSubmit, isPending, isLinkDead } =
+  const { form, handleSubmit, isPending, isDone, isLinkDead } =
     useResetPasswordForm(token)
   const [isRequesting, setIsRequesting] = useState(false)
   const textId = useId()
@@ -82,7 +83,8 @@ export function ResetPassword({ token }: ResetPasswordProps) {
           href="/sign-in"
           getEmail={getCarriedEmail}
           look="quietButton"
-          className="mt-3"
+          // Once the password is changed, the page goes there by itself
+          className={cn("mt-3", isDone && "invisible")}
         >
           Back to sign in
         </AccessLink>

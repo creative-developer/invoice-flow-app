@@ -197,6 +197,37 @@ test("a link for another account confirms nothing and still works for its holder
   await other.close()
 })
 
+test("after a link for another account its holder signs in, and it confirms the email", async ({
+  page,
+  context,
+  newPerson,
+}) => {
+  const boris = {
+    ...newPerson,
+    name: "Boris Lane",
+    email: newPerson.email.replace("anna", "boris"),
+  }
+  await signUp(page, newPerson)
+  const link = await getLink(newPerson)
+  await signOut(page)
+  await signUp(page, boris)
+  await page.goto(link)
+  await expect(
+    heading(page, "This link is for a different account")
+  ).toBeVisible()
+
+  const other = await context.newPage()
+  await other.goto("/")
+  await signOut(other)
+  await expect(page).toHaveURL("/sign-in")
+  await expect(page.getByRole("status")).toHaveText(SIGN_IN_TO_CONFIRM)
+
+  await fillInSignIn(page, newPerson)
+  await pressSignIn(page)
+  await expect(heading(page, "Email confirmed")).toBeVisible()
+  expect(await hasConfirmedEmail(context)).toBe(true)
+})
+
 test("a stranger who signs up with Anna's email does not get it confirmed when Anna opens the link", async ({
   page,
   browser,

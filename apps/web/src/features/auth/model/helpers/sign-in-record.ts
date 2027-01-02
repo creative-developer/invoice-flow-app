@@ -1,6 +1,6 @@
 import * as z from "zod"
 
-import { hasSignedOutSince } from "@shared/api/session"
+import { hasSignedInSince, hasSignedOutSince } from "@shared/api/session"
 
 // What the sign-in page needs to know after a full page load, which clears memory.
 // In sessionStorage, so each tab has its own. `returnTo` can hold the token of an
@@ -18,31 +18,30 @@ const signInRecordSchema = z.discriminatedUnion("reason", [
   z.object({ reason: z.literal("confirmation_link"), returnTo: z.string() }),
   z.object({
     reason: z.literal("password_reset"),
-    // Signing out failed after the reset. The old access token works for up to 10
-    // more minutes, so the API still answers who the person is
-    hasOldSession: z.boolean().optional(),
+    // Set until signing out after the reset has worked. The old access token works
+    // for up to 10 more minutes, so the API still answers who the person is
+    oldSessionSince: z.number().optional(),
   }),
 ])
 
 export type SignInRecord = z.infer<typeof signInRecordSchema>
 
 const RECORD = "sign-in-record"
-// Whom this tab shows, where and when. Apart from the record, because it is there while
-// the person is signed in, and outlives a reload: the session can end while the page is
-// closed. The address can hold the token of a link too
+// Whom this tab shows, and when. Apart from the record, because it is there while the
+// person is signed in, and outlives a reload: the session can end while the page is closed
 const SHOWN_PERSON = "shown-person"
-const shownPersonSchema = z.object({
-  id: z.string(),
-  address: z.string(),
-  at: z.number(),
-})
+const shownPersonSchema = z.object({ id: z.string(), at: z.number() })
+// The address of a confirmation link that has nothing left to do. Holds its token
+const FINISHED_LINK = "finished-link"
+
+const OLD_SESSION_LIFE = 10 * 60 * 1000
 
 export const getCurrentAddress = () =>
   window.location.pathname + window.location.search + window.location.hash
 
-// Call it before `leaveTo("/sign-in")`
+// Call it before `leaveTo("/sign-in")`. The tab shows nobody from now on
 export function saveSignInRecord(record: SignInRecord) {
-  sessionStorage.removeItem(SHOWN_PERSON)
+  clearSignInRecord()
   sessionStorage.setItem(RECORD, JSON.stringify(record))
 }
 
@@ -64,15 +63,24 @@ export function getSignInRecord(): SignInRecord | null {
   return isOutOfDate ? null : record
 }
 
+// Also forgets whom the tab shows
 export function clearSignInRecord() {
   sessionStorage.removeItem(SHOWN_PERSON)
+  sessionStorage.removeItem(FINISHED_LINK)
   sessionStorage.removeItem(RECORD)
 }
 
 // The person counts as a guest: the reset has ended the session
 export function hasOldSession() {
   const record = getSignInRecord()
-  return record?.reason === "password_reset" && record.hasOldSession === true
+  if (record?.reason !== "password_reset") return false
+  const { oldSessionSince } = record
+  return (
+    oldSessionSince !== undefined &&
+    Date.now() < oldSessionSince + OLD_SESSION_LIFE &&
+    // In another tab, whose message this one has missed
+    !hasSignedInSince(oldSessionSince)
+  )
 }
 
 // Someone has signed in or out in another tab, so the session is not the old one
@@ -85,17 +93,18 @@ export function rememberShownPerson(id: string, at: number) {
   // Signed in, perhaps in another tab, the person needs no reason to sign in. After a
   // reset they still do
   if (!hasOldSession()) sessionStorage.removeItem(RECORD)
-  sessionStorage.setItem(
-    SHOWN_PERSON,
-    JSON.stringify({ id, address: getCurrentAddress(), at })
-  )
+  sessionStorage.setItem(SHOWN_PERSON, JSON.stringify({ id, at }))
 }
 
 const getShownPerson = () => readStored(SHOWN_PERSON, shownPersonSchema)
 
-// Whether this tab has shown a signed-in person at this very address
-export const hasShownPersonHere = () =>
-  getShownPerson()?.address === getCurrentAddress()
+// The email is confirmed, or the link is dead: nobody has to return to this address. A
+// link for another account is not finished, its holder can still sign in and use it
+export const rememberFinishedLink = () =>
+  sessionStorage.setItem(FINISHED_LINK, getCurrentAddress())
+
+export const isLinkFinished = () =>
+  sessionStorage.getItem(FINISHED_LINK) === getCurrentAddress()
 
 // A guest whom this tab has not shown signed in has no session that could end
 export function saveEndedSession() {

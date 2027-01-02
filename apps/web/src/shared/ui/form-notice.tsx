@@ -21,13 +21,19 @@ const looks = {
   },
 }
 
-type FormNoticeProps = { tone?: keyof typeof looks; children: ReactNode }
+type FormNoticeProps = {
+  tone?: keyof typeof looks
+  // Lets something else be described by it
+  id?: string
+  children: ReactNode
+}
 
 // A message about the whole form, above its fields
-export function FormNotice({ tone = "error", children }: FormNoticeProps) {
+export function FormNotice({ tone = "error", id, children }: FormNoticeProps) {
   const { className, iconClassName, Icon } = looks[tone]
   return (
     <div
+      id={id}
       role={tone === "error" ? "alert" : "status"}
       className={cn(
         "flex gap-2.5 rounded-[9px] px-4 py-3.5 type-body",

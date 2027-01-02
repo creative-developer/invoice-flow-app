@@ -100,6 +100,8 @@ test("stays until it is closed, and then stays away until the page loads again",
 
   await userEvent.click(screen.getByRole("button", { name: "Close" }))
   expect(queryToast()).toBeNull()
+  // The pressed button is gone, and a keyboard goes on from the page
+  expect(screen.getByRole("heading", { name: "A page" })).toHaveFocus()
   // Read again, the person still has no confirmed email
   returnToTab()
   await waitFor(() => expect(reads).toBe(2))

@@ -30,12 +30,14 @@ export default defineConfig({
       env: {
         E2E_DATABASE: DATABASE,
         E2E_API_PORT: String(API_PORT),
+        // start_api.py keeps the API from reading .env, so all it needs is here
+        PROJECT_NAME: "Invoice App",
         FASTAPI_ENV: "development",
         FRONTEND_HOST: WEB_URL,
         CLIENT_IP_HEADER,
-        // Only for this API. The one in .env can be the placeholder of .env.example
+        // Only for this API
         SECRET_KEY: "browser-tests-only-not-a-secret-0123456789",
-        // Mailpit, whatever .env says: tests must not send real mail
+        // Mailpit: tests must not send real mail
         SMTP_HOST: "localhost",
         SMTP_PORT: "1025",
         SMTP_TLS: "false",

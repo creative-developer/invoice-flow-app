@@ -20,6 +20,21 @@ import {
 } from "../schemas/reset-password-schema"
 import { useSingleSend } from "./use-single-send"
 
+// The person waits for it, and the password is changed whatever comes of it
+const SIGN_OUT_LIMIT = 3000
+
+// Whether it has worked in time. The wait for the turn among the tabs counts too
+const signOutInTime = () =>
+  Promise.race([
+    signOut().then(
+      () => true,
+      () => false
+    ),
+    new Promise<false>((resolve) => {
+      setTimeout(() => resolve(false), SIGN_OUT_LIMIT)
+    }),
+  ])
+
 const isLinkExpired = (error: Error | null) =>
   hasErrorCode(error, "link_expired")
 
@@ -35,14 +50,15 @@ export function useResetPasswordForm(token: string | undefined) {
   const reset = useResetPassword({
     mutation: {
       // The reset has ended every session, but the cookies are still here. Signing
-      // out clears them in turn with the other tabs. The password is changed even
-      // if that fails
+      // out clears them in turn with the other tabs. The record comes first: the
+      // password is changed even if that fails, or the person leaves meanwhile
       onSuccess: async () => {
-        const hasOldSession = await signOut().then(
-          () => false,
-          () => true
-        )
-        saveSignInRecord({ reason: "password_reset", hasOldSession })
+        saveSignInRecord({
+          reason: "password_reset",
+          oldSessionSince: Date.now(),
+        })
+        if (await signOutInTime())
+          saveSignInRecord({ reason: "password_reset" })
         leaveTo("/sign-in")
       },
       onError: (error) => {
@@ -69,6 +85,7 @@ export function useResetPasswordForm(token: string | undefined) {
     handleSubmit,
     // Until the next page has loaded
     isPending: reset.isPending || reset.isSuccess,
+    isDone: reset.isSuccess,
     // The API can tell only when the new password is submitted
     isLinkDead: !token || isLinkExpired(reset.error),
   }
