@@ -1,20 +1,14 @@
-import { Geist_Mono, Manrope, IBM_Plex_Sans } from "next/font/google"
+import type { Metadata } from "next"
+import { Inter } from "next/font/google"
 
 import "@app/styles/globals.css"
-import { ThemeProvider } from "@app/providers/theme-provider"
-import { cn } from "@shared/lib/utils"
+import { QueryProvider } from "@app/providers/query-provider"
 
-const ibmPlexSansHeading = IBM_Plex_Sans({
-  subsets: ["latin"],
-  variable: "--font-heading",
-})
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" })
 
-const manrope = Manrope({ subsets: ["latin"], variable: "--font-sans" })
-
-const fontMono = Geist_Mono({
-  subsets: ["latin"],
-  variable: "--font-mono",
-})
+export const metadata: Metadata = {
+  title: { default: "InvoiceFlow", template: "%s · InvoiceFlow" },
+}
 
 export default function RootLayout({
   children,
@@ -22,19 +16,9 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html
-      lang="en"
-      suppressHydrationWarning
-      className={cn(
-        "antialiased",
-        fontMono.variable,
-        "font-sans",
-        manrope.variable,
-        ibmPlexSansHeading.variable
-      )}
-    >
+    <html lang="en" className={`${inter.variable} antialiased`}>
       <body>
-        <ThemeProvider>{children}</ThemeProvider>
+        <QueryProvider>{children}</QueryProvider>
       </body>
     </html>
   )

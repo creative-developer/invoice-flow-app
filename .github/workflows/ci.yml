@@ -73,6 +73,42 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
+  web-e2e:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: apps/web/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+      - run: |
+          cp .env.example .env
+          # The API warns about the placeholder
+          sed -i 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=browser-tests-only/' .env
+      - run: make services
+      - run: uv sync --locked
+        working-directory: apps/api
+      - run: pnpm install --frozen-lockfile
+        working-directory: apps/web
+      - run: pnpm exec playwright install --with-deps chromium
+        working-directory: apps/web
+      - run: make test-e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report/
+          retention-days: 7
+
   contract:
     name: API contract is up to date
     runs-on: ubuntu-latest

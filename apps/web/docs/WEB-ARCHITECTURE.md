@@ -2,9 +2,7 @@
 
 How the code in `apps/web` is organised and how data travels between the API and the screen. It follows Feature-Sliced Design (FSD); Next.js does the routing. Domain terms come from the [glossary](../../../GLOSSARY.md).
 
-**The code listings are temporary.** They were tested together in a throwaway copy of the app, against the real API and in a real browser. The pull request that adds a file to the project replaces its listing here with a link.
-
-What the screens look like and say is not decided here: see [Design the sign-up, sign-in and password recovery screens](https://github.com/creative-developer/invoice-flow-app/issues/26). Texts and markup in the listings are placeholders for that ticket.
+How the screens look is decided in the Pencil file ([Appearance](#appearance)), and what the access screens say in [#58](https://github.com/creative-developer/invoice-flow-app/issues/58).
 
 ## 1. How it fits together
 
@@ -43,7 +41,7 @@ app  →  screens  →  widgets  →  features  →  entities  →  shared
 | --- | --- | --- |
 | `app` | What the whole app needs: providers and global styles | `QueryProvider` |
 | `screens` | A page put together from ready components | `sign-in` |
-| `widgets` | A large block used on several screens | an app header |
+| `widgets` | A large block used on several screens | `app-layout`, the frame of the signed-in pages |
 | `features` | A topic in full: forms, logic, interface | `auth` |
 | `entities` | Reading one domain concept, and its type | `current-person` |
 | `shared` | Code that knows nothing of the domain, and the API client | `Button`, `http-client.ts` |
@@ -71,6 +69,7 @@ apps/web/
 │   │   ├── providers/
 │   │   └── styles/globals.css
 │   ├── screens/
+│   ├── widgets/              # access-layout and app-layout: the frames of the pages
 │   ├── features/
 │   ├── entities/
 │   └── shared/
@@ -80,9 +79,10 @@ apps/web/
 │       │   ├── session.ts
 │       │   ├── query-client.ts
 │       │   └── error-messages.ts
+│       ├── config/           # settings, such as the support address
 │       ├── ui/               # shadcn/ui
-│       ├── hooks/
 │       └── lib/
+├── e2e/                      # Playwright tests
 ├── eslint/fsd-boundaries.mjs
 └── orval.config.ts
 ```
@@ -93,42 +93,18 @@ Each layer has an alias in `tsconfig.json`: `@app/*` is `./src/app/*`, and the s
 
 A slice is divided into `ui/` (components), `api/` (reads), `model/` (hooks, schemas, helpers, types). Create a folder, a slice or a layer when the first file needs it.
 
+### Appearance
+
+The Pencil file `design/InvoiceFlow-v2-1.pen` decides how everything looks. Take sizes, colors and icons from its frames, not from a component that is already there.
+
+- [`globals.css`](../src/app/styles/globals.css) holds the design's theme colors under their names there, and its text styles as classes, such as `type-body-strong`. A `type-…` class sets the size, weight, line height and letter spacing together, so a component adds none of these to it: a style that is missing becomes a class there. The one exception is the text of a field on iOS, which is 16px, because Safari zooms the page into a field with smaller text. Tailwind's own radius scale matches the design; other radii are written out, such as `rounded-[7px]`.
+- `shared/ui` holds the parts: button with its states, field, checkbox row, form notice, status icon, dialog, toast, close button, skeleton, logo. Give a button `isLoading` while its request runs: it shows the loader, cannot be pressed and keeps the focus.
+- [`AccessLayout`](../src/widgets/access-layout/ui/access-layout.tsx) puts the dark panel beside the form from 1024 px. The panel is decoration, hidden from screen readers, and is scaled as one picture. Its headline is text in Geist, the only use of that font, in the style `type-display`. Its pixels are units of the picture, so it grows and shrinks with it.
+- [`AppLayout`](../src/widgets/app-layout/ui/app-layout.tsx) is the frame of the signed-in pages: the logo, the guard and the reminder to confirm the email.
+
 ## 4. The generated client
 
-`make openapi` exports the contract and runs `pnpm generate:api`, which runs Orval:
-
-```ts
-import { defineConfig } from "orval"
-
-const generated = "src/shared/api/generated"
-
-export default defineConfig({
-  api: {
-    input: { target: "../api/openapi.json" },
-    output: {
-      mode: "tags-split",
-      target: `${generated}/endpoints`,
-      // Zod schemas instead of plain types; the types are inferred from them
-      schemas: { path: `${generated}/model`, type: "zod" },
-      client: "react-query",
-      // Only the shape of the generated calls. axios sends the requests; with
-      // "axios" here Orval 8.55 would not pass the response schema
-      httpClient: "fetch",
-      clean: true,
-      override: {
-        mutator: { path: "src/shared/api/http-client.ts", name: "httpClient" },
-        // Passes the response schema to httpClient, which checks the answer
-        includeSchemaInArguments: true,
-        fetch: {
-          runtimeValidation: true,
-          // Hooks return the body itself, not { data, status, headers }
-          includeHttpResponseReturnType: false,
-        },
-      },
-    },
-  },
-})
-```
+`make openapi` exports the contract and runs `pnpm generate:api`, which runs Orval with [`orval.config.ts`](../orval.config.ts). An Orval warning fails the command.
 
 - **Every API route answers with a named model.** Orval passes the response schema on only for a named one. Today only `health_check` breaks this rule, and the web app does not call it.
 - Commit `openapi.json` and the generated code together with the API change.
@@ -140,157 +116,7 @@ export default defineConfig({
 
 ### The HTTP client
 
-```ts
-// src/shared/api/http-client.ts
-import axios, { AxiosError, CanceledError, isAxiosError, isCancel } from "axios"
-import type { ZodError, ZodType } from "zod"
-
-import { ErrorResponse } from "./generated/model"
-import { announceSessionChange, isLeaving, withSessionLock } from "./session"
-
-declare module "axios" {
-  interface AxiosRequestConfig {
-    // Answer 401 as it is, without renewing the session
-    skipRefresh?: boolean
-  }
-}
-
-const baseConfig = {
-  baseURL: process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000",
-  // The session is only in cookies, and the API is on another origin
-  withCredentials: true,
-  timeout: 10_000,
-  // Lets us tell a timeout from an aborted request
-  transitional: { clarifyTimeoutError: true },
-}
-
-const REFRESH_URL = "/api/v1/auth/refresh"
-
-// These set or clear the session cookies
-const CHANGES_SESSION = new Set([
-  "/api/v1/auth/sign-in",
-  "/api/v1/auth/sign-up",
-  "/api/v1/auth/sign-out",
-])
-
-const api = axios.create(baseConfig)
-
-export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    readonly body: ErrorResponse | null
-  ) {
-    super(body?.message ?? `HTTP ${status}`)
-    this.name = "ApiError"
-  }
-}
-
-// The API succeeded, but its answer does not match the contract
-export class InvalidResponseError extends Error {
-  constructor(
-    readonly url: string,
-    readonly issues: ZodError["issues"]
-  ) {
-    super("The API answer does not match the contract")
-    this.name = "InvalidResponseError"
-  }
-}
-
-// The browser gave us no answer: no connection, a timeout, or no CORS headers
-export class NetworkError extends Error {
-  constructor(readonly isTimeout: boolean) {
-    super("No answer from the API")
-    this.name = "NetworkError"
-  }
-}
-
-export const isCanceled = (error: unknown) => isCancel(error)
-
-export const isNotSignedIn = (error: unknown) =>
-  error instanceof ApiError &&
-  error.status === 401 &&
-  error.body?.code === "not_signed_in"
-
-// An axios error goes no further: its config holds the request, with a password
-function toClientError(error: unknown) {
-  if (isCancel(error) || !isAxiosError(error)) return error
-  if (!error.response) {
-    return new NetworkError(error.code === AxiosError.ETIMEDOUT)
-  }
-  const body = ErrorResponse.safeParse(error.response.data)
-  return new ApiError(error.response.status, body.success ? body.data : null)
-}
-
-let refreshing: Promise<unknown> | null = null
-
-// Requests that fail together wait for one refresh. Resolves to null or an error.
-// Sent past `api`, so that its own 401 does not start another refresh
-function refreshOnce() {
-  refreshing ??= withSessionLock(() =>
-    axios.post(REFRESH_URL, null, baseConfig).then(() => null, toClientError)
-  ).finally(() => {
-    refreshing = null
-  })
-  return refreshing
-}
-
-api.interceptors.response.use(undefined, async (error: unknown) => {
-  const clientError = toClientError(error)
-  const config = isAxiosError(error) ? error.config : undefined
-  // A wrong password is also a 401, but refreshing would not help
-  if (!config || config.skipRefresh || !isNotSignedIn(clientError)) {
-    throw clientError
-  }
-
-  const refreshError = await refreshOnce()
-  // Another person may have signed in meanwhile: do not repeat this for them
-  if (isLeaving() || config.signal?.aborted) throw new CanceledError()
-  if (refreshError) throw refreshError
-  return api.request({ ...config, skipRefresh: true })
-})
-
-type RequestOptions = {
-  method?: string
-  headers?: Record<string, string>
-  body?: unknown
-  signal?: AbortSignal
-  schema?: ZodType
-}
-
-async function send(
-  url: string,
-  { body, ...config }: Omit<RequestOptions, "schema">
-) {
-  if (!CHANGES_SESSION.has(url)) {
-    return api.request({ ...config, url, data: body })
-  }
-  // skipRefresh: a refresh would wait for the lock that we hold
-  const response = await withSessionLock(() =>
-    api.request({ ...config, url, data: body, skipRefresh: true })
-  )
-  announceSessionChange()
-  return response
-}
-
-export async function httpClient<T>(
-  url: string,
-  { schema, ...options }: RequestOptions = {}
-): Promise<T> {
-  const { data, status } = await send(url, options)
-
-  if (status === 204) return undefined as T
-  // A body without a schema cannot be checked: the API route needs a named model
-  if (!schema) throw new InvalidResponseError(url, [])
-
-  const result = schema.safeParse(data)
-  if (!result.success) throw new InvalidResponseError(url, result.error.issues)
-  return result.data as T
-}
-
-// Orval imports these two names into the generated code
-export type ErrorType<_Error> = Error
-export type BodyType<Body> = Body
-```
+[`src/shared/api/http-client.ts`](../src/shared/api/http-client.ts) sends every request. It renews the session, checks each answer against the contract and turns every failure into one of the errors in the table below. The generated functions call it; nothing else should.
 
 The browser calls the API directly, never through a Server Action or a route handler: the API refuses a request that changes data without our `Origin`, and the Next.js server does not send one.
 
@@ -298,52 +124,7 @@ Zod drops unknown fields, so a new field in an answer breaks nothing. A new valu
 
 ### Retries and failures
 
-```ts
-// src/shared/api/query-client.ts
-import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query"
-
-import {
-  ApiError,
-  InvalidResponseError,
-  NetworkError,
-  isNotSignedIn,
-} from "./http-client"
-import { reportSessionExpired } from "./session"
-
-// Two more attempts, after 1 and 2 seconds. After a timeout the person has already
-// waited long enough, so they decide
-function shouldRetry(failureCount: number, error: Error) {
-  const isTemporary =
-    (error instanceof NetworkError && !error.isTimeout) ||
-    (error instanceof ApiError && error.status >= 500)
-  return isTemporary && failureCount < 2
-}
-
-function reportError(error: Error) {
-  if (isNotSignedIn(error)) reportSessionExpired()
-  if (error instanceof InvalidResponseError) {
-    // Only the codes: the values may be personal
-    console.error(
-      "The API answer does not match the contract",
-      error.url,
-      error.issues.map((issue) => issue.code)
-    )
-  }
-}
-
-export function createQueryClient() {
-  return new QueryClient({
-    queryCache: new QueryCache({ onError: reportError }),
-    mutationCache: new MutationCache({ onError: reportError }),
-    defaultOptions: {
-      // "always": otherwise a request made offline waits silently for a connection
-      // instead of failing, and a mutation is sent later on its own
-      queries: { retry: shouldRetry, networkMode: "always" },
-      mutations: { retry: false, networkMode: "always" },
-    },
-  })
-}
-```
+[`src/shared/api/query-client.ts`](../src/shared/api/query-client.ts) decides what is repeated, reports the end of the session and logs an answer outside the contract, without its values.
 
 | What happened | Error | Is a read repeated? |
 | --- | --- | --- |
@@ -360,63 +141,11 @@ export function createQueryClient() {
 
 ### Texts
 
-`shared` holds one general text for each code. The type makes a new code fail `pnpm typecheck` until it has a text. A feature can pass its own texts as the second argument.
+[`src/shared/api/error-messages.ts`](../src/shared/api/error-messages.ts) holds one general text for each code. The type makes a new code fail `pnpm typecheck` until it has a text. A feature can pass `getErrorMessage` its own texts as the second argument; `formatWait` turns `retry_after` into words for them. A toast takes the same text on two lines from `getErrorLines`. Words that become links are in `linkWords`: build a message from them, and a new wording keeps its link. A text that a screen also shows without an error, such as `LINK_EXPIRED` or `SESSION_ENDED`, is exported from there.
 
-```ts
-// src/shared/api/error-messages.ts
-import type { ErrorCode, ErrorResponse } from "./generated/model"
-import { ApiError, NetworkError, isCanceled } from "./http-client"
+One text is not from there: a failed sign-out always says "Could not sign you out. Please try again.", whatever the reason, as #58 decided.
 
-type Messages = Record<ErrorCode, string | ((body: ErrorResponse) => string)>
-
-const GENERAL_MESSAGE = "Something went wrong. Please try again later."
-
-// 90 → "2 minutes", 86400 → "24 hours"
-function formatWait(seconds: number) {
-  const [value, unit] =
-    seconds < 3600 ? [seconds / 60, "minute"] : [seconds / 3600, "hour"]
-  return new Intl.NumberFormat("en", {
-    style: "unit",
-    unit,
-    unitDisplay: "long",
-  }).format(Math.ceil(value))
-}
-
-const messages: Messages = {
-  disposable_email: "Use a permanent email address.",
-  email_taken: "This email is already in use.",
-  foreign_origin: GENERAL_MESSAGE,
-  invalid_request: "Check the highlighted fields.",
-  link_expired: "This link has expired or has already been used.",
-  link_for_another_account: "This link is for a different account.",
-  not_signed_in: "Please sign in again.",
-  password_too_common: "This password is too common.",
-  password_too_long: "The password must have at most 128 characters.",
-  password_too_short: "The password must have at least 8 characters.",
-  too_many_attempts: ({ retry_after }) =>
-    retry_after === null
-      ? "Too many attempts. Please try again later."
-      : `Too many attempts. Try again in ${formatWait(retry_after)}.`,
-  wrong_current_password: "The current password is wrong.",
-  wrong_email_or_password: "Wrong email or password.",
-}
-
-// A feature can replace the general text for a code with its own.
-// null: nothing to show, because the request was canceled
-export function getErrorMessage(
-  error: Error,
-  ownMessages?: Partial<Messages>
-): string | null {
-  if (isCanceled(error)) return null
-  if (error instanceof NetworkError) {
-    return "Could not reach the server. Please try again."
-  }
-  if (!(error instanceof ApiError) || !error.body) return GENERAL_MESSAGE
-  const { code } = error.body
-  const message = ownMessages?.[code] ?? messages[code]
-  return typeof message === "string" ? message : message(error.body)
-}
-```
+The support address is in [`src/shared/config/support.ts`](../src/shared/config/support.ts). It is a placeholder until launch.
 
 The API's `message` is for developers and never reaches the screen.
 
@@ -432,77 +161,13 @@ Why it works this way: [ADR 0002](../../../docs/adr/0002-two-token-session.md).
 
 The API keeps two tokens in `HttpOnly` cookies, so no script can read them: an access token for 10 minutes and a refresh token that renews it. The client renews the session when a request gets `401 not_signed_in`, then repeats that request once.
 
-```ts
-// src/shared/api/session.ts
-// The session itself is in HttpOnly cookies, which all tabs share and no script
-// can read. This file keeps the tabs from getting in each other's way.
-
-const NAME = "session"
-const EXPIRED = "session-expired"
-
-let channel: BroadcastChannel | undefined
-let isLeavingPage = false
-
-// Created on first use: this file is also loaded on the server
-function getChannel() {
-  return (channel ??= new BroadcastChannel(NAME))
-}
-
-// Everything that sets or clears the session cookies takes turns across the tabs.
-// Otherwise a late answer to a refresh could undo a sign-out
-export async function withSessionLock<T>(action: () => Promise<T>): Promise<T> {
-  return navigator.locks.request(NAME, action)
-}
-
-// Tells the other tabs that someone signed in or out
-export function announceSessionChange() {
-  getChannel().postMessage(null)
-}
-
-// A full page load, so that nothing of the previous person stays in memory
-export function leaveTo(path: string) {
-  if (isLeavingPage) return
-  isLeavingPage = true
-  window.location.replace(path)
-}
-
-export function reloadPage() {
-  isLeavingPage = true
-  window.location.reload()
-}
-
-export const isLeaving = () => isLeavingPage
-
-export function reportSessionExpired() {
-  window.dispatchEvent(new Event(EXPIRED))
-}
-
-export function onSessionExpired(listener: () => void) {
-  window.addEventListener(EXPIRED, listener)
-  return () => window.removeEventListener(EXPIRED, listener)
-}
-
-// Reloads the page when it may show the wrong person
-export function watchSessionChange() {
-  const tabs = getChannel()
-  // The browser can bring back a page from its history as it was
-  const onPageShow = (event: PageTransitionEvent) => {
-    if (event.persisted) reloadPage()
-  }
-  tabs.addEventListener("message", reloadPage)
-  window.addEventListener("pageshow", onPageShow)
-  return () => {
-    tabs.removeEventListener("message", reloadPage)
-    window.removeEventListener("pageshow", onPageShow)
-  }
-}
-```
+[`src/shared/api/session.ts`](../src/shared/api/session.ts) keeps the tabs from getting in each other's way: the turns, the news of a sign-in or sign-out, and leaving a page.
 
 ### Rules
 
 1. **Signing in, signing up, signing out and renewing take turns across all tabs.** Without this, a late answer to a refresh brings back the cookies that sign-out has just cleared. The turn is taken in `http-client.ts`. A new API route that sets or clears the session cookies must be added to `CHANGES_SESSION`.
 2. **After sign-in, sign-up, sign-out and the end of a session, load the page anew** with `leaveTo`, never with the Next.js router. Memory is then empty, and nothing of the previous person can appear.
-3. **Other tabs reload at once** when someone signs in or out. When a person returns to a tab, it also checks again who is signed in.
+3. **Other tabs reload at once** when someone signs in or out. When a person returns to a tab, it also checks again who is signed in. A page that the browser keeps for its Back button is hidden when it is left, and loads anew when it is back.
 4. **If sign-out fails, the person stays**, with a message that does not vanish and a way to try again.
 5. **After a request that ends sessions without the lock, call sign-out too**: signing out on all devices, and resetting the password. It clears the cookies in turn. If that call fails, do not report the reset as failed. Signing out on the other devices is not such a request: this session goes on, so do not call sign-out after it.
 
@@ -515,105 +180,32 @@ export function watchSessionChange() {
 | `/confirm-email` | Opens | Goes to `/sign-in`, then back |
 | `/reset-password` | Opens | Opens |
 
-After signing in, the person returns to the page they were sent from, but only to an address inside the app. If their session ended and someone else signs in, they go to `/`. Never put the token of a link into the address of `/sign-in`.
+A full page load clears memory, so what the sign-in page needs to know travels in a small record in the tab's `sessionStorage`: [`sign-in-record.ts`](../src/features/auth/model/helpers/sign-in-record.ts). It says why the person is there, and the sign-in form shows the text for that reason.
+
+| Reason | Who saves it | After signing in |
+| --- | --- | --- |
+| `session_ended` | `SignedInOnly` | The same person returns to their page, anyone else goes to `/` |
+| `confirmation_link` | The confirmation page, while the link can still be used. Not after "Email confirmed" or a dead link | Returns to the link, whoever it is |
+| `password_reset` | The form for a new password | Goes to `/` |
+
+- Call `saveSignInRecord`, then `leaveTo("/sign-in")`.
+- `takeReturnAddress` gives the way back and clears the record. It accepts only an address inside the app. After an ended session the sign-in form loads the sign-in page once more, and `GuestsOnly` there finds out who has signed in. So a failed read is repeated, and the way back is not lost.
+- After a reset, `password_reset` is saved at once, before the sign-out call, so that the person learns of the new password even if they leave meanwhile. The page waits for that call for 3 seconds at most. Until it has worked, `oldSessionSince` stands in the record: the old access token still works for up to 10 minutes, and without this `GuestsOnly` would send the person into the app instead of telling them that the password has changed. It counts for those 10 minutes, or until someone signs in in another tab.
+- A confirmation link for another account, or one that got no answer, is not finished. If the session goes, the next person to sign in returns to it, because they may be its holder.
+- Signing up and signing out clear the record too. A failed sign-out does not.
+- A guest who opens a page of the app without a reason sees an ordinary sign-in page and then goes to `/`. To tell them from a person whose session ended while the page was closed, the tab also remembers whom it shows and when.
+- A sign-in and a sign-out leave their time in `localStorage`, for tabs that miss the message about it. A session that was seen before a sign-out did not end by itself, so there is no notice.
+- When a page shows a signed-in person, it clears an old record, except after a reset while the old session counts.
+- While the page is leaving (`isLeaving`), the guards write nothing: a late answer is about a session that is over, and the record is already for the next page.
+- The return address can hold the token of a link. Never log the record or put it into the address of another page. For the same reason [`next.config.ts`](../next.config.ts) tells the browser to send only the origin as the referrer, and keeps the addresses of the links out of the output of `next dev`.
 
 While we do not know, the page shows loading. If the API does not answer, it shows the error and a retry button. **A signed-in person never sees the sign-in or sign-up form, not even for a moment.**
 
-Two components in `features/auth` do this:
+Two guards in `features/auth` do this, and both show `SessionCheck` until they know.
 
-```tsx
-// src/features/auth/ui/session-guards/signed-in-only.tsx
-"use client"
-
-import { useEffect, useRef, type ReactNode } from "react"
-
-import { useCurrentPerson } from "@entities/current-person"
-import { isNotSignedIn } from "@shared/api/http-client"
-import {
-  leaveTo,
-  onSessionExpired,
-  reloadPage,
-  watchSessionChange,
-} from "@shared/api/session"
-
-import { SessionCheck } from "./session-check"
-
-export function SignedInOnly({ children }: { children: ReactNode }) {
-  const { data: person, error, refetch } = useCurrentPerson()
-  const shownPersonId = useRef<string>(undefined)
-
-  useEffect(() => watchSessionChange(), [])
-  useEffect(() => onSessionExpired(() => leaveTo("/sign-in")), [])
-
-  // The query runs again when the person returns to the tab. If a message from
-  // another tab was lost, this still notices that someone else has signed in
-  useEffect(() => {
-    if (!person) return
-    shownPersonId.current ??= person.id
-    if (shownPersonId.current !== person.id) reloadPage()
-  }, [person])
-
-  // A failed check in the background does not close a page that is already open
-  if (person) return children
-  // On a 401 the page is already leaving for /sign-in
-  const shownError = isNotSignedIn(error) ? null : error
-  return <SessionCheck error={shownError} onRetry={() => void refetch()} />
-}
-```
-
-```tsx
-// src/features/auth/ui/session-guards/guests-only.tsx
-"use client"
-
-import { useEffect, useState, type ReactNode } from "react"
-
-import { useCurrentPerson } from "@entities/current-person"
-import { isNotSignedIn } from "@shared/api/http-client"
-import { leaveTo, watchSessionChange } from "@shared/api/session"
-
-import { SessionCheck } from "./session-check"
-
-export function GuestsOnly({ children }: { children: ReactNode }) {
-  const { data: person, error, refetch } = useCurrentPerson()
-  // Remembered, because the query is "pending" again each time it repeats, and
-  // removing the form would lose what the person has typed
-  const [isGuest, setIsGuest] = useState(false)
-  if (!isGuest && isNotSignedIn(error)) setIsGuest(true)
-
-  useEffect(() => watchSessionChange(), [])
-  useEffect(() => {
-    if (person) leaveTo("/")
-  }, [person])
-
-  if (isGuest && !person) return children
-  return <SessionCheck error={error} onRetry={() => void refetch()} />
-}
-```
-
-```tsx
-// src/features/auth/ui/session-guards/session-check.tsx
-import { getErrorMessage } from "@shared/api/error-messages"
-import { Button } from "@shared/ui/button"
-import { Skeleton } from "@shared/ui/skeleton"
-
-type SessionCheckProps = {
-  // null while we wait
-  error: Error | null
-  onRetry: () => void
-}
-
-// Shown until we know whether the person is signed in
-export function SessionCheck({ error, onRetry }: SessionCheckProps) {
-  const message = error && getErrorMessage(error)
-  if (!message) return <Skeleton className="h-svh" />
-  return (
-    <div role="alert">
-      <p>{message}</p>
-      <Button onClick={onRetry}>Try again</Button>
-    </div>
-  )
-}
-```
+- [`SignedInOnly`](../src/features/auth/ui/session-guards/signed-in-only.tsx) also reloads the page when it notices that someone else has signed in. A failed check in the background does not close a page that is already open. The page of an emailed link gives it a `signInReason`, so that a guest returns to the link.
+- [`GuestsOnly`](../src/features/auth/ui/session-guards/guests-only.tsx) keeps the form on the page once it knows that this is a guest, so that a later check does not lose what they typed.
+- [`SessionCheck`](../src/features/auth/ui/session-guards/session-check.tsx) shows loading, or the error with "Try again", which stays while the check runs again. The frame around it, such as `AccessLayout`, comes from the route's layout.
 
 They hide the interface, they do not protect data. Only the API does that.
 
@@ -623,21 +215,9 @@ They hide the interface, they do not protect data. Only the API does that.
 
 An entity reads data and never changes it.
 
-```ts
-// src/entities/current-person/api/use-current-person.ts
-import { useReadCurrentPerson } from "@shared/api/generated/endpoints/current-person/current-person"
+The example is [`current-person`](../src/entities/current-person/index.ts).
 
-export const useCurrentPerson = () => useReadCurrentPerson()
-```
-
-```ts
-// src/entities/current-person/index.ts
-export type { CurrentPerson } from "@shared/api/generated/model"
-
-export { useCurrentPerson } from "./api/use-current-person"
-```
-
-**Write a mapper only when the data must change its shape.** The current person needs none, so the entity exports the generated type and keeps the API's names, such as `email_confirmed`.
+**Write a mapper only when the data must change its shape.** The current person needs none, so the entity keeps the generated type and the API's names, such as `email_confirmed`.
 
 A date does need one. The API sends a string; the screen needs a text to show and a `Date` to compare:
 
@@ -655,7 +235,7 @@ export type DateModel = {
 
 ### Features: doing
 
-A feature is a whole topic, such as `auth` with sign-in, sign-up, sign-out and email confirmation. It is not one slice for each action.
+A feature is a whole topic, such as `auth` with sign-in, sign-up, sign-out, email confirmation and password recovery. It is not one slice for each action.
 
 ```
 features/auth/
@@ -669,118 +249,29 @@ features/auth/
     ├── sign-in-form/
     ├── sign-up-form/
     ├── sign-out-button/
-    └── confirm-email/
+    ├── request-password-reset/
+    ├── reset-password/
+    ├── confirm-email/
+    └── confirm-email-reminder/
 ```
 
-A form extends the generated schema with what the contract cannot say:
+A form extends the generated schema with what the contract cannot say, and holds the text for each invalid field: [`sign-in-schema.ts`](../src/features/auth/model/schemas/sign-in-schema.ts), [`sign-up-schema.ts`](../src/features/auth/model/schemas/sign-up-schema.ts).
 
-```ts
-// src/features/auth/model/schemas/sign-in-schema.ts
-import { z } from "zod"
+A hook joins the form and the generated mutation: [`use-sign-up-form.ts`](../src/features/auth/model/hooks/use-sign-up-form.ts), [`use-sign-in-form.ts`](../src/features/auth/model/hooks/use-sign-in-form.ts). [`useSingleSend`](../src/features/auth/model/hooks/use-single-send.ts) stops a second press that comes before the button is drawn as disabled.
 
-import { SignInForm as signInRequest } from "@shared/api/generated/model"
+Every form shows API errors in one way: under a field if the error belongs to it, otherwise above the form. [`show-form-error.ts`](../src/features/auth/model/helpers/show-form-error.ts) does it.
 
-export const signInSchema = signInRequest.extend({
-  // The API counts an empty password as a wrong one, and ten block the email
-  password: z.string().min(1, "Enter your password."),
-})
-```
+The component, such as [`SignUpForm`](../src/features/auth/ui/sign-up-form/sign-up-form.tsx), registers the fields, shows `errors.<field>` under each, gives `errors.root?.api` to `AccessForm` and `isPending` to `SubmitButton`. When a second feature has a form, move `showFormError` to `shared/api`.
 
-```ts
-// src/features/auth/model/schemas/sign-up-schema.ts
-import { z } from "zod"
-
-import { SignUpForm as signUpRequest } from "@shared/api/generated/model"
-
-export const signUpSchema = signUpRequest.extend({
-  // The API checks the rest: the longest length and the common passwords
-  password: z.string().min(8, "The password must have at least 8 characters."),
-})
-```
-
-A hook joins the form and the generated mutation:
-
-```ts
-// src/features/auth/model/hooks/use-sign-up-form.ts
-import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm } from "react-hook-form"
-
-import { useSignUp } from "@shared/api/generated/endpoints/auth/auth"
-import { leaveTo } from "@shared/api/session"
-
-import { showFormError } from "../helpers/show-form-error"
-import { signUpSchema } from "../schemas/sign-up-schema"
-
-export function useSignUpForm() {
-  const form = useForm({
-    resolver: zodResolver(signUpSchema),
-    defaultValues: { name: "", email: "", password: "" },
-  })
-
-  const signUp = useSignUp({
-    mutation: {
-      // Signing up also signs the person in
-      onSuccess: () => leaveTo("/"),
-      onError: (error) =>
-        showFormError(form, error, {
-          email_taken: "email",
-          disposable_email: "email",
-          password_too_common: "password",
-          password_too_long: "password",
-          password_too_short: "password",
-        }),
-    },
-  })
-
-  return {
-    form,
-    handleSubmit: form.handleSubmit((data) => signUp.mutate({ data })),
-    isPending: signUp.isPending || signUp.isSuccess,
-  }
-}
-```
-
-`use-sign-in-form.ts` is the same with `useSignIn`, `signInSchema`, the values `email`, `password` and `remember_me`, and no codes tied to a field.
-
-Every form shows API errors in one way: under a field if the error belongs to it, otherwise above the form.
-
-```ts
-// src/features/auth/model/helpers/show-form-error.ts
-import type { FieldValues, Path, UseFormReturn } from "react-hook-form"
-
-import { getErrorMessage } from "@shared/api/error-messages"
-import type { ErrorCode } from "@shared/api/generated/model"
-import { ApiError } from "@shared/api/http-client"
-
-// Puts an API error under its field, or above the form if it belongs to none
-export function showFormError<Values extends FieldValues>(
-  form: UseFormReturn<Values>,
-  error: Error,
-  fieldByCode: Partial<Record<ErrorCode, Path<Values>>> = {}
-) {
-  const body = error instanceof ApiError ? error.body : null
-
-  const invalid = (body?.fields ?? []).filter(
-    (name) => name in form.getValues()
-  )
-  for (const name of invalid) {
-    form.setError(name as Path<Values>, { message: "Check this field." })
-  }
-  if (invalid.length > 0) return
-
-  const message = getErrorMessage(error)
-  if (!message) return
-  const field = body && fieldByCode[body.code]
-  form.setError(field ?? "root.api", { message })
-}
-```
-
-The component registers the fields, shows `errors.<field>` under each and `errors.root?.api` above the form, and disables the button while `isPending`. When a second feature has a form, move `showFormError` to `shared/api`.
-
+- **The access components draw the whole page under the logo, with its heading.** [`FormPage`](../src/features/auth/ui/form-page.tsx) is a page with a form, and `AccessForm` in the same file places the message above the fields. Its `SubmitButton` is disabled until the scripts have loaded, and the form has `method="post"`: otherwise the browser could send a form that came from the server itself, with the password in the address. [`Outcome`](../src/features/auth/ui/outcome.tsx) is a page that tells what came of an emailed link: a circle with an icon, a title, a text and a button. The height at which each page stands comes from [`page-places.ts`](../src/features/auth/ui/page-places.ts).
+- When a page changes in place, as [`ResetPassword`](../src/features/auth/ui/reset-password/reset-password.tsx) does, each state is an `Outcome` or a `FormPageState` with a `key` of its own. The title of the new state takes the focus, so that a screen reader says it.
+- **The API judges a reset link only when the new password is submitted**, so the form always opens. Only an address without a token is dead at once. "Request a new link" shows the request form in place: `/request-password-reset` is closed to a signed-in person, and a reset link works for them too.
 - Field names stay as in the API, so that `fields` in its refusal match the form.
+- Link one access page to another with [`AccessLink`](../src/features/auth/ui/access-link.tsx). It carries the typed email over in memory, never in the address.
 - After an action, the feature that ran it refreshes the reads it changed, using the generated key functions.
-- **The email confirmation link is used without a button, once we know that a person is signed in.** A guest signs in first and comes back to it. It works once, and React runs effects twice in development, so send it only once. After success, refresh the current person. A link for another account is refused with `link_for_another_account` and keeps working for its holder.
-- Known limit: the generated check accepts only Latin email addresses, while the API also accepts addresses such as `анна@почта.рф`.
+- **The email confirmation link is used without a button, once we know that a person is signed in.** A guest signs in first and comes back to it. It works once, and React runs effects twice in development, so [`use-confirm-email.ts`](../src/features/auth/model/hooks/use-confirm-email.ts) sends it only once. After success it refreshes the current person. After `link_expired` it reads them again too, because only they tell a used link from an expired one. A link for another account is refused with `link_for_another_account` and keeps working for its holder.
+- [`ConfirmEmailReminder`](../src/features/auth/ui/confirm-email-reminder/confirm-email-reminder.tsx) stands once, in the layout of the signed-in pages. Closed, it is back on the next page load, so do not put it on a screen: there it would come back with every page. The layout keeps room for it at the end of the page, so that it covers nothing for good. After "Sent." and "Too many attempts." it has no "Send again", and the toast itself takes the focus of the button that is gone. After any other failure the button stays.
+- The forms check an email with [`email-schema.ts`](../src/features/auth/model/schemas/email-schema.ts), because the generated check refuses addresses that the API takes, such as `o&m@example.com`. Known limit: both accept only Latin addresses, while the API also accepts addresses such as `анна@почта.рф`.
 
 ### Slots
 
@@ -793,25 +284,31 @@ A slot is a prop through which a layer above passes in a ready component. **Use 
 
 ### Screens and routes
 
-A screen places components from `features` and `widgets`, adds a heading and passes on values from the address. It has no forms, requests or rules, and no `model/`.
+A screen places components from `features` and `widgets`, adds a heading if they have none and passes on values from the address. It has no forms, requests or rules, and no `model/`. The home screen reads the person's name itself: it is a placeholder until the invoice list.
 
 ```
 app/
-├── layout.tsx               # ThemeProvider, QueryProvider, fonts, styles
-├── error.tsx, global-error.tsx, not-found.tsx
+├── layout.tsx               # QueryProvider, Inter, styles
+├── error.tsx, global-error.tsx, not-found.tsx    # planned, not there yet
 ├── (guest)/
-│   ├── layout.tsx           # <GuestsOnly>
+│   ├── layout.tsx           # <AccessLayout> with <GuestsOnly>
 │   ├── sign-in/page.tsx
-│   └── sign-up/page.tsx
+│   ├── sign-up/page.tsx
+│   └── request-password-reset/page.tsx
 ├── (private)/
-│   ├── layout.tsx           # <SignedInOnly>
+│   ├── layout.tsx           # <AppLayout>, with <SignedInOnly> and <ConfirmEmailReminder>
 │   └── page.tsx             # the address /
-└── confirm-email/page.tsx
+├── confirm-email/           # <AccessLayout> with <SignedInOnly signInReason>
+│   ├── layout.tsx
+│   └── page.tsx
+└── reset-password/          # <AccessLayout> without a guard: open to everyone
+    ├── layout.tsx
+    └── page.tsx
 ```
 
-A `page.tsx` only returns its screen. `confirm-email` also reads `token` from `searchParams`, which is a Promise in this version of Next.js. The emails point to `/confirm-email` and `/reset-password`, so these two addresses cannot change. Never log their tokens.
+A `page.tsx` only returns its screen. `confirm-email` and `reset-password` also read `token` from `searchParams`, which is a Promise in this version of Next.js. The emails point to `/confirm-email` and `/reset-password`, so these two addresses cannot change. Never log their tokens.
 
-`QueryProvider` creates its client in state, `useState(createQueryClient)`, so that people never share a cache on the server.
+[`QueryProvider`](../src/app/providers/query-provider.tsx) creates its client in state, `useState(createQueryClient)`, so that people never share a cache on the server.
 
 ### State
 
@@ -850,32 +347,31 @@ When the rule stops you: join the slices in a layer above, move the common code 
 | Vitest with ESLint's `RuleTester` | The import rule: each kind of import, aliases and relative paths |
 | Playwright | The session, because several tabs and real cookies exist only in a browser |
 
-Vitest is set up in [`vitest.config.mts`](../vitest.config.mts) and [`vitest.setup.ts`](../vitest.setup.ts).
+Vitest is set up in [`vitest.config.mts`](../vitest.config.mts) and [`vitest.setup.ts`](../vitest.setup.ts). The setup starts the MSW server of [`src/shared/api/test-server.ts`](../src/shared/api/test-server.ts) for every test: give it the answers with `server.use`. A request without an answer fails.
 
-Playwright runs against the real API and a separate database:
+Render a component that calls the API with `renderWithApi` from [`src/shared/api/test-render.tsx`](../src/shared/api/test-render.tsx).
+
+Playwright is set up in [`playwright.config.ts`](../playwright.config.ts). Each run builds the web app and starts its own API on a new database, so it needs `make services`, the root `.env` for the connection to the database server, which must be on this machine, and once `pnpm exec playwright install chromium`. The tests are in `e2e/`, and import `test` from [`e2e/support/test.ts`](../e2e/support/test.ts): it gives each test an IP address of its own, because the API limits sign-ups from one address, and a person whose email no other test uses.
+
+These session scenarios belong there:
 
 1. Sign up, sign out, sign in. The page `/` shows the person's name.
 2. A signed-in person who opens `/sign-in` lands on `/`, and the form never appears.
 3. Two tabs: signing out in one closes the other, and signing in opens it.
-4. Signing out during a refresh, in the same tab and in another one: afterwards `/me` answers 401. Send the answer to the refresh right after the answer to sign-out. **This test must fail when the lock is removed**; with a merely slow refresh it passes either way. Delay answers in a small proxy in front of the API. Playwright's `route.fetch` stores the cookies too early.
+4. Signing out during a refresh, in the same tab and in another one: afterwards `/me` answers 401. Send the answer to the refresh right after the answer to sign-out. **This test must fail when the lock is removed**; with a merely slow refresh it passes either way. [`held-refresh.ts`](../e2e/support/held-refresh.ts) delays the answers in a small proxy in front of the API. Playwright's `route.fetch` stores the cookies too early.
 5. A failed sign-out keeps the person on the page, and the second attempt works.
 6. A guest types an email, leaves the tab and returns: the text is still there.
+7. The browser brings a page back as it was after the session has ended: nothing of the person is seen. [`back-forward-cache.spec.ts`](../e2e/back-forward-cache.spec.ts) runs in the full Chromium, because the headless shell of the other tests never keeps a page.
 
 ## 10. The first slice
 
-**In:** sign-up, sign-in, sign-out, email confirmation, and a home page with the person's name. Email confirmation is in because the API sends that link right after sign-up.
+**In:** sign-up, sign-in, sign-out, email confirmation, password recovery, and a home page with the person's name. Email confirmation is in because the API sends that link right after sign-up.
 
-**Later:** resetting and changing the password, changing the name, signing out on all or on the other devices, widgets, a store, and everything about invoices. Do not show "Forgot password?" until its page exists.
+**Later:** changing the password, changing the name, signing out on all or on the other devices, a store, and everything about invoices.
 
 ### Moving from the current code
 
-The files are in their layers, and the aliases, the import rule and Vitest work. What is left:
-
-1. Install `axios`, `zod`, `@tanstack/react-query`, `react-hook-form` and `@hookform/resolvers`; for development `orval`, `msw`, `@testing-library/react` and `@playwright/test`. Each comes with the first code that uses it.
-2. Replace the old API client. Until then it is in `src/shared/api/`: `config.ts` and `generated/`. Add the Orval config and the files of sections 5 and 6. Point `generate:api` to `orval`, run `make openapi`, then remove `config.ts`, `@hey-api/openapi-ts` and its config.
-3. Give Playwright its own CI job.
-4. Update `apps/web/AGENTS.md` with the new client.
-5. Build the slice.
+The files are in their layers, and the tools, sign-up, sign-in, sign-out, email confirmation, password recovery, the home page and the session across tabs work.
 
 If shadcn adds `use-mobile.ts`, it fails our lint: rewrite it with `useSyncExternalStore`.
 
@@ -885,6 +381,6 @@ If shadcn adds `use-mobile.ts`, it fails our lint: rewrite it with `useSyncExter
 2. A read goes in `entities`, with a mapper only if the shape must change.
 3. A form or an action goes in the `features` topic it belongs to.
 4. Put the component on a screen, and the screen in a route.
-5. Run `pnpm lint`, `pnpm typecheck` and `pnpm test`.
+5. Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm test:e2e`.
 
 Workspaces, file upload, CSV download and invoice lists bring their own questions. Their tickets decide them and add the rules here.

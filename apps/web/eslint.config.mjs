@@ -8,6 +8,16 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   fsdBoundaries,
+  {
+    // Orval passes ErrorType a type argument that we have no use for
+    files: ["src/shared/api/http-client.ts"],
+    rules: {
+      "@typescript-eslint/no-unused-vars": [
+        "warn",
+        { varsIgnorePattern: "^_Error$" },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
